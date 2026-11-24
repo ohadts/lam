@@ -63,3 +63,14 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 
 ---
 <!-- Agent: append ADR-100+ below this line -->
+
+### ADR-100 — Test & workspace layout
+**Status:** provisional
+**Context:** Stage 00 needs an `@docker` tag mechanism, a place for repo-level checks, and a way for packages to consume each other.
+**Decision:**
+- `@docker` suites are files named `*.docker.test.ts` (vitest project `integration`) and use `describeDocker()` from `@lam/testkit`, which runs `docker info` via `child_process` — that one file is exempt from the process-spawning lint ban.
+- Workspace packages are source-only (`exports` → `src/index.ts`, `moduleResolution: bundler`); only `@lam/cli` is built, and tsup bundles the `@lam/*` packages into `dist/cli.js`.
+- Repo-level checks (lint rules, CI shape) live in `test/` (vitest project `repo`, run with `test:unit`).
+- `pnpm verify` also runs `build` + fake e2e (`test:e2e`), so every AC test is part of verify.
+- TypeScript is pinned to `~6.0` because typescript-eslint does not support TS 7 yet.
+**Consequences:** No per-package build step or `.d.ts`; if a package other than cli is ever published standalone, add a tsup build for it.

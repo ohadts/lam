@@ -1,0 +1,8 @@
+{
+  "name": "@lam/e2e",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@lam/testkit": "workspace:*"
+  }
+}

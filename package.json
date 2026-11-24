@@ -1,0 +1,34 @@
+{
+  "name": "lam-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.15.1",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm -F @lam/cli build",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run --project unit --project repo",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "pnpm build && vitest run --project e2e",
+    "test:smoke": "vitest run --project smoke --passWithNoTests",
+    "format": "prettier --write .",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:e2e && pnpm test:integration"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@lam/testkit": "workspace:*",
+    "@types/node": "^22.20.5",
+    "eslint": "^10.0.0",
+    "eslint-plugin-n": "^18.5.0",
+    "execa": "^9.6.0",
+    "prettier": "^3.10.1",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.60.0",
+    "vitest": "^5.1.1",
+    "yaml": "^2.9.1"
+  }
+}

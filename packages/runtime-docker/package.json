@@ -1,0 +1,16 @@
+{
+  "name": "@lam/runtime-docker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@lam/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@lam/testkit": "workspace:*"
+  }
+}
