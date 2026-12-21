@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.tgz
+*.log
+
+# LAM machine-local state and generated env files
+.lam/
+.env.lam
+
+.DS_Store
+.claude/settings.local.json

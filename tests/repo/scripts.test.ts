@@ -1,0 +1,34 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { execa } from "execa";
+import { expect, it } from "vitest";
+
+const root = new URL("../../", import.meta.url);
+
+it("AC-00.1: verify runs lint, typecheck, unit and integration tests", () => {
+  const { scripts } = JSON.parse(readFileSync(new URL("package.json", root), "utf8")) as {
+    scripts: Record<string, string>;
+  };
+  expect(Object.keys(scripts)).toEqual(
+    expect.arrayContaining(["build", "test:e2e", "test:smoke", "format"]),
+  );
+  expect(scripts.verify?.split(" && ")).toEqual([
+    "pnpm run lint",
+    "pnpm run typecheck",
+    "pnpm run test:unit",
+    "pnpm run test:integration",
+  ]);
+});
+
+it("AC-00.5: without Docker the integration tests are skipped and exit 0", async () => {
+  // Same command as `pnpm test:integration`, without needing pnpm on PATH.
+  const vitest = fileURLToPath(new URL("node_modules/vitest/vitest.mjs", root));
+  const result = await execa(process.execPath, [vitest, "run", "--project", "integration"], {
+    cwd: fileURLToPath(root),
+    env: { LAM_TEST_DOCKER: "off" },
+    reject: false,
+  });
+  expect(result.stdout).toContain("SKIPPED: Docker not available");
+  expect(result.stdout).toMatch(/Tests\s+\d+ skipped/);
+  expect(result.exitCode).toBe(0);
+});

@@ -1,0 +1,38 @@
+{
+  "name": "@lam/cli",
+  "version": "0.0.0",
+  "description": "LAM (Local Assets Manager): npm for your project's infrastructure dependencies",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "bin": {
+    "lam": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "lam-source": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "commander": "catalog:"
+  },
+  "devDependencies": {
+    "@lam/catalog": "workspace:*",
+    "@lam/core": "workspace:*",
+    "@lam/runtime-docker": "workspace:*",
+    "@types/node": "catalog:",
+    "tsup": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

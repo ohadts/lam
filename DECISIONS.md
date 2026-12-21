@@ -63,3 +63,27 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 
 ---
 <!-- Agent: append ADR-100+ below this line -->
+
+### ADR-100 — CI runs Node 20 and 22
+**Status:** spec-deviation
+**Context:** specs/06 §1 says CI also runs Node 22 and 24. specs/06 §2 and stage 00 say Node 20/22.
+**Decision:** Matrix of Node 20 and 22, which two of the three sources agree on.
+**Consequences:** Adding 24 is a one-line change in `ci.yml`.
+
+### ADR-101 — Where processes may be spawned
+**Status:** spec-deviation
+**Context:** specs/06 §1 bans `child_process` outside `runtime-docker`, but specs/06 §2 needs it for `lam run`, and stage 00 allows `cli/src/run`. `describeDocker()` must also run `docker info`, and the e2e tests must spawn `lam`.
+**Decision:** Lint allows `child_process`/`execa` in `runtime-docker`, `cli/src/run`, `testkit`, `e2e/` and `tests/`. It is banned in `core`, `catalog` and the rest of `cli`, including through `import()`.
+**Consequences:** `testkit` is private, and product code cannot import it, so the exception does not reach users.
+
+### ADR-102 — Tooling choices
+**Status:** provisional
+**Decision:**
+- **Versions below latest:** vitest 4, tsup 8, commander 14 and execa 9, because their next majors need Node 22. TypeScript 5.9, because typescript-eslint does not support 7 yet. pnpm 10. Node 20.19 is the minimum, as ESLint 10 needs it.
+- **Source resolution:** workspace packages export their TypeScript source under a `lam-source` condition, so lint, typecheck and tests need no build.
+- **CLI bundle:** `@lam/cli` bundles its workspace packages into `dist/cli.js` and lists them as devDependencies, so it installs without the other packages being published.
+- **Dependency rule:** `no-restricted-imports` rather than dependency-cruiser, whose current major needs Node 22.
+- **Repository checks** (lint rules, scripts, CI workflow) live in `tests/repo` and run with `test:unit`.
+- **Workflow validation:** GitHub's `@actions/workflow-parser` in tests, and actionlint in CI.
+
+**Consequences:** Third-party runtime dependencies of bundled packages end up inside `dist/cli.js` unless `@lam/cli` lists them itself. `core` cannot use `testkit` in its tests, because that would be a dependency cycle.

@@ -1,0 +1,16 @@
+packages:
+  - packages/*
+  - e2e
+
+# One place to pin every shared version.
+# Several of these are held below their latest major to keep Node 20 support (ADR-102).
+catalog:
+  "@types/node": ^20.19.0
+  commander: ^14.0.3
+  execa: ^9.6.1
+  tsup: ^8.5.1
+  typescript: ~5.9.3
+  vitest: ^4.1.12
+
+onlyBuiltDependencies:
+  - esbuild

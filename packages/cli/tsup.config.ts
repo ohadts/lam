@@ -1,0 +1,13 @@
+import { defineConfig } from "tsup";
+
+export default defineConfig({
+  entry: ["src/cli.ts"],
+  format: "esm",
+  target: "node20",
+  clean: true,
+  // Bundle the workspace packages, from source, into the single published file.
+  noExternal: [/^@lam\//],
+  esbuildOptions(options) {
+    options.conditions = ["lam-source"];
+  },
+});

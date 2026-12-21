@@ -1,0 +1,86 @@
+import { readFileSync } from "node:fs";
+import { defineConfig } from "vitest/config";
+
+// Same condition as tsconfig.base.json: use workspace packages from source, no build needed.
+const conditions = ["lam-source"];
+
+const DOCKER_SETUP = "./packages/testkit/src/docker-global-setup.ts";
+const INTEGRATION = "**/*.integration.test.ts";
+const SMOKE = "**/*.smoke.test.ts";
+const IGNORED = ["**/node_modules/**", "**/dist/**"];
+
+// Published with sourcemaps whose sources are missing, which makes Vite print a warning per file.
+const ACTIONS_PACKAGES = /@actions\/(workflow-parser|expressions)\/.*\.js$/;
+
+export default defineConfig({
+  resolve: { conditions },
+  ssr: { resolve: { conditions } },
+  test: {
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          include: ["packages/*/src/**/*.test.ts"],
+          exclude: [...IGNORED, INTEGRATION, SMOKE],
+          testTimeout: 5_000,
+        },
+      },
+      {
+        // Checks on the repository itself: lint rules, scripts, CI workflow.
+        extends: true,
+        plugins: [
+          {
+            name: "drop-broken-sourcemaps",
+            enforce: "pre",
+            load(id) {
+              if (!ACTIONS_PACKAGES.test(id)) return null;
+              return readFileSync(id, "utf8").replace(/^\/\/# sourceMappingURL=.*$/m, "");
+            },
+          },
+        ],
+        test: {
+          name: "repo",
+          include: ["tests/repo/**/*.test.ts"],
+          testTimeout: 60_000,
+          // These import JSON without the import attribute Node requires; let Vite handle it.
+          server: { deps: { inline: [ACTIONS_PACKAGES] } },
+        },
+      },
+      {
+        // Suites that need Docker. Declare them with describeDocker() from @lam/testkit.
+        extends: true,
+        test: {
+          name: "integration",
+          include: [INTEGRATION],
+          exclude: IGNORED,
+          globalSetup: [DOCKER_SETUP],
+          testTimeout: 180_000,
+          hookTimeout: 180_000,
+        },
+      },
+      {
+        // Black-box tests that spawn the built binary without Docker.
+        extends: true,
+        test: {
+          name: "e2e",
+          include: ["e2e/src/**/*.test.ts"],
+          exclude: [...IGNORED, INTEGRATION, SMOKE],
+          testTimeout: 30_000,
+        },
+      },
+      {
+        // Real Docker on a developer machine, run before each release.
+        extends: true,
+        test: {
+          name: "smoke",
+          include: [SMOKE],
+          exclude: IGNORED,
+          globalSetup: [DOCKER_SETUP],
+          testTimeout: 180_000,
+          hookTimeout: 180_000,
+        },
+      },
+    ],
+  },
+});

@@ -1,0 +1,17 @@
+{
+  "name": "@lam/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@lam/testkit": "workspace:*",
+    "@types/node": "catalog:",
+    "execa": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

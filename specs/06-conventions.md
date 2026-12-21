@@ -4,10 +4,12 @@
 
 - TypeScript `strict: true`, `noUncheckedIndexedAccess: true`, ESM only, target Node 20 LTS
   (CI also runs Node 22 and 24).
+  > NOTE (ADR-100): CI runs Node 20 and 22, as §2 and stage 00 say.
 - pnpm workspaces; `pnpm verify` = `lint && typecheck && test:unit && test:integration`
   (integration auto-skips without Docker, printing a loud banner).
 - Formatting: prettier defaults, 100 cols. Lint: typescript-eslint recommended-type-checked
   + `eslint-plugin-n` + a rule forbidding `child_process` imports outside `runtime-docker`.
+  > NOTE (ADR-101): `cli/src/run` and test-only code are also allowed to spawn processes.
 - Build: tsup to ESM, one bundled `dist/cli.js` with a `#!/usr/bin/env node` banner.
 
 ## 2. Cross-platform: macOS, Windows, Linux from day one

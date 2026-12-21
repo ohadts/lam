@@ -1,0 +1,12 @@
+dist
+coverage
+pnpm-lock.yaml
+
+# Specification set and agent logs: hand-formatted, not ours to reflow
+specs
+stages
+examples
+CLAUDE.md
+DECISIONS.md
+PROGRESS.md
+README.md
