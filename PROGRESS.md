@@ -12,7 +12,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | # | Stage | Status | Closing commit | Notes |
 |---|---|---|---|---|
 | 00 | Bootstrap | done (docker-pending) | e7604c8 | All ACs pass; one `@docker` test not yet run |
-| 01 | Schemas & model | todo | | |
+| 01 | Schemas & model | done | 7e10938 | All ACs pass; none needs Docker |
 | 02 | CLI shell & install | todo | | |
 | 03 | Runtime engine | todo | | |
 | 04 | Connections & env | todo | | |
@@ -58,9 +58,42 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - Usage errors in `lam` still exit 1 (commander's default). Stage 02 owns the exit-code mapping.
 - Check the first CI run after pushing: Linux, macOS, Node 20 and actionlint are only covered there.
 
+## Stage 01 — Schemas, model and interpolation
+**Plan:**
+- [x] Contract pass; valid and invalid fixtures in `packages/core/fixtures`
+- [x] Schemas for all seven file formats, JSON Schema generation, migration stub
+- [x] Error catalogue, `LamError`, generated `docs/errors.md`
+- [x] Asset references, interpolation, parameter validation
+- [x] Loading with located issues, semantic checks for projects and manifests
+- [x] `editProjectFile`
+- [x] `docs/files.md`, ADR-111 to ADR-114
+
+**Acceptance criteria** (tests in `packages/core/src`):
+- [x] AC-01.1 — `fixtures.test.ts`
+- [x] AC-01.2 — `contracts.test.ts`
+- [x] AC-01.3 — `project/edit.test.ts`
+- [x] AC-01.4 — `refs/asset-ref.test.ts`
+- [x] AC-01.5, AC-01.6 — `interpolation/interpolation.test.ts`
+- [x] AC-01.7 — `params/parameters.test.ts`
+- [x] AC-01.8, AC-01.9 — `contracts.test.ts`
+- [x] AC-01.10 — `contracts.test.ts`, `fixtures.test.ts`
+- [x] AC-01.11 — `fixtures.test.ts`, `params/parameters.test.ts` (port pins need the manifest)
+- [x] AC-01.12, AC-01.13, AC-01.14 — `fixtures.test.ts`, `contracts.test.ts`
+- [x] AC-01.15 — `fixtures.test.ts`, `contracts.test.ts`. Run on Windows only so far; Linux and macOS run in CI
+
+**Notes for next stage:**
+- Invalid fixtures mark the expected errors in place: `# !! LAM_E_CODE`. Add cases there first.
+- Run `pnpm generate` after changing a schema or error code.
+- `parseProjectFile` checks the file alone. Call `checkProjectAssets` once manifests are resolved, after turning `postgres@16` into a value for `versionParam`.
+- `checkManifest` renders no Handlebars. Stage 02 adds that check with the template renderer (AC-02.20).
+- `evaluate` and `evaluateOutputs` return `{ value, secret }`. Keep the flag when building plans.
+- `editProjectFile` does not validate its result. After removing an instance, `env.vars` may still refer to it, so parse again before writing.
+- `@lam/cli` does not ship `packages/core/schema` yet; the release stage needs it (specs/06 §6).
+
 <!-- Copy this block for each stage as you start it -->
 
 ## Session log
 | Date | Docker | Stages touched | Summary |
 |---|---|---|---|
 | 2026-12-21 | no (daemon not running) | 00 | Bootstrapped the monorepo; `pnpm verify` green from a clean clone |
+| 2026-12-24 | no (daemon not running) | 01 | Schemas, validation, interpolation and lam.yaml editing in core; all `pnpm verify` steps and e2e green |
