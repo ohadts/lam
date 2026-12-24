@@ -45,6 +45,16 @@ An instance has `use` (required), `with` (parameters), `ports` (host port pins b
 For built-ins, `@16` selects the version of the software (PostgreSQL 16), not of LAM's manifest.
 File paths use forward slashes on every operating system. URLs must not contain credentials.
 
+## lam.lock
+
+LAM writes this file. Commit it and do not edit it. For every instance it records the exact manifest,
+the digests of all files the asset uses, and the digest of each image for `linux/amd64` and
+`linux/arm64`. The same inputs always give the same bytes. It never contains parameters, file
+contents or paths of your computer.
+
+Line endings do not count for text files of local assets, so a checkout on Windows matches a lock
+written on Linux.
+
 ## Expressions
 
 Strings may contain `${…}` expressions:
@@ -63,6 +73,30 @@ one single expression keeps the type of the value, so `${params.port}` stays a n
 
 `env.vars` in `lam.yaml` can use `assets` and `env`. Manifests can use `params`, `ports`,
 `service`, `outputs`, `requires`, `instance`, `project` and `lam`, plus `seed` in seed steps.
+
+## Templates
+
+`files[].template` in a manifest first replaces `${…}` expressions and then runs
+[Handlebars](https://handlebarsjs.com) with the helpers `each`, `if`, `unless`, `json` and `eq`:
+
+```yaml
+files:
+  - target: /etc/app/users.conf
+    template: |
+      {{#each params.users}}
+      user {{this}}
+      {{/each}}
+      mode ${params.mode}
+```
+
+- An input that does not exist is an error, also inside `{{#if}}`. LAM renders every template with
+  the default parameters when it reads a manifest, so you find out early.
+- Values are inserted as they are, without HTML escaping, and are never run as template code.
+- Write `\{{` for a literal `{{`.
+- Partials, `with`, `lookup` and `log` are not available.
+
+`source` copies a file or folder next to the manifest instead, byte for byte except that Windows line endings
+in text files become Unix ones.
 
 ## Errors
 

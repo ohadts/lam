@@ -183,6 +183,9 @@ Rules:
   Changed remote bytes for a locked identity fail until explicit `update`. A tag moving
   cannot silently replace a locked image. `update` stays within the declared range.
   Frozen installs and previews never repair a lock. Write atomically after verification.
+> NOTE (ADR-118): text files of local assets are hashed with `\n` line endings, and `inputDigest`
+> covers only inputs that select artifacts.
+
 - Approval scope is distinct from artifact integrity. A checkout must never grant permission
   to execute changed code solely through a committed flag.
 

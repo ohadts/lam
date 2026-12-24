@@ -171,6 +171,8 @@ configurable number of polls, exec returns scripted results, images are a Set.
 
 > NOTE (ADR-111): zod 4 generates JSON Schemas itself, so `zod-to-json-schema` is not used.
 
+> NOTE (ADR-115, ADR-116): `handlebars` is used as a parser only, and colors need no library.
+
 ## 10. Reconciliation and recovery
 
 Compare desired, last successfully applied and observed state under the project lock.

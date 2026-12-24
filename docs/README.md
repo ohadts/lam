@@ -2,6 +2,7 @@
 
 LAM is in early development. User documentation is added here with each feature.
 
+- [Command line](cli.md): commands, flags, exit codes and settings
 - [File formats](files.md): `lam.yaml`, asset manifests, references and expressions
 - [Error codes](errors.md)
 

@@ -178,3 +178,45 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 - **Lock entries** from Git or npm hold their immutable locator under `git` or `npm`.
 - **Version fields:** the global config has an optional `configVersion`, and `projects.json` has `projectsVersion`.
 - **Consent:** `acceptedEulas` and `generatorApprovals` are lists with a timestamp, in the global config only.
+
+### ADR-115 — Handlebars as a parser only
+**Status:** provisional
+**Context:** ADR-009 allows Handlebars with a list of helpers. Its own runtime compiles templates to JavaScript, prints nothing for a missing input unless told otherwise, and cannot tell which output came from a secret.
+**Decision:** Use the `handlebars` parser and evaluate the syntax tree in core. A missing input is always an error, output carries the `secret` flag, and only the five helpers exist. `${}` values are inserted as text and never parsed as template code. Parser messages are replaced, because they quote the template.
+**Consequences:** `handlebars` becomes a runtime dependency of core. Syntax outside the supported part is rejected by name.
+
+### ADR-116 — Runtime dependencies of the published CLI
+**Status:** provisional
+**Decision:** `handlebars`, `semver`, `yaml` and `zod` are dependencies of `@lam/cli`, next to `commander`. They are not bundled, because CommonJS packages that call `require` break inside an ES module bundle. Terminal colors are written directly, without `picocolors`.
+
+### ADR-117 — Settings from the environment
+**Status:** provisional
+**Context:** The spec names only `LAM_OFFLINE` and `LAM_HOME`, while AC-02.17 tests environment precedence in general.
+**Decision:** Add `LAM_WAIT_TIMEOUT`, `LAM_BIND_ADDRESS` and `LAM_PORT_RANGE` (`20000-29999`). Every source can turn `offline` on and none can turn it off.
+
+### ADR-118 — What the lock covers
+**Status:** provisional
+**Decision:**
+- **`inputDigest`** covers the reference, the registry's address, the image references and `_requires`. Other parameters do not change which artifacts are used, so changing them leaves the lock alone.
+- **Text files of local assets** are hashed and used with `\n` line endings, so that a Git checkout on Windows matches. Files with a NUL byte or invalid UTF-8 stay untouched.
+- **Existing pins** are reused when another instance needs the same image reference. A built-in keeps its locked manifest when only the software version changes, as in `postgres@16` → `@17`.
+- **A changed registry address** does not yet re-resolve a locked asset. Stage 10 owns registries.
+
+### ADR-119 — Variables and secrets in the plan
+**Status:** provisional
+**Decision:**
+- **`env.include`** limits the automatic variables only. Entries in `env.vars` are always meant.
+- **`${env.NAME}`** values count as secret, because LAM cannot know what they hold.
+- **Secrets in visible places**, such as image names and mount paths, are errors.
+- **Seed paths** must stay inside the project.
+
+### ADR-120 — Install checks the plan, but some problems only warn
+**Status:** provisional
+**Context:** The second `postgres` always collides with the first until `env.prefix` is set, and the prefix may only name an instance that exists.
+**Decision:** `install` plans the new instances and the project. Colliding variables, unresolved expressions and port conflicts of the whole project are warnings then, and errors in `plan` and `up`. Everything else fails before anything is written.
+
+### ADR-121 — No image digests without a real source
+**Status:** provisional
+**Context:** Stage 02 asks for fixture digests until stage 03 adds the Docker adapter, and never for made-up pins.
+**Decision:** `LAM_RUNTIME=fake` reads digests from the JSON file named by `LAM_FAKE_IMAGES`, for LAM's own tests. Without it, locking a new image fails with `LAM_E_RUNTIME_UNAVAILABLE`.
+**Consequences:** Between stages 02 and 03, `lam install` cannot add a new image outside tests.

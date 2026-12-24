@@ -1,0 +1,119 @@
+# Command line
+
+`lam [global flags] <command> [arguments] [flags]`
+
+LAM cannot start containers yet. These commands manage `lam.yaml` and `lam.lock`. Every command
+finds the project by looking for `lam.yaml` in the current folder and then in the folders above it.
+
+> **Development version:** pinning images needs their digests, and the part of LAM that asks Docker
+> for them is not built yet. Until then `lam install` works only for images that are already in
+> `lam.lock`, and otherwise stops with `LAM_E_RUNTIME_UNAVAILABLE`.
+
+## Global flags
+
+| Flag               | Meaning                                                               |
+| ------------------ | --------------------------------------------------------------------- |
+| `-C, --cwd <dir>`  | Run as if started in `<dir>`                                          |
+| `--json`           | Print one JSON document on stdout, also for errors                    |
+| `--offline`        | Make no network requests; fail with exit code 6 if one is needed      |
+| `--profile <name>` | Use a profile from `lam.yaml`                                         |
+| `-q, --quiet`      | Print results, warnings and errors only                               |
+| `-v, --verbose`    | Print more details                                                    |
+| `--debug`          | Print stack traces and write a log to `.lam/logs` (the last ten stay) |
+| `--no-color`       | Print without colors; setting `NO_COLOR` does the same                |
+| `-y, --yes`        | Answer yes to confirmations                                           |
+
+Results go to stdout. Notices, warnings and errors go to stderr.
+
+## Commands
+
+### `lam init [--name <name>] [--force]`
+
+Creates `lam.yaml` and the folder `lam/`, and adds `.lam/` and `.env.lam` to `.gitignore`. It also
+adds a line to `.gitattributes` that keeps the files in `lam/` identical on every operating system.
+The project is named after the folder unless you pass `--name`. An existing `lam.yaml` is only
+replaced with `--force`.
+
+### `lam install [refs…]`
+
+```bash
+lam install postgres@16 --as db --with user=app databases=app,audit --port postgres=5433
+lam install redis postgres
+lam install ./lam/assets/crm.lam.yaml
+```
+
+Adds assets to `lam.yaml` and pins them in `lam.lock`. Comments and formatting of `lam.yaml` stay as
+they are. Commit both files.
+
+| Flag                      | Meaning                                                        |
+| ------------------------- | -------------------------------------------------------------- |
+| `--as <instance>`         | Name of the instance. Default: the name of the asset           |
+| `--with <key=value…>`     | Parameters. Separate list items with commas, or write JSON     |
+| `--port <name=hostPort…>` | Fixed host ports                                               |
+| `--no-up`                 | Do not start the instance in a running project (no effect yet) |
+| `--frozen-lockfile`       | For CI: fail if `lam.lock` does not match, and change nothing  |
+
+`--as`, `--with` and `--port` need exactly one reference, written before them. A file path is
+relative to the folder you are in.
+
+Without references, `lam install` brings `lam.lock` in line with `lam.yaml`. Instances that did not
+change keep their pins, even if an image tag has moved in the meantime. A changed local manifest,
+or a file it uses, is locked again with a notice.
+
+Two instances of one asset produce the same variables. `lam install` then warns and suggests a
+prefix to add under `env.prefix`.
+
+### `lam uninstall <instances…>` (`rm`)
+
+Removes instances from `lam.yaml` and `lam.lock`. It refuses while `env.vars` or another instance
+still refers to them.
+
+### `lam list` (`ls`)
+
+Shows the instances with their version, source, state and host ports. A port is `auto` until LAM
+has chosen one.
+
+### `lam info <asset|instance>`
+
+Describes an asset, or an instance of the project with its parameter values: parameters, outputs,
+services, images, ports and volumes. Secret values appear as `••••` unless you pass
+`--show-secrets`.
+
+### `lam search [query]`
+
+Finds built-in assets by name, description and tag. Without a query it lists all of them.
+
+### `lam version`
+
+Shows the versions of the CLI and its core, and the runtime. `lam --version` prints only the first.
+
+## Exit codes
+
+| Code | Meaning                                             |
+| ---- | --------------------------------------------------- |
+| 0    | Success                                             |
+| 1    | Unexpected error                                    |
+| 2    | Wrong usage of the command line                     |
+| 3    | `lam.yaml`, `lam.lock` or a manifest is not valid   |
+| 4    | The container runtime is not available              |
+| 6    | Something must be downloaded, but LAM is offline    |
+| 7    | Conflict, such as a port in use or a locked project |
+| 130  | Interrupted                                         |
+
+[Error codes](errors.md) lists the reasons behind them.
+
+## Settings
+
+From strongest to weakest: command line, environment variable, `settings` in `lam.yaml`, `settings`
+in `~/.lam/config.yaml`, default.
+
+| Setting       | Environment variable | Default       |
+| ------------- | -------------------- | ------------- |
+| `offline`     | `LAM_OFFLINE=1`      | `false`       |
+| `waitTimeout` | `LAM_WAIT_TIMEOUT`   | `120s`        |
+| `bindAddress` | `LAM_BIND_ADDRESS`   | `127.0.0.1`   |
+| `portRange`   | `LAM_PORT_RANGE`     | `20000-29999` |
+
+`offline` is different: every source can turn it on, and none can turn it off again.
+
+`LAM_HOME` moves the folder `~/.lam`, which holds the global configuration and the cache.

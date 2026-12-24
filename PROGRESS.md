@@ -13,7 +13,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 |---|---|---|---|---|
 | 00 | Bootstrap | done | e7604c8 | All ACs pass; `@docker` test passed on 2026-12-24 |
 | 01 | Schemas & model | done | 7e10938 | All ACs pass; none needs Docker |
-| 02 | CLI shell & install | in-progress | | |
+| 02 | CLI shell & install | done | e251f2a | All ACs pass; none needs Docker. Image digests come from fixtures until stage 03 (ADR-121) |
 | 03 | Runtime engine | todo | | |
 | 04 | Connections & env | todo | | |
 | 05 | Core catalog | todo | | |
@@ -92,14 +92,38 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 
 ## Stage 02 — CLI shell, resolver, planner, install
 **Plan:**
-- [ ] Hashing, atomic writes, NetworkGate, settings precedence
-- [ ] State store, project lock, project identity
-- [ ] Resolver (built-in, file, registry interface), release index, manifest cache, lockfile
-- [ ] Template renderer; default render in manifest validation
-- [ ] Selection, port allocation, planner, env collisions, plan hash, resource diff, redaction
-- [ ] Placeholder catalog: postgres, redis
-- [ ] CLI: reporter, error handling, discovery; init, install, uninstall, list, info, search, version, plan
-- [ ] Output schemas in testkit, fake e2e, docs, ADRs
+- [x] Hashing, atomic writes, NetworkGate, settings precedence
+- [x] State store, project lock, project identity
+- [x] Resolver (built-in, file, registry interface), release index, manifest cache, lockfile
+- [x] Template renderer; default render in manifest validation
+- [x] Selection, port allocation, planner, env collisions, plan hash, resource diff, redaction
+- [x] Placeholder catalog: postgres, redis
+- [x] CLI: reporter, error handling, discovery; init, install, uninstall, list, info, search, version, plan
+- [x] Output schemas in testkit, fake e2e, docs, ADRs
+
+**Acceptance criteria** (tests in `packages/core/src` unless a package is named):
+- [x] AC-02.1, AC-02.2, AC-02.3, AC-02.4 — `cli: main.test.ts`
+- [x] AC-02.5 — `plan/planner.test.ts`, `cli: run/excluded-ports.test.ts`
+- [x] AC-02.6, AC-02.7, AC-02.8 — `plan/planner.test.ts`. The hash is a fixed snapshot, checked on Windows; Linux and macOS run in CI
+- [x] AC-02.9 — `cli: main.test.ts`, schemas in `testkit: cli-output.ts`
+- [x] AC-02.10 — `cli: main.test.ts`, `state/state.test.ts`
+- [x] AC-02.11 — `cli: main.test.ts`
+- [x] AC-02.12 — `e2e/src/cli.test.ts`. Passed on Windows; Linux and macOS run in CI, which has not run yet
+- [x] AC-02.13, AC-02.16 — `resolve/lock.test.ts`, `cli: main.test.ts`
+- [x] AC-02.14, AC-02.15 — `resolve/lock.test.ts`
+- [x] AC-02.17 — `config/settings.test.ts`, `cli: main.test.ts`
+- [x] AC-02.18, AC-02.19 — `plan/planner.test.ts`, `cli: main.test.ts`, `template/render.test.ts`
+- [x] AC-02.20 — `template/render.test.ts`, `plan/planner.test.ts`
+- [x] AC-02.21, AC-02.22 — `state/state.test.ts`, `cli: main.test.ts`
+
+**Notes for next stage:**
+- Replace `imageSource` in `packages/cli/src/images.ts` with the Docker adapter (ADR-121). Until then `lam install` cannot pin new images outside tests. Remove the note in `docs/cli.md`.
+- `createPlan` returns `statePatch.ports`; write it to the state when applying. `install` does not store ports. `serviceRecords(plan)` gives the state entries that `compareWithApplied` reads later.
+- Plans hold real secrets as `{ value, secret }`. Print only `redact(plan)`.
+- `uninstall` neither stops containers nor has `--purge` yet, and `list` shows only `stopped` or `disabled`.
+- Env output must also include instances that are already running (specs/03 §5); the planner takes only the selection.
+- On Windows a port can look free on 127.0.0.1 although another program listens on 0.0.0.0. Report Docker's own bind error as `LAM_E_PORT_IN_USE`.
+- Try redis without a password against real clients: its URL is then `redis://:@…`.
 
 <!-- Copy this block for each stage as you start it -->
 
@@ -109,3 +133,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-21 | no (daemon not running) | 00 | Bootstrapped the monorepo; `pnpm verify` green from a clean clone |
 | 2026-12-24 | no (daemon not running) | 01 | Schemas, validation, interpolation and lam.yaml editing in core; all `pnpm verify` steps and e2e green |
 | 2026-12-24 | yes (28.4.0) | 00 | Ran the pending `@docker` test; `pnpm verify` green with `LAM_TEST_DOCKER=required` |
+| 2026-12-24 | yes (28.4.0) | 02 | Resolver, lockfile, planner, state store and the first CLI commands; all `pnpm verify` steps and e2e green with `LAM_TEST_DOCKER=required` |
