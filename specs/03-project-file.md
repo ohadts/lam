@@ -158,6 +158,9 @@ Rules:
   config on each store. If digest lookup fails, use the loaded image's own ID or a LAM-owned
   tag, rechecked immediately before apply. Never use the upstream tag alone.
   The plan hash uses the locked digest, whichever reference is rendered. Exports keep `ref@digest`.
+> NOTE (ADR-122): after a load neither store finds `ref@digest`. LAM uses its own tag to find the
+> image, verifies it, and runs the image ID.
+
 - Lock entries include a canonical resolution-input hash (`inputDigest`), immutable source locator (Git commit
   or exact package version and integrity), manifest version and digest, and sorted relative
   paths and content hashes for generators, referenced files and cached URL specifications.

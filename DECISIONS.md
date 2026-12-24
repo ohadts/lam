@@ -220,3 +220,58 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Context:** Stage 02 asks for fixture digests until stage 03 adds the Docker adapter, and never for made-up pins.
 **Decision:** `LAM_RUNTIME=fake` reads digests from the JSON file named by `LAM_FAKE_IMAGES`, for LAM's own tests. Without it, locking a new image fails with `LAM_E_RUNTIME_UNAVAILABLE`.
 **Consequences:** Between stages 02 and 03, `lam install` cannot add a new image outside tests.
+
+### ADR-122 — How a locked image is found locally
+**Status:** provisional
+**Context:** specs/03 §2 leaves open which reference works after `docker save` and `docker load`. Tested on 2026-12-24 with `busybox:1.37` (linux/amd64) in disposable `docker:28-dind` engines (28.5.2), one per image store, without network after the export:
+
+| | Classic store (overlay2) | containerd store |
+|---|---|---|
+| `repo@<platform digest>` after pulling the tag | not found | not found |
+| `repo@<platform digest>` after pulling that digest | found | found |
+| `repo@<digest>` after save, remove, load (archive from either store) | not found | not found |
+| Image ID | digest of the config | digest of the manifest |
+| Image ID after loading an archive of the classic store | config digest | digest of a rewritten manifest, not the locked one |
+| Compose with a LAM-owned tag or the image ID and `pull_policy: never` | works | works |
+| Reading the config digest | the image ID | `manifest.json` in the output of `docker save` |
+
+**Decision:**
+- Images are pulled as `repo@<platform digest>`, and containers use that reference while Docker knows it.
+- `save` first tags the image `lam.local/<repo>:<digest>`. Saving by digest alone loses the name.
+- An image found only by that tag must have the locked digest as its ID, or the config named by the locked manifest. Containers then use its image ID. Anything else is `LAM_E_DIGEST_MISMATCH`.
+- The original manifest is cached at `cache/images/manifests/<digest>.json` when pulling, and checked against its digest when read.
+**Consequences:** Stage 09 must put these manifests into bundles. Without them, an archive from the classic store cannot be verified on the containerd store.
+
+### ADR-123 — The runtime carries out single steps
+**Status:** spec-deviation
+**Context:** specs/01 §4 has `apply` and `stop` in the runtime. Ordering, hooks, recovery and the journal would then live in the driver and be missing from tests with `FakeRuntime`.
+**Decision:** The engine in core decides and orders. A runtime offers `detect`, `observe`, `prepare`, `create`, `start`, `stop`, `remove`, `logs`, `exec`, `copyTo`, `copyFrom`, image operations and removal of networks and volumes. Export and import of volumes follow in stage 06.
+
+### ADR-124 — The CLI depends on execa
+**Status:** provisional
+**Decision:** The Docker driver runs the Docker CLI with `execa`, as specs/01 §4 says. It is a dependency of the published package, external like the others in ADR-116.
+
+### ADR-125 — What LAM creates itself, and what Compose does
+**Status:** provisional
+**Decision:**
+- LAM creates the network and volumes and declares them `external`. Compose offers to delete a volume whose definition changed.
+- Compose only creates containers, a dependency level at a time. LAM stops and removes them, so that `preStop` always runs first.
+- Bind sources are relative to `.lam/compose.yaml`. Only the `dev.lam.path` label depends on the machine. Two more labels hold the fingerprint of a service and the data compatibility of a volume.
+- An `exec` probe becomes a Compose healthcheck for display, every 30 s. LAM's own probes decide.
+- `resources.memory` is advisory (specs/04 §1) and sets no limit.
+
+### ADR-126 — Details of recovery
+**Status:** provisional
+**Decision:**
+- The `preStop` steps of running containers are kept in `state.json`, with their secrets, so that `down` works when `lam.yaml` changed. The file is private, like `compose.yaml`.
+- `postStart` progress belongs to the current run of an instance's containers and replaces `completedHooks`. Any new start runs the steps again.
+- A service that existed before and is not ready gets five attempts, one restart, and then its full budget.
+- A log probe counts lines since the end of the previous run. Docker sets the start time after launching the process, so the first lines may be older.
+- `install` into a running project leaves changed neighbours alone. The next `up` applies them.
+- Data without a declared `compatibility` belongs to its exact image digest.
+- A project whose state is lost is recognised by the path in `projects.json`, then by Docker labels with that path. Several candidates are an error.
+
+### ADR-127 — Install needs Docker
+**Status:** provisional
+**Context:** specs/02 says that `install` prefetches required images even with `--no-up`. This ends the interim state of ADR-121; the fake image file remains for tests.
+**Decision:** `install`, also with `--frozen-lockfile`, asks Docker for its platform and images and exits 4 when it does not run. `uninstall` works without Docker when the state knows no containers or data of the instance. `export compose` never needs it.

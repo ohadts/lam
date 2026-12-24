@@ -2,12 +2,8 @@
 
 `lam [global flags] <command> [arguments] [flags]`
 
-LAM cannot start containers yet. These commands manage `lam.yaml` and `lam.lock`. Every command
+LAM runs containers with Docker and its Compose plugin (version 2 or later). Every command
 finds the project by looking for `lam.yaml` in the current folder and then in the folders above it.
-
-> **Development version:** pinning images needs their digests, and the part of LAM that asks Docker
-> for them is not built yet. Until then `lam install` works only for images that are already in
-> `lam.lock`, and otherwise stops with `LAM_E_RUNTIME_UNAVAILABLE`.
 
 ## Global flags
 
@@ -43,15 +39,16 @@ lam install ./lam/assets/crm.lam.yaml
 ```
 
 Adds assets to `lam.yaml` and pins them in `lam.lock`. Comments and formatting of `lam.yaml` stay as
-they are. Commit both files.
+they are. Commit both files. The images are downloaded right away, so Docker must be running. If the
+project is running, the new instances are started too.
 
-| Flag                      | Meaning                                                        |
-| ------------------------- | -------------------------------------------------------------- |
-| `--as <instance>`         | Name of the instance. Default: the name of the asset           |
-| `--with <key=value…>`     | Parameters. Separate list items with commas, or write JSON     |
-| `--port <name=hostPort…>` | Fixed host ports                                               |
-| `--no-up`                 | Do not start the instance in a running project (no effect yet) |
-| `--frozen-lockfile`       | For CI: fail if `lam.lock` does not match, and change nothing  |
+| Flag                      | Meaning                                                       |
+| ------------------------- | ------------------------------------------------------------- |
+| `--as <instance>`         | Name of the instance. Default: the name of the asset          |
+| `--with <key=value…>`     | Parameters. Separate list items with commas, or write JSON    |
+| `--port <name=hostPort…>` | Fixed host ports                                              |
+| `--no-up`                 | Do not start the instance in a running project                |
+| `--frozen-lockfile`       | For CI: fail if `lam.lock` does not match, and change nothing |
 
 `--as`, `--with` and `--port` need exactly one reference, written before them. A file path is
 relative to the folder you are in.
@@ -63,9 +60,10 @@ or a file it uses, is locked again with a notice.
 Two instances of one asset produce the same variables. `lam install` then warns and suggests a
 prefix to add under `env.prefix`.
 
-### `lam uninstall <instances…>` (`rm`)
+### `lam uninstall <instances…> [--purge]` (`rm`)
 
-Removes instances from `lam.yaml` and `lam.lock`. It refuses while `env.vars` or another instance
+Stops the containers of instances and removes them from `lam.yaml` and `lam.lock`. Their data is kept
+unless you pass `--purge`, which lists the data and asks first. It refuses while `env.vars` or another instance
 still refers to them.
 
 ### `lam list` (`ls`)
@@ -83,6 +81,68 @@ services, images, ports and volumes. Secret values appear as `••••` unle
 
 Finds built-in assets by name, description and tag. Without a query it lists all of them.
 
+### `lam up [instances…] [--wait-timeout <duration>] [--recreate] [--dry-run]`
+
+Starts the project and waits until every service is ready. Images are downloaded first when they are
+missing. Services start after the ones they depend on, and only services whose configuration changed
+are replaced. Running `lam up` again when nothing changed does nothing.
+
+- With instance names or `--profile`, only those instances and what they depend on are started.
+- Without them, containers of instances that are disabled or no longer in `lam.yaml` are removed.
+  Their data is kept.
+- `--wait-timeout` limits the wait for each service, for example `90s`.
+- `--dry-run` shows what would happen and checks ports and images, without changing anything.
+
+When something fails, everything that works keeps running, and the next `lam up` continues from
+there. After Ctrl-C, LAM names the containers that remain.
+
+### `lam down [instances…] [--volumes] [--force]`
+
+Stops and removes containers. Data is kept unless you pass `--volumes`, which lists the data and
+asks first. If a `preStop` step of an asset fails, its containers keep running. `--force` stops them
+anyway and never deletes data.
+
+### `lam restart [instances…]`
+
+Replaces containers, including those of instances that use the given ones. Data is kept.
+
+### `lam status` (`ps`)
+
+Shows the state, health, host ports and uptime of every service.
+
+### `lam diff [instances…]`
+
+Shows what `lam up` would change, and why, without changing anything.
+
+### `lam logs [targets…] [-f] [--since <time>] [--tail <lines>]`
+
+Prints the output of containers. A target is an instance or `<instance>/<service>`. `--since` takes
+a duration such as `10m` or a time. With `--json`, every line is a JSON document of its own.
+
+### `lam exec <target> -- <command…>`
+
+Runs a command in a container and returns its exit code:
+
+```bash
+lam exec db -- psql -U lam -c "select 1"
+```
+
+### `lam shell <instance>` and `lam open <instance>`
+
+`shell` opens the client the asset prefers, such as `psql`, or `sh` when the container has none.
+`open` shows the web interface of an asset in your browser, if it has one.
+
+### `lam clean`
+
+Lists containers and networks that nothing uses any more and removes them after you agree: those of
+projects whose folder is gone, and of instances that left this project. Data stays, and so does
+everything whose owner is not certain.
+
+### `lam export compose [-o <file>]`
+
+Writes a Compose file that works without LAM. The files it needs are copied to a folder next to it.
+The export contains the credentials of the project.
+
 ### `lam version`
 
 Shows the versions of the CLI and its core, and the runtime. `lam --version` prints only the first.
@@ -96,8 +156,10 @@ Shows the versions of the CLI and its core, and the runtime. `lam --version` pri
 | 2    | Wrong usage of the command line                     |
 | 3    | `lam.yaml`, `lam.lock` or a manifest is not valid   |
 | 4    | The container runtime is not available              |
+| 5    | A service failed or was not ready in time           |
 | 6    | Something must be downloaded, but LAM is offline    |
 | 7    | Conflict, such as a port in use or a locked project |
+| 8    | A hook of an asset failed                           |
 | 130  | Interrupted                                         |
 
 [Error codes](errors.md) lists the reasons behind them.

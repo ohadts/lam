@@ -14,7 +14,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 00 | Bootstrap | done | e7604c8 | All ACs pass; `@docker` test passed on 2026-12-24 |
 | 01 | Schemas & model | done | 7e10938 | All ACs pass; none needs Docker |
 | 02 | CLI shell & install | done | e251f2a | All ACs pass; none needs Docker. Image digests come from fixtures until stage 03 (ADR-121) |
-| 03 | Runtime engine | todo | | |
+| 03 | Runtime engine | done | 8effb72 | All ACs pass with Docker 28.4.0 on Windows and 28.5 on Linux; the Compose snapshot on macOS and Linux runs in CI |
 | 04 | Connections & env | todo | | |
 | 05 | Core catalog | todo | | |
 | 06 | Data lifecycle | todo | | |
@@ -125,6 +125,36 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - On Windows a port can look free on 127.0.0.1 although another program listens on 0.0.0.0. Report Docker's own bind error as `LAM_E_PORT_IN_USE`.
 - Try redis without a password against real clients: its URL is then `redis://:@…`.
 
+## Stage 03 — Runtime engine
+**Plan:**
+- [x] Spike: image references on both Docker image stores (ADR-122)
+- [x] Runtime interface, Docker Compose driver, `FakeRuntime` (ADR-123, ADR-125)
+- [x] Engine: reconciliation, journal, readiness, hooks, recovery (ADR-126)
+- [x] Project identity from Docker labels, `projects.json` with its own lock
+- [x] Commands: up, down, restart, status, logs, exec, shell, open, diff, clean, export compose
+- [x] Live install and uninstall, confirmations, Ctrl-C
+- [x] Tests with `FakeRuntime` and real Docker, docs, ADRs
+
+**Acceptance criteria** (tests in `packages/cli/src` unless a package is named):
+- [x] AC-03.1, AC-03.2, AC-03.3 — `lifecycle.test.ts`. The snapshot is checked on Windows; Linux and macOS run in CI
+- [x] AC-03.4, AC-03.6, AC-03.8, AC-03.9 — `lifecycle.integration.test.ts`
+- [x] AC-03.5 — `lifecycle.integration.test.ts`. The 1 s limit is checked on Linux, in `stores.integration.test.ts`. On Windows the limit is 4 s
+- [x] AC-03.7, AC-03.18 — `recovery.integration.test.ts`, `lifecycle.test.ts`
+- [x] AC-03.10, AC-03.13, AC-03.14 — `projects.integration.test.ts`, `lifecycle.test.ts`, `lifecycle.integration.test.ts`
+- [x] AC-03.11 — `runtime-docker: docker.test.ts`
+- [x] AC-03.12, AC-03.21, AC-03.22 — `containers.integration.test.ts`; the terminal of `exec` in `stores.integration.test.ts`
+- [x] AC-03.15, AC-03.16, AC-03.17, AC-03.19, AC-03.20, AC-03.23, AC-03.27, AC-03.28, AC-03.29 — `lifecycle.test.ts`
+- [x] AC-03.24, AC-03.25 — `stores.integration.test.ts`, in Linux engines inside containers
+- [x] AC-03.26 — `lifecycle.integration.test.ts`, `lifecycle.test.ts`
+
+**Notes for next stage:**
+- `prepareSession` (`cli: session.ts`) locks, plans and compares; `applySession` applies. Write env files at the end of `applyPlan`, before the journal is closed, and also on the no-op path when a file is missing.
+- `diff` does not show changes of env files yet, because stage 04 creates them.
+- A scoped `up` plans only the selection. Env files must also cover instances that are already running.
+- `up --no-seed` is not an option yet; stage 06 adds it. Seeds belong after `postStart`.
+- Bundles need the manifests in `cache/images/manifests` (ADR-122).
+- Containers that ignore SIGTERM take 10 s to stop. Let test servers exit on it.
+
 <!-- Copy this block for each stage as you start it -->
 
 ## Session log
@@ -134,3 +164,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-24 | no (daemon not running) | 01 | Schemas, validation, interpolation and lam.yaml editing in core; all `pnpm verify` steps and e2e green |
 | 2026-12-24 | yes (28.4.0) | 00 | Ran the pending `@docker` test; `pnpm verify` green with `LAM_TEST_DOCKER=required` |
 | 2026-12-24 | yes (28.4.0) | 02 | Resolver, lockfile, planner, state store and the first CLI commands; all `pnpm verify` steps and e2e green with `LAM_TEST_DOCKER=required` |
+| 2026-12-24 | yes (28.4.0) | 03 | Docker driver, apply engine and lifecycle commands; fixed a race in the project lock; all `pnpm verify` steps and e2e green with `LAM_TEST_DOCKER=required` |

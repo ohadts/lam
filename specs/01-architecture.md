@@ -84,6 +84,9 @@ export interface Runtime {
 }
 ```
 
+> NOTE (ADR-123): the engine in core orders all work. The runtime offers single steps instead of
+> `apply`, `stop` and `status`.
+
 `FakeRuntime` (in testkit) implements this in memory: services "become healthy" after a
 configurable number of polls, exec returns scripted results, images are a Set.
 
