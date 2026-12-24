@@ -169,6 +169,8 @@ configurable number of polls, exec returns scripted results, images are a Set.
 | Build | `tsup` |
 | Lint/format | `eslint` (typescript-eslint) + `prettier` |
 
+> NOTE (ADR-111): zod 4 generates JSON Schemas itself, so `zod-to-json-schema` is not used.
+
 ## 10. Reconciliation and recovery
 
 Compare desired, last successfully applied and observed state under the project lock.

@@ -1,0 +1,19 @@
+lockVersion: 1
+assets:
+  db:
+    ref: postgres@16
+    source: builtin
+    trusted: true # !! LAM_E_KEY_UNKNOWN
+    inputDigest: sha256:short # !! LAM_E_SCHEMA_INVALID
+    files:
+      - { path: a.yaml, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+      - { path: ../b.yaml, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } # !! LAM_E_PATH_ESCAPE
+    manifest: { name: postgres, version: "1.2", digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } # !! LAM_E_SCHEMA_INVALID
+    images: {}
+  crm: # !! LAM_E_SCHEMA_INVALID
+    ref: git+https://github.com/acme/assets.git
+    source: git
+    inputDigest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    files: [{ path: a.yaml, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }]
+    manifest: { name: crm, version: 1.0.0, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+    images: {}

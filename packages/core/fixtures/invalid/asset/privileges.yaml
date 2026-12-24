@@ -1,0 +1,31 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata: { name: broken, version: 1.0.0 }
+spec:
+  services:
+    main:
+      image: "nginx:1.27"
+      privileged: true # !! LAM_E_MANIFEST_FORBIDDEN
+      network_mode: host # !! LAM_E_MANIFEST_FORBIDDEN
+      hostname: x # !! LAM_E_KEY_UNKNOWN
+      files:
+        - target: /a # !! LAM_E_SCHEMA_INVALID
+          source: ./a
+          template: text
+        - target: /b # !! LAM_E_SCHEMA_INVALID
+        - target: /c
+          source: ./../c # !! LAM_E_PATH_ESCAPE
+        - target: relative/d # !! LAM_E_SCHEMA_INVALID
+          source: ./d
+      mounts:
+        - source: ./data
+          target: /data
+          readOnly: false # !! LAM_E_MANIFEST_FORBIDDEN
+        - source: /var/run/docker.sock # !! LAM_E_PATH_ESCAPE
+          target: /var/run/docker.sock
+      resources:
+        memory: 256MB # !! LAM_E_SCHEMA_INVALID
+  generator: ../generator.mjs # !! LAM_E_PATH_ESCAPE LAM_E_SCHEMA_INVALID
+  eula: # !! LAM_E_SCHEMA_INVALID
+    id: x
+    url: https://example.com

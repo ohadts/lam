@@ -1,0 +1,50 @@
+# Uses every field of lam.yaml.
+lamVersion: 1
+name: orders-service
+
+registries:
+  team: git+https://github.com/acme/lam-assets.git
+  partners: "npm:@acme"
+
+assets:
+  db:
+    use: postgres@16
+    with: { databases: [orders, orders_test], user: app }
+    ports: { postgres: 5432 }
+    seed: { sql: ./lam/db/init }
+  storage:
+    use: azurite
+  hubs:
+    use: azure-event-hubs
+    with:
+      _requires: { storage: storage }
+  profile:
+    use: team/customer-profile@^2
+    enabled: false
+
+env:
+  outputs:
+    - { format: dotenv, path: .env.lam }
+    - { format: spring-yaml, path: src/main/resources/application-lam.yml }
+  vars:
+    ORDERS_DB_URL: "jdbc:postgresql://${assets.db.outputs.host}:${assets.db.outputs.port}/orders"
+    HOME_COPY: "${env.HOME ?? 'none'}"
+    RETRIES: 3
+    LITERAL: "$${not.an.expression}"
+  include: [db, storage]
+  prefix: { db: ORDERS_ }
+
+profiles:
+  default: [db]
+  full: [db, storage, hubs, profile]
+
+settings:
+  offline: true
+  waitTimeout: 180s
+  bindAddress: 127.0.0.1
+  portRange: [20000, 29999]
+
+mockRecord:
+  stripHeaders: [X-Correlation-Id]
+  redact: ['api[_-]?key', 'token']
+  captureHeaders: [X-Tenant-Token]

@@ -1,0 +1,3 @@
+lamVersion: 1
+name: orders: x # !! LAM_E_YAML_SYNTAX
+assets: {}

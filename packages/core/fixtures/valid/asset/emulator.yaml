@@ -1,0 +1,81 @@
+# Two services, a dependency, a license, a generator, a mount and combined probes.
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: emulator
+  version: 2.0.0-rc.1
+spec:
+  platforms: [linux/amd64]
+  eula:
+    id: emulator
+    url: https://example.com/eula
+    text: You must accept the license of the emulator.
+  parameters:
+    mappings: { type: string, default: ./lam/mocks }
+    topics:
+      type: array
+      default: []
+      items:
+        type: object
+        properties:
+          name: { type: string, required: true }
+          subscriptions:
+            type: array
+            default: []
+            items:
+              type: [string, object]
+              properties: { name: { type: string, required: true } }
+    tenant: { type: string, required: true }
+  requires:
+    - { as: storage, asset: azurite, autoInstall: true }
+    - { as: identity, asset: team/keycloak }
+  services:
+    sql:
+      image: "registry.example.com:5000/mssql:2022"
+      env: { ACCEPT_EULA: "Y", RETRIES: 3, VERBOSE: true }
+      volumes: [{ name: data, path: /var/opt/mssql }]
+    main:
+      image: "example/emulator@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      dependsOn: [sql]
+      env:
+        SQL_HOST: "${service.sql.host}"
+        BLOB: "${requires.storage.service.blob.host}:${requires.storage.service.blob.ports.blob}"
+        KEY: "${requires.storage.outputs.connectionString}"
+        TENANT: "${params.tenant | lower}"
+      ports:
+        - { name: amqp, container: 5672, preferredHost: 5672 }
+        - { name: http, container: 5300 }
+      mounts:
+        - { source: "${params.mappings}", target: /home/mappings }
+      files:
+        - { source: ./config, target: /config }
+        - target: /home/stub.json
+          template: |
+            { "id": "\{{request.pathSegments.[1]}}", "raw": "$${kept}", "port": ${ports.http} }
+      readiness:
+        allOf:
+          - tcp: { port: amqp }
+          - http: { port: http, path: /health }
+          - log: { pattern: "Emulator .* started$" }
+        interval: 500ms
+        startPeriod: 5s
+      resources: { memory: 2Gi }
+  outputs:
+    host: "${service.main.host}"
+    port: "${service.main.ports.amqp}"
+    fixed: 42
+    enabled: true
+    key: { value: "${requires.storage.outputs.key}", secret: true }
+    connectionString: "Endpoint=sb://${outputs.host}:${outputs.port};Tenant=${params.tenant}"
+  ui: { service: main, port: http }
+  data:
+    compatibility: "emulator-2"
+    snapshot: { strategy: volume }
+  hooks:
+    postStart:
+      - name: create queue
+        http: { service: main, port: http, method: PUT, path: /queues/orders, expectStatus: 201 }
+      - wait: 2s
+    preStop:
+      - exec: { service: sql, command: [sh, -c, "sync"] }
+  generator: ./generator.mjs

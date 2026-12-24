@@ -185,6 +185,7 @@ with its own tokenizer/parser; fully unit-tested.
 Schema-level (zod) plus semantic checks:
 - every `${…}` reference resolves for default parameters;
 - port and volume names unique per service; service names unique;
+  > NOTE (ADR-112): port names are unique per asset.
 - `dependsOn` graph acyclic; outputs graph acyclic;
 - `secret: true` outputs and derived values are masked in `lam info` unless explicitly revealed;
 - images use explicit tags (no implicit `latest` unless `allowLatest: true` with a warning);

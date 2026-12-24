@@ -4,6 +4,7 @@
 
 Committed. Human-edited and machine-edited (LAM must preserve comments, key order and
 formatting when it edits — use the `yaml` Document API, never re-serialise from scratch).
+> NOTE (ADR-113): edits use the source positions of the Document API and change only the affected text.
 
 ```yaml
 lamVersion: 1                      # required; schema version of this file

@@ -1,0 +1,44 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata: { name: broken, version: 1.0.0 }
+spec:
+  services:
+    a:
+      image: "x:1"
+      readiness: # !! LAM_E_SCHEMA_INVALID
+        interval: 1s
+    b:
+      image: "x:1"
+      readiness: # !! LAM_E_SCHEMA_INVALID
+        exec: ["true"]
+        allOf: [{ exec: ["true"] }]
+    c:
+      image: "x:1"
+      readiness:
+        allOf: [] # !! LAM_E_SCHEMA_INVALID
+    d:
+      image: "x:1"
+      readiness:
+        exec: ["true"]
+        interval: 5 # !! LAM_E_SCHEMA_INVALID
+        timeout: 0s # !! LAM_E_SCHEMA_INVALID
+        startPeriod: soon # !! LAM_E_SCHEMA_INVALID
+        retries: 0 # !! LAM_E_SCHEMA_INVALID
+    e:
+      image: "x:1"
+      readiness:
+        allOf:
+          - exec: ["true"]
+            interval: 1s # !! LAM_E_KEY_UNKNOWN
+          - log: { pattern: "(" } # !! LAM_E_REGEX_INVALID
+          - allOf: [{ exec: ["true"] }] # !! LAM_E_KEY_UNKNOWN LAM_E_SCHEMA_INVALID
+  hooks:
+    postStart:
+      - exec: { service: a, command: [x] } # !! LAM_E_SCHEMA_INVALID
+        wait: 1s
+      - wait: 1 # !! LAM_E_SCHEMA_INVALID
+  data:
+    snapshot:
+      strategy: exec
+      dump: { service: a, command: [dump], stdoutTo: a.sql }
+      restore: { service: a, command: [load], stdinFrom: b.sql } # !! LAM_E_SCHEMA_INVALID

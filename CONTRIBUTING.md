@@ -24,6 +24,9 @@ Workspace packages are used from their TypeScript source during development, so 
 | `pnpm test:e2e`         | Build, then test the `lam` binary without Docker                            |
 | `pnpm test:smoke`       | Real-Docker tests to run on a developer machine before a release            |
 
+Run `pnpm generate` after changing a schema or an error code. It rewrites `packages/core/schema` and
+`docs/errors.md`, and a test fails when they are out of date.
+
 ## Tests that need Docker
 
 Put them in a `*.integration.test.ts` file and declare the suite with `describeDocker()` from

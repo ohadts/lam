@@ -1,0 +1,2 @@
+apiVersion: lam.dev/v2 # !! LAM_E_VERSION_UNSUPPORTED
+kind: Asset

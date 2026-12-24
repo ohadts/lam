@@ -1,0 +1,268 @@
+/** Process exit codes (specs/02). */
+export const EXIT = {
+  ok: 0,
+  generic: 1,
+  usage: 2,
+  validation: 3,
+  runtimeUnavailable: 4,
+  healthTimeout: 5,
+  offline: 6,
+  conflict: 7,
+  actionFailed: 8,
+  interrupted: 130,
+} as const;
+
+export type ExitCode = (typeof EXIT)[keyof typeof EXIT];
+
+interface ErrorCodeInfo {
+  exitCode: ExitCode;
+  /** When the error occurs. Published in docs/errors.md. */
+  description: string;
+  /** Default one-line hint, used when the thrower has nothing more specific to say. */
+  hint: string;
+}
+
+/**
+ * Every error LAM can show. Codes are stable: never rename or reuse one.
+ * After a change run `pnpm generate` to refresh docs/errors.md.
+ */
+export const ERROR_CODES = {
+  LAM_E_INTERNAL: {
+    exitCode: EXIT.generic,
+    description: "An unexpected error inside LAM.",
+    hint: "run again with --debug and report the output as a bug",
+  },
+  LAM_E_FILE_UNREADABLE: {
+    exitCode: EXIT.validation,
+    description: "A file LAM needs does not exist or cannot be read.",
+    hint: "check that the path exists and that you may read it",
+  },
+  LAM_E_PROJECT_NOT_FOUND: {
+    exitCode: EXIT.validation,
+    description: "There is no lam.yaml at the given location.",
+    hint: "run lam init to create one, or use -C <dir> to select another project",
+  },
+  LAM_E_YAML_SYNTAX: {
+    exitCode: EXIT.validation,
+    description: "A YAML file cannot be parsed.",
+    hint: "fix the YAML syntax at the reported position",
+  },
+  LAM_E_YAML_DUPLICATE_KEY: {
+    exitCode: EXIT.validation,
+    description: "The same key appears twice in one YAML mapping.",
+    hint: "remove or rename one of the two entries",
+  },
+  LAM_E_VERSION_UNSUPPORTED: {
+    exitCode: EXIT.validation,
+    description: "A file uses a format version this LAM release does not know.",
+    hint: "upgrade lam to a release that supports this format version",
+  },
+  LAM_E_SCHEMA_INVALID: {
+    exitCode: EXIT.validation,
+    description: "A value has the wrong type or shape for its field.",
+    hint: "compare the field with the file reference in the documentation",
+  },
+  LAM_E_KEY_UNKNOWN: {
+    exitCode: EXIT.validation,
+    description: "A file contains a field LAM does not define.",
+    hint: "remove the field or correct its spelling",
+  },
+  LAM_E_VALIDATION: {
+    exitCode: EXIT.validation,
+    description: "A file has several different problems, listed individually.",
+    hint: "fix the listed problems and run the command again",
+  },
+  LAM_E_NAME_INVALID: {
+    exitCode: EXIT.validation,
+    description: "A name contains characters that are not allowed.",
+    hint: "use lowercase letters, digits and hyphens, starting with a letter",
+  },
+  LAM_E_NAME_RESERVED: {
+    exitCode: EXIT.validation,
+    description: "An instance uses a name reserved by LAM (`lam`, `all`, `self`).",
+    hint: "choose another instance name",
+  },
+  LAM_E_NAME_DUPLICATE: {
+    exitCode: EXIT.validation,
+    description: "Two items that need distinct names or paths share one.",
+    hint: "give each item its own name",
+  },
+  LAM_E_REF_INVALID: {
+    exitCode: EXIT.validation,
+    description: "An asset reference does not match any supported form.",
+    hint: "use a name (postgres@16), ./path/x.lam.yaml, git+https://…#path@ref or npm:package@range",
+  },
+  LAM_E_REFERENCE_UNKNOWN: {
+    exitCode: EXIT.validation,
+    description:
+      "Something refers to an instance, service, port or other item that is not declared.",
+    hint: "declare the item or correct the reference",
+  },
+  LAM_E_DEPENDENCY_CYCLE: {
+    exitCode: EXIT.validation,
+    description: "Services or assets depend on each other in a circle.",
+    hint: "remove one of the dependencies in the cycle",
+  },
+  LAM_E_REGEX_INVALID: {
+    exitCode: EXIT.validation,
+    description: "A pattern is not a valid regular expression.",
+    hint: "correct the pattern; it uses JavaScript regular expression syntax",
+  },
+  LAM_E_INTERPOLATION_SYNTAX: {
+    exitCode: EXIT.validation,
+    description: "A `${…}` expression is malformed.",
+    hint: "write $${ to produce a literal ${",
+  },
+  LAM_E_INTERPOLATION_UNKNOWN_ROOT: {
+    exitCode: EXIT.validation,
+    description: "A `${…}` expression starts with a name that is not available there.",
+    hint: "write $${ to produce a literal ${, or use one of the available roots",
+  },
+  LAM_E_INTERPOLATION_UNRESOLVED: {
+    exitCode: EXIT.validation,
+    description: "A `${…}` expression points at something that has no value.",
+    hint: 'correct the path or add a default, e.g. ${params.name ?? "value"}',
+  },
+  LAM_E_INTERPOLATION_FILTER: {
+    exitCode: EXIT.validation,
+    description: "An interpolation filter is unknown or cannot process its input.",
+    hint: 'available filters: upper, lower, json, base64, urlencode, join(",")',
+  },
+  LAM_E_INTERPOLATION_CYCLE: {
+    exitCode: EXIT.validation,
+    description: "Outputs refer to each other in a circle.",
+    hint: "remove one of the references in the cycle",
+  },
+  LAM_E_PARAM_UNKNOWN: {
+    exitCode: EXIT.validation,
+    description: "A parameter is not declared by the asset.",
+    hint: "run lam info <asset> to list its parameters",
+  },
+  LAM_E_PARAM_INVALID: {
+    exitCode: EXIT.validation,
+    description: "A parameter value does not satisfy the asset's rules for it.",
+    hint: "run lam info <asset> to see the accepted values",
+  },
+  LAM_E_PARAM_REQUIRED: {
+    exitCode: EXIT.validation,
+    description: "A parameter without a default was not given a value.",
+    hint: "set the parameter under with: in lam.yaml",
+  },
+  LAM_E_IMAGE_UNTAGGED: {
+    exitCode: EXIT.validation,
+    description: "A container image has no explicit tag, or uses `latest`, without opting in.",
+    hint: "pin a tag, or set allowLatest: true on the service",
+  },
+  LAM_E_PROBE_MISSING: {
+    exitCode: EXIT.validation,
+    description: "A service exposes ports but declares no readiness probe.",
+    hint: "add a readiness block, e.g. readiness: { tcp: { port: <name> } }",
+  },
+  LAM_E_MANIFEST_FORBIDDEN: {
+    exitCode: EXIT.validation,
+    description:
+      "A manifest asks for host access or privileges LAM never grants, such as a writable host mount or a privileged container.",
+    hint: "remove the setting; assets only get read-only mounts and an unprivileged container",
+  },
+  LAM_E_PATH_ESCAPE: {
+    exitCode: EXIT.validation,
+    description: "A path leaves its permitted root.",
+    hint: "use a relative path with forward slashes that stays inside the folder",
+  },
+  LAM_E_ENV_COLLISION: {
+    exitCode: EXIT.validation,
+    description: "Two sources produce the same environment variable (compared case-insensitively).",
+    hint: "set env.prefix for one of the instances in lam.yaml",
+  },
+  LAM_E_EDIT_FAILED: {
+    exitCode: EXIT.validation,
+    description: "lam.yaml cannot be edited automatically without changing its meaning.",
+    hint: "make the change by hand",
+  },
+  LAM_E_DIGEST_MISMATCH: {
+    exitCode: EXIT.validation,
+    description: "An artifact does not match its recorded digest.",
+    hint: "fetch the artifact again; do not use the current copy",
+  },
+  LAM_E_LOCK_MISMATCH: {
+    exitCode: EXIT.validation,
+    description: "lam.lock is missing, out of date, or disagrees with the content of an asset.",
+    hint: "run lam install, or lam update <instance> to accept new content",
+  },
+  LAM_E_AMBIGUOUS_ASSET: {
+    exitCode: EXIT.validation,
+    description: "Several registries offer an asset with this name.",
+    hint: "use the qualified form <registry>/<name>",
+  },
+  LAM_E_EULA_REQUIRED: {
+    exitCode: EXIT.validation,
+    description: "An image requires accepting a license first.",
+    hint: "run the command interactively, or set LAM_ACCEPT_EULA=<id> after reading the license",
+  },
+  LAM_E_GENERATOR_UNTRUSTED: {
+    exitCode: EXIT.validation,
+    description: "An asset wants to run generator code you have not approved.",
+    hint: "review the generator, then pass --allow-generators",
+  },
+  LAM_E_GENERATOR_TIMEOUT: {
+    exitCode: EXIT.validation,
+    description: "A generator did not finish in time.",
+    hint: "generators must be small pure functions; check it for endless loops",
+  },
+  LAM_E_RECORDING_UNSAFE: {
+    exitCode: EXIT.validation,
+    description: "A recorded payload cannot be sanitized.",
+    hint: "exclude the request from the recording, or write its mapping by hand",
+  },
+  LAM_E_OFFLINE_REQUIRED: {
+    exitCode: EXIT.offline,
+    description: "Something must be fetched, but LAM is offline.",
+    hint: "run lam pull while online",
+  },
+  LAM_E_INSTANCE_EXISTS: {
+    exitCode: EXIT.conflict,
+    description: "The project already has an instance with this name.",
+    hint: "choose another name with --as <instance>",
+  },
+  LAM_E_LOCKED: {
+    exitCode: EXIT.conflict,
+    description: "Another lam process is changing this project.",
+    hint: "wait for it to finish and try again",
+  },
+  LAM_E_PORT_IN_USE: {
+    exitCode: EXIT.conflict,
+    description: "A pinned host port is in use by something else.",
+    hint: "pin another port under ports: in lam.yaml",
+  },
+  LAM_E_VOLUME_INCOMPATIBLE: {
+    exitCode: EXIT.conflict,
+    description: "Existing data does not match the engine version.",
+    hint: "go back to the previous version and take a snapshot, or run lam reset to discard the data",
+  },
+  LAM_E_SNAPSHOT_INCOMPATIBLE: {
+    exitCode: EXIT.conflict,
+    description: "The snapshot is from another manifest major version.",
+    hint: "use --force to restore it anyway",
+  },
+  LAM_E_HOOK_FAILED: {
+    exitCode: EXIT.actionFailed,
+    description: "A `postStart` or `preStop` action failed.",
+    hint: "check lam logs <instance>; the step is retried on the next lam up",
+  },
+  LAM_E_SEED_FAILED: {
+    exitCode: EXIT.actionFailed,
+    description: "A seed action failed during this run.",
+    hint: "fix the seed content, then run lam reset <instance>",
+  },
+  LAM_E_SEED_INCOMPLETE: {
+    exitCode: EXIT.actionFailed,
+    description: "An earlier seed failed partway and has not been resolved.",
+    hint: "run lam reset <instance>, or lam seed <instance> with --force or --mark-seeded",
+  },
+} as const satisfies Record<`LAM_E_${string}`, ErrorCodeInfo>;
+
+export type LamErrorCode = keyof typeof ERROR_CODES;
+
+export function isLamErrorCode(value: unknown): value is LamErrorCode {
+  return typeof value === "string" && Object.hasOwn(ERROR_CODES, value);
+}

@@ -1,0 +1,54 @@
+# Error codes
+
+<!-- Generated from packages/core/src/errors/codes.ts by `pnpm generate`. Do not edit. -->
+
+Every error LAM reports has a stable code. The exit code is what the `lam` process returns.
+
+| Code | Exit | Meaning | What to do |
+| --- | --- | --- | --- |
+| `LAM_E_INTERNAL` | 1 | An unexpected error inside LAM. | run again with --debug and report the output as a bug |
+| `LAM_E_FILE_UNREADABLE` | 3 | A file LAM needs does not exist or cannot be read. | check that the path exists and that you may read it |
+| `LAM_E_PROJECT_NOT_FOUND` | 3 | There is no lam.yaml at the given location. | run lam init to create one, or use -C &lt;dir> to select another project |
+| `LAM_E_YAML_SYNTAX` | 3 | A YAML file cannot be parsed. | fix the YAML syntax at the reported position |
+| `LAM_E_YAML_DUPLICATE_KEY` | 3 | The same key appears twice in one YAML mapping. | remove or rename one of the two entries |
+| `LAM_E_VERSION_UNSUPPORTED` | 3 | A file uses a format version this LAM release does not know. | upgrade lam to a release that supports this format version |
+| `LAM_E_SCHEMA_INVALID` | 3 | A value has the wrong type or shape for its field. | compare the field with the file reference in the documentation |
+| `LAM_E_KEY_UNKNOWN` | 3 | A file contains a field LAM does not define. | remove the field or correct its spelling |
+| `LAM_E_VALIDATION` | 3 | A file has several different problems, listed individually. | fix the listed problems and run the command again |
+| `LAM_E_NAME_INVALID` | 3 | A name contains characters that are not allowed. | use lowercase letters, digits and hyphens, starting with a letter |
+| `LAM_E_NAME_RESERVED` | 3 | An instance uses a name reserved by LAM (`lam`, `all`, `self`). | choose another instance name |
+| `LAM_E_NAME_DUPLICATE` | 3 | Two items that need distinct names or paths share one. | give each item its own name |
+| `LAM_E_REF_INVALID` | 3 | An asset reference does not match any supported form. | use a name (postgres@16), ./path/x.lam.yaml, git+https://…#path@ref or npm:package@range |
+| `LAM_E_REFERENCE_UNKNOWN` | 3 | Something refers to an instance, service, port or other item that is not declared. | declare the item or correct the reference |
+| `LAM_E_DEPENDENCY_CYCLE` | 3 | Services or assets depend on each other in a circle. | remove one of the dependencies in the cycle |
+| `LAM_E_REGEX_INVALID` | 3 | A pattern is not a valid regular expression. | correct the pattern; it uses JavaScript regular expression syntax |
+| `LAM_E_INTERPOLATION_SYNTAX` | 3 | A `${…}` expression is malformed. | write $${ to produce a literal ${ |
+| `LAM_E_INTERPOLATION_UNKNOWN_ROOT` | 3 | A `${…}` expression starts with a name that is not available there. | write $${ to produce a literal ${, or use one of the available roots |
+| `LAM_E_INTERPOLATION_UNRESOLVED` | 3 | A `${…}` expression points at something that has no value. | correct the path or add a default, e.g. ${params.name ?? "value"} |
+| `LAM_E_INTERPOLATION_FILTER` | 3 | An interpolation filter is unknown or cannot process its input. | available filters: upper, lower, json, base64, urlencode, join(",") |
+| `LAM_E_INTERPOLATION_CYCLE` | 3 | Outputs refer to each other in a circle. | remove one of the references in the cycle |
+| `LAM_E_PARAM_UNKNOWN` | 3 | A parameter is not declared by the asset. | run lam info &lt;asset> to list its parameters |
+| `LAM_E_PARAM_INVALID` | 3 | A parameter value does not satisfy the asset's rules for it. | run lam info &lt;asset> to see the accepted values |
+| `LAM_E_PARAM_REQUIRED` | 3 | A parameter without a default was not given a value. | set the parameter under with: in lam.yaml |
+| `LAM_E_IMAGE_UNTAGGED` | 3 | A container image has no explicit tag, or uses `latest`, without opting in. | pin a tag, or set allowLatest: true on the service |
+| `LAM_E_PROBE_MISSING` | 3 | A service exposes ports but declares no readiness probe. | add a readiness block, e.g. readiness: { tcp: { port: &lt;name> } } |
+| `LAM_E_MANIFEST_FORBIDDEN` | 3 | A manifest asks for host access or privileges LAM never grants, such as a writable host mount or a privileged container. | remove the setting; assets only get read-only mounts and an unprivileged container |
+| `LAM_E_PATH_ESCAPE` | 3 | A path leaves its permitted root. | use a relative path with forward slashes that stays inside the folder |
+| `LAM_E_ENV_COLLISION` | 3 | Two sources produce the same environment variable (compared case-insensitively). | set env.prefix for one of the instances in lam.yaml |
+| `LAM_E_EDIT_FAILED` | 3 | lam.yaml cannot be edited automatically without changing its meaning. | make the change by hand |
+| `LAM_E_DIGEST_MISMATCH` | 3 | An artifact does not match its recorded digest. | fetch the artifact again; do not use the current copy |
+| `LAM_E_LOCK_MISMATCH` | 3 | lam.lock is missing, out of date, or disagrees with the content of an asset. | run lam install, or lam update &lt;instance> to accept new content |
+| `LAM_E_AMBIGUOUS_ASSET` | 3 | Several registries offer an asset with this name. | use the qualified form &lt;registry>/&lt;name> |
+| `LAM_E_EULA_REQUIRED` | 3 | An image requires accepting a license first. | run the command interactively, or set LAM_ACCEPT_EULA=&lt;id> after reading the license |
+| `LAM_E_GENERATOR_UNTRUSTED` | 3 | An asset wants to run generator code you have not approved. | review the generator, then pass --allow-generators |
+| `LAM_E_GENERATOR_TIMEOUT` | 3 | A generator did not finish in time. | generators must be small pure functions; check it for endless loops |
+| `LAM_E_RECORDING_UNSAFE` | 3 | A recorded payload cannot be sanitized. | exclude the request from the recording, or write its mapping by hand |
+| `LAM_E_OFFLINE_REQUIRED` | 6 | Something must be fetched, but LAM is offline. | run lam pull while online |
+| `LAM_E_INSTANCE_EXISTS` | 7 | The project already has an instance with this name. | choose another name with --as &lt;instance> |
+| `LAM_E_LOCKED` | 7 | Another lam process is changing this project. | wait for it to finish and try again |
+| `LAM_E_PORT_IN_USE` | 7 | A pinned host port is in use by something else. | pin another port under ports: in lam.yaml |
+| `LAM_E_VOLUME_INCOMPATIBLE` | 7 | Existing data does not match the engine version. | go back to the previous version and take a snapshot, or run lam reset to discard the data |
+| `LAM_E_SNAPSHOT_INCOMPATIBLE` | 7 | The snapshot is from another manifest major version. | use --force to restore it anyway |
+| `LAM_E_HOOK_FAILED` | 8 | A `postStart` or `preStop` action failed. | check lam logs &lt;instance>; the step is retried on the next lam up |
+| `LAM_E_SEED_FAILED` | 8 | A seed action failed during this run. | fix the seed content, then run lam reset &lt;instance> |
+| `LAM_E_SEED_INCOMPLETE` | 8 | An earlier seed failed partway and has not been resolved. | run lam reset &lt;instance>, or lam seed &lt;instance> with --force or --mark-seeded |

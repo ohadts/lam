@@ -16,7 +16,8 @@
     "test:e2e": "pnpm run build && vitest run --project e2e",
     "test:smoke": "vitest run --project smoke --passWithNoTests",
     "verify": "pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:integration",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "generate": "pnpm -F @lam/core run generate"
   },
   "devDependencies": {
     "@actions/workflow-parser": "^0.3.0",

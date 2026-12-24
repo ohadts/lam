@@ -144,3 +144,37 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 - **Updates:** `lam update` may move a built-in to a new manifest major, after listing the breaking changes and asking.
 - **Projects registry:** `projects.json` has its own lock, because all projects share it.
 - **Recorded headers:** `Authorization` and `X-Api-Key` are captured by default, and `mockRecord.captureHeaders` adds more. WireMock records no request headers unless told to.
+
+### ADR-111 — Core's first dependencies
+**Status:** spec-deviation
+**Context:** specs/01 §9 lists `zod` with `zod-to-json-schema`. zod 4 generates JSON Schema itself.
+**Decision:** Use zod 4's `z.toJSONSchema` (draft 7, which the YAML language server supports best) and leave `zod-to-json-schema` out. Add `yaml` as listed. Add `semver`, npm's own implementation, for version ranges in references. `tsx` is a development dependency that runs the generator script.
+**Consequences:** JSON Schemas cannot express cross-field rules, so editors catch less than LAM does.
+
+### ADR-112 — Manifest details the spec leaves open
+**Status:** spec-deviation
+**Context:** Writing the schemas and fixtures showed gaps in specs/04.
+**Decision:**
+- **Port names** are unique per asset, not only per service, because `ports:` in lam.yaml, `${ports.<name>}` and the state file identify a port by that name alone. This is stricter than specs/04 §3.
+- **Parameters:** `required` is a boolean at every level, not JSON Schema's list of names. `type` may be a list, because topics accept both `orders-svc` and `{ name: orders-svc }`.
+- **`allowLatest`** sits on the service, next to `image`.
+- **Actions:** `http` takes `service`, `port`, `method`, `path`, `headers`, `body` and `expectStatus`. `wait` is a duration. Any action may have a `name` for messages.
+- **Probe defaults** are the values of the example: interval 1s, timeout 3s, 60 retries.
+- **Overlapping container paths** are errors, except a file inside a volume.
+- **No value:** `??` also replaces `null`. Without it, a missing or `null` value is an error. Lists and objects inside longer text become JSON.
+
+**Consequences:** Relaxing any of these later does not break existing manifests.
+
+### ADR-113 — lam.yaml is edited as text, checked through the parser
+**Status:** spec-deviation
+**Context:** specs/03 §1 and ADR-008 ask for the `yaml` Document API. Its output keeps comments but reflows alignment and spacing, which AC-01.3 (byte-compare of untouched regions) does not allow.
+**Decision:** Use the Document API's source positions to change only the affected text. Then parse the result and require it to mean exactly what was asked. Fall back to the Document API's own output for layouts the text edit cannot handle, and fail with `LAM_E_EDIT_FAILED` when neither is right, for example below an alias.
+**Consequences:** Removing an instance also removes the comment directly above it, and its entries in `profiles`, `env.include` and `env.prefix`.
+
+### ADR-114 — Machine-written files
+**Status:** provisional
+**Decision:**
+- **Unknown fields** are errors in lam.lock, the global config and the release index, and preserved in the state file and projects registry, so an older CLI does not drop what a newer one stored.
+- **Lock entries** from Git or npm hold their immutable locator under `git` or `npm`.
+- **Version fields:** the global config has an optional `configVersion`, and `projects.json` has `projectsVersion`.
+- **Consent:** `acceptedEulas` and `generatorApprovals` are lists with a timestamp, in the global config only.

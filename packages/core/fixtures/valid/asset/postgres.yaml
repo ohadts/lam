@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=https://unpkg.com/@lam/cli@1/schema/asset.v1.json
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: postgres                     # [a-z][a-z0-9-]*
+  version: 1.2.0                     # semver of THIS MANIFEST (not of postgres)
+  title: PostgreSQL
+  description: Relational database.
+  tags: [database, sql]
+  homepage: https://www.postgresql.org
+  license: PostgreSQL               # license of the upstream image/software, shown in `lam info`
+  maintainers: [lam-core]
+
+spec:
+  versionParam: version              # enables `postgres@16` shorthand
+  platforms: [linux/amd64, linux/arm64]   # images available for; doctor warns otherwise
+
+  parameters:                        # JSON-Schema subset (type, default, enum, items, properties, description, minimum, maximum, pattern, required, secret)
+    version:   { type: string, default: "16", enum: ["14", "15", "16", "17"] }
+    user:      { type: string, default: lam }
+    password:  { type: string, default: lam, secret: true }   # secret: masked in output unless --show-secrets
+    databases: { type: array, items: { type: string, pattern: "^[a-zA-Z_][a-zA-Z0-9_]*$" }, default: [app] }
+    extensions: { type: array, items: { type: string }, default: [] }
+
+  services:
+    main:                            # service name, unique within asset
+      image: "postgres:${params.version}-alpine"
+      env:
+        POSTGRES_USER: "${params.user}"
+        POSTGRES_PASSWORD: "${params.password}"
+        POSTGRES_DB: "${params.databases[0]}"
+      command: []                    # optional override
+      ports:
+        - name: postgres             # referenced by lam.yaml `ports:` and ${ports.postgres}
+          container: 5432
+          preferredHost: 5432
+          protocol: tcp
+      volumes:
+        - name: data                 # becomes a named docker volume, labelled; snapshot target
+          path: /var/lib/postgresql/data
+      files:                         # files/dirs mounted read-only into the container
+        - target: /docker-entrypoint-initdb.d/00-lam-databases.sql
+          template: |                # inline template, rendered by the planner into .lam/generated
+            {{#each params.databases}}{{#unless @first}}CREATE DATABASE "{{this}}";{{/unless}}{{/each}}
+            {{#each params.extensions}}CREATE EXTENSION IF NOT EXISTS "{{this}}";{{/each}}
+      readiness:                     # LAM's own probe (in addition to any image HEALTHCHECK)
+        exec: ["pg_isready", "-U", "${params.user}", "-d", "${params.databases[0]}"]
+        interval: 1s
+        timeout: 3s
+        retries: 60
+      resources:                     # advisory; doctor checks Docker's memory allotment
+        memory: 256Mi
+      dependsOn: []                  # other services in THIS asset; readiness-gated
+
+  outputs:                           # evaluated per view: host (app on host) / internal (other containers)
+    host:      "${service.main.host}"
+    port:      "${service.main.ports.postgres}"
+    user:      "${params.user}"
+    password:  { value: "${params.password}", secret: true }
+    database:  "${params.databases[0]}"
+    url:       "postgresql://${params.user}:${params.password}@${outputs.host}:${outputs.port}/${outputs.database}"
+    jdbcUrl:   "jdbc:postgresql://${outputs.host}:${outputs.port}/${outputs.database}"
+
+  env:                               # default app-facing variables per format
+    common:                          # used by dotenv/shell/json unless a format overrides
+      DATABASE_URL: "${outputs.url}"
+      PGHOST: "${outputs.host}"
+      PGPORT: "${outputs.port}"
+      PGUSER: "${outputs.user}"
+      PGPASSWORD: "${outputs.password}"
+      PGDATABASE: "${outputs.database}"
+    spring:                          # used by spring-properties / spring-yaml
+      spring.datasource.url: "${outputs.jdbcUrl}"
+      spring.datasource.username: "${outputs.user}"
+      spring.datasource.password: "${outputs.password}"
+    dotnet:
+      ConnectionStrings:Default: "Host=${outputs.host};Port=${outputs.port};Database=${outputs.database};Username=${outputs.user};Password=${outputs.password}"
+
+  shell:                             # used by `lam shell`
+    service: main
+    command: ["psql", "-U", "${params.user}", "-d", "${params.databases[0]}"]
+
+  ui: null                           # or { service, port, path } — used by `lam open`
+
+  data:
+    seed:                            # how project-provided seed content is applied
+      accepts:
+        sql: { kind: directory, glob: "*.sql" }
+      run:
+        - copyTo: { service: main, from: "${seed.sql}", to: /tmp/lam-seed }
+        - exec:
+            service: main
+            command: ["sh", "-c", "for f in /tmp/lam-seed/*.sql; do psql -v ON_ERROR_STOP=1 -U ${params.user} -d ${params.databases[0]} -f \"$f\" || exit 1; done"]
+    snapshot:                        # optional logical dump; if absent, volume tar is used
+      strategy: exec
+      dump:                          # roles first (minus the one the image creates), then each database
+        service: main
+        command:
+          - sh
+          - -ec
+          - |
+            set -o pipefail
+            bootstrap=$(printf '%s' "$POSTGRES_USER" | sed 's/"/""/g')
+            pg_dumpall -U "$POSTGRES_USER" --roles-only --quote-all-identifiers |
+              grep -vxF "CREATE ROLE \"$bootstrap\";"
+            psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d template1 -Atc "SELECT datname FROM pg_database WHERE NOT datistemplate" |
+              while IFS= read -r db; do
+                pg_dump -U "$POSTGRES_USER" --clean --if-exists --create -- "$db" || exit 1
+              done
+        stdoutTo: dump.sql
+      restore:                       # must exit non-zero on any error; runs against a fresh volume (§7)
+        service: main
+        command: ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "${params.user}", "-d", "template1"]
+        stdinFrom: dump.sql
+
+  hooks:
+    postStart: []                    # list of actions (exec | copyTo | http | wait), run after readiness on start/recreation
+    preStop: []
+
+  generator: null                    # optional: path to JS module (trusted sources only, see §5)

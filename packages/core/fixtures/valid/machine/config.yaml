@@ -1,0 +1,8 @@
+registries: { team: "git+ssh://git@github.com/acme/assets.git" }
+cacheDir: D:\lam-cache
+telemetry: off
+settings: { offline: false, waitTimeout: 2m, portRange: [21000, 21999] }
+acceptedEulas:
+  - { id: azure-service-bus, acceptedAt: "2026-12-01T08:00:00Z" }
+generatorApprovals:
+  - { source: "git+https://github.com/acme/assets.git#crm", digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", approvedAt: "2026-12-01T08:00:00+02:00" }

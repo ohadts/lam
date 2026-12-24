@@ -2,4 +2,7 @@
 
 LAM is in early development. User documentation is added here with each feature.
 
-Until then, the intended behaviour is described in [`specs/`](../specs/00-vision.md).
+- [File formats](files.md): `lam.yaml`, asset manifests, references and expressions
+- [Error codes](errors.md)
+
+For everything else, the intended behaviour is described in [`specs/`](../specs/00-vision.md).

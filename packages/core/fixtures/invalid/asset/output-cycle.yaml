@@ -1,0 +1,10 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata: { name: broken, version: 1.0.0 }
+spec:
+  services: { main: { image: "x:1" } }
+  outputs:
+    a: "${outputs.b}" # !! LAM_E_INTERPOLATION_CYCLE
+    b: "x${outputs.c}"
+    c: { value: "${outputs.a | upper}" }
+    self: "${outputs.self}" # !! LAM_E_INTERPOLATION_CYCLE

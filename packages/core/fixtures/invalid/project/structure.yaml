@@ -1,0 +1,39 @@
+lamVersion: 1
+name: Orders Service # !! LAM_E_SCHEMA_INVALID
+regstries: {} # !! LAM_E_KEY_UNKNOWN
+registries:
+  team: https://github.com/acme/assets.git # !! LAM_E_REF_INVALID
+assets:
+  db:
+    use: Postgres@16 # !! LAM_E_REF_INVALID
+    port: # !! LAM_E_KEY_UNKNOWN
+      postgres: 5432
+  cache: # !! LAM_E_SCHEMA_INVALID
+    enabled: true
+  Bad_Name: # !! LAM_E_SCHEMA_INVALID
+    use: redis
+  queue:
+    use: rabbitmq
+    enabled: "yes" # !! LAM_E_SCHEMA_INVALID
+    ports:
+      amqp: 70000 # !! LAM_E_SCHEMA_INVALID
+env:
+  outputs:
+    - format: toml # !! LAM_E_SCHEMA_INVALID
+      path: ../outside.env # !! LAM_E_PATH_ESCAPE
+    - format: dotenv
+      path: C:\temp\x.env # !! LAM_E_PATH_ESCAPE
+settings:
+  waitTimeout: 0s # !! LAM_E_SCHEMA_INVALID
+  bindAddress: localhost # !! LAM_E_SCHEMA_INVALID
+  portRange: [30000, 20000] # !! LAM_E_SCHEMA_INVALID
+mockRecord:
+  redact:
+    - token
+    - "api[key" # !! LAM_E_REGEX_INVALID
+# The bad entries above must not make this reference look wrong.
+profiles:
+  all-of-them: [db, cache, queue]
+  typo:
+    - db
+    - cahce # !! LAM_E_REFERENCE_UNKNOWN

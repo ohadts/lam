@@ -1,0 +1,256 @@
+{
+  "title": "LAM lam.yaml",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "lamVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+    },
+    "registries": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "assets": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,30}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "use": {
+            "type": "string",
+            "description": "Asset reference, such as postgres@16"
+          },
+          "with": {
+            "default": {},
+            "description": "Parameters of the asset",
+            "type": "object",
+            "properties": {
+              "_requires": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,30}$"
+                }
+              }
+            },
+            "additionalProperties": {}
+          },
+          "ports": {
+            "default": {},
+            "description": "Host port pins by port name",
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          },
+          "seed": {
+            "description": "Seed content by source name",
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "enabled": {
+            "default": true,
+            "description": "false keeps the instance declared but not started",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "use"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "env": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "outputs": {
+          "default": [],
+          "description": "Files LAM writes",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "enum": [
+                  "dotenv",
+                  "shell",
+                  "json",
+                  "spring-properties",
+                  "spring-yaml",
+                  "dotnet-json"
+                ]
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "format",
+              "path"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "vars": {
+          "default": {},
+          "description": "Extra or overriding variables",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[^\\s=#\"'\\\\$]+$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "include": {
+          "description": "Instances to export; default all enabled",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,30}$"
+          }
+        },
+        "prefix": {
+          "default": {},
+          "description": "Variable prefix per instance",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,30}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "profiles": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,30}$"
+        }
+      }
+    },
+    "settings": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "offline": {
+          "type": "boolean"
+        },
+        "waitTimeout": {
+          "type": "string",
+          "pattern": "^0*[1-9]\\d*(ms|s|m|h)$"
+        },
+        "bindAddress": {
+          "type": "string"
+        },
+        "portRange": {
+          "type": "array",
+          "items": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          ],
+          "additionalItems": false,
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false
+    },
+    "mockRecord": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "stripHeaders": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+          }
+        },
+        "redact": {
+          "default": [],
+          "description": "Case-insensitive field patterns",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "captureHeaders": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "lamVersion",
+    "name"
+  ],
+  "additionalProperties": false
+}
