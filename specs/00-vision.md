@@ -33,7 +33,9 @@ way npm treats code dependencies:
 1. Zero-to-running for a new team member: `git clone && lam up` in under 5 minutes
    (excluding image download time).
 2. Every catalog asset reaches "healthy" and exposes typed connection outputs.
-3. A prepared `lam up` makes zero external requests, even without `--offline`. This covers LAM, Docker and catalog containers. Local probes and inter-service traffic remain available.
+3. In a prepared `lam up`, LAM and Docker make zero external requests, even without `--offline`.
+   Catalog containers work with outbound traffic blocked. Upstream telemetry that cannot be
+   turned off is documented per asset. Local probes and inter-service traffic remain available.
 4. Record/replay for HTTP APIs good enough to replace a shared sandbox for daily work.
 5. First-class Azure: Service Bus, Event Hubs, Storage (Azurite), Cosmos DB.
 6. Custom assets definable in a single YAML file without writing code.
@@ -73,6 +75,7 @@ way npm treats code dependencies:
   publish time; see DECISIONS.md ADR-010).
 - An **asset type** is a reusable definition (e.g. `postgres`). An **asset instance** is a
   named use of it in a project (e.g. `orders-db` using `postgres@16`).
+
 ## v1 product acceptance
 
 The release test uses a real host-side Spring Boot orders service in `examples/`. A fresh

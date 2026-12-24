@@ -125,13 +125,20 @@ class LamError extends Error {
   Redact before formatting human, JSON, NDJSON, plan, diff, journal, debug and error output.
   `--show-secrets` applies only to explicit supported displays, never to logs.
   Env output, child injection and runtime configuration intentionally use real credentials.
-  Protect generated files with restrictive permissions and ignore them in Git. Raw child
+  Ignore generated files in Git. On Linux and macOS, make `.lam/` owner-only (0700) and env
+  output files 0600. Files mounted into containers stay world-readable inside `.lam/`, because
+  containers often run as another user. Raw child
   output belongs to the child. Warn users that child processes may print credentials.
 - Strip volatile headers and sanitize Authorization, cookies, API keys, tokens, query
   parameters and sensitive body fields, including separate `__files` payloads, before
   publishing recordings. Never persist raw captures in the committed folder. Fail closed
   on payloads that cannot be sanitized safely. Remove temporary captures on failure or
   interruption. Apply the same masking to request journals and mismatch diagnostics.
+- Sanitized stubs must still replay. In request matchers, replace a redacted header, query
+  parameter or body field with a "present, any value" match, and record URLs as path plus
+  separate query parameters rather than one exact URL. In responses, use the plain marker
+  `__LAM_REDACTED__`, which no template engine interprets, and keep the JSON type of
+  non-string values. Warn when redaction makes two stubs identical, naming both.
 - The distributed CLI includes versioned JSON Schemas under `schema/`. Use its resolved
   npm scope in scaffolded URLs. Verify these files in the packed artifact, independent
   of publication of internal packages.
@@ -153,6 +160,7 @@ Keep these cheap now so a product is possible later:
   migration code paths from day one (even if v1 → v1 is a no-op).
 - Registry protocol abstracted behind `RegistrySource` so a future hosted registry is just
   another source type.
+
 ## 9. Support evidence
 
 Maintain a release matrix by OS, CPU, shell and engine. Distinguish verified combinations

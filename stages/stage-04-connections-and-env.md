@@ -40,3 +40,4 @@ unchanged up. Ensure child and shell output semantics match specs/02.
 - **AC-04.12** Test scoped `run`, `env` and `run --no-up`. Omit variables pointing outside selection with a diagnostic. Verify signal forwarding, child stderr and actual connection after port reassignment.
 - **AC-04.13** Show that a secret-derived URL is masked in human, JSON, errors and debug logs while explicit env output and child injection receive the real value.
 - **AC-04.14** Installing into a running project and uninstalling refresh env files and remove stale endpoints. Canceled operations leave outputs intact.
+- **AC-04.15** With `db` and `cache` running, `lam up cache` and `lam restart cache` keep the `db` variables in every env file. `--profile` still narrows them.

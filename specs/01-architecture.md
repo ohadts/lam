@@ -90,19 +90,22 @@ configurable number of polls, exec returns scripted results, images are a Set.
 ### Docker compose driver (v1)
 
 - Renders the Plan to `.lam/compose.yaml` (deterministic key order; snapshot-tested).
-- Compose project name: `lam-<projectSlug>-<shortHash(projectPath)>` so two clones of the
-  same repo don't collide.
+- Compose project name: `lam-<projectId>`, where `projectId` is
+  `<projectSlug>-<shortHash(projectPath)>` on first use, so two clones of the same repo don't
+  collide. It then stays fixed in state (see 03-project-file §4).
 - Every container/volume/network gets labels: `dev.lam.project`, `dev.lam.instance`,
-  `dev.lam.service`, `dev.lam.asset`, `dev.lam.version`.
+  `dev.lam.service`, `dev.lam.asset`, `dev.lam.version`, `dev.lam.path` (project directory).
 - Shells out with `execa` to `docker compose -p <name> -f .lam/compose.yaml …`.
   Uses `docker compose ps --format json` and `docker inspect` for status/health.
 - Healthchecks: prefer compose-native `healthcheck`; LAM also performs its own readiness
   probe (TCP / HTTP / exec) defined by the manifest, because some images ship none.
 - Resolve and pull missing images explicitly before apply. Set `pull_policy: never` on every managed service, even online. Standalone exports may pull missing locked images.
+- Support both Docker image stores. The older one drops registry digests on `docker load`,
+  so loaded images need the local reference described in 03-project-file §2.
 
 ## 5. Networking model
 
-- One user-defined bridge network per project: `lam-<slug>-<shortHash(projectPath)>`.
+- One user-defined bridge network per project: `lam-<projectId>`.
 - Inside the network, services address each other by `<instance>-<service>` hostnames
   (e.g. `bus-sql`). Manifests reference this via `${service.sql.host}`.
 - Every exposed port is published on `127.0.0.1` only (never `0.0.0.0`) by default.
@@ -138,7 +141,7 @@ configurable number of polls, exec returns scripted results, images are a Set.
 
 1. **Asset manifests** (declarative YAML) — the main extension point, no code.
 2. **Generators** — optional JS module referenced by a manifest to produce complex config
-   files from parameters (e.g. Service Bus `Config.json`). Installed built-ins and verified npm packages are trusted by default. File, Git and restored built-in generators follow spec 04 §5.
+   files from parameters (e.g. Service Bus `Config.json`). Only generators shipped with the installed CLI are trusted by default. File, Git and npm generators follow spec 04 §5.
 3. **Env formats** — renderers registered in core: `dotenv`, `shell`, `json`,
    `spring-properties`, `spring-yaml`, `dotnet-json`. New ones are a single function.
 4. **Runtime drivers** — the `Runtime` interface; only docker-compose ships in v1.
@@ -164,6 +167,7 @@ configurable number of polls, exec returns scripted results, images are a Set.
 | Tests | `vitest` |
 | Build | `tsup` |
 | Lint/format | `eslint` (typescript-eslint) + `prettier` |
+
 ## 10. Reconciliation and recovery
 
 Compare desired, last successfully applied and observed state under the project lock.
@@ -180,11 +184,15 @@ engine restart, lost state or a stale lock. Never infer a successful operation f
 | Missing generated file | Regenerate it. Recreate only services needing a remount. Repair absent env files without container churn. |
 | Instance deleted or disabled | Full reconciliation stops and removes owned obsolete containers in reverse dependency order. Retain data and snapshots. Scoped operations leave unrelated instances alone. |
 | Instance renamed | Show removal plus creation. Preserve old volumes, warn that new storage starts empty and never silently reassign data. |
+| Project directory moved | Keep the project identity and volumes. Recreate containers whose bind-mount paths changed. |
+| State lost, resources remain | Rebuild ports, volumes and ownership from Docker labels. Treat seed completion as unknown (04 §7). |
 | Hook or readiness failure | Stop dependent startup, report failed step and logs, preserve healthy peers. Retry the incomplete step on the next run. |
 
 Start dependencies to readiness before consumers. Run idempotent `postStart` once per
 new start or recreation and retry failed hooks on recovery. Run `preStop` before managed
-stops, including replacements. A failed preStop blocks the stop and deletion.
+stops, including replacements. Skip it with a notice when its container is not running. A
+failed preStop blocks the stop and deletion, unless the user runs `down --force`, which
+reports the failure and stops anyway. `--force` never deletes data.
 On Ctrl-C cancel outstanding work, clean temporary files and locks, retain recovery metadata
 and already started containers, print their names and cleanup instructions, exit 130.
 Never remove pre-existing data during recovery. Data operations follow the stricter rules in

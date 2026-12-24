@@ -16,6 +16,11 @@ document how to bump. Before choosing a tag, verify on the registry that it exis
 `linux/amd64` and `linux/arm64` (Apple Silicon). Record any amd64-only image in its README
 and in `spec.platforms`.
 
+Catalog containers must reach healthy and work with outbound traffic blocked. Turn off upstream
+telemetry and update checks wherever the image allows it. List any that cannot be turned off
+under "Gotchas" in the asset's README. Known case: the free SQL Server editions behind Service
+Bus always send usage data.
+
 ## 1. Asset list
 
 ### Stage 05 — core
@@ -40,7 +45,7 @@ produce/consume from **both** views.
 
 | Asset | Image | Behaviour |
 |---|---|---|
-| `http-mock` | `wiremock/wiremock:3.x` | Mappings from a project folder (`mappings/`, `__files/`) mounted read-write via constrained `mounts[]`. Record into isolated staging, then publish sanitized fixtures. Params: `mappings` (path), `recordTarget` (url), `globalResponseTemplating` (bool), `latency` (ms, optional fixed delay), `strict` (unmatched → 404 with diff body). Outputs: `baseUrl`, `adminUrl`. UI: admin `/__admin`. |
+| `http-mock` | `wiremock/wiremock:3.x` | Mappings from a project folder (`mappings/`, `__files/`, created if missing) mounted read-only via `mounts[]`. Recordings stay in WireMock's memory; LAM sanitizes them and writes the fixtures. Params: `mappings` (path), `recordTarget` (url), `globalResponseTemplating` (bool), `latency` (ms, optional fixed delay), `strict` (unmatched → 404 with diff body). Outputs: `baseUrl`, `adminUrl`. UI: admin `/__admin`. |
 | `openapi-mock` | `stoplight/prism:5` | `spec` (path or URL cached at install), `dynamic` (bool, faker-generated responses), `validateRequests` (bool). Outputs: `baseUrl`. |
 
 ### Stage 08 — Azure (Azure-first is a v1 product goal)
@@ -87,6 +92,7 @@ write. Record why any data-specific step is inapplicable.
 7. `@docker`: teardown leaves no containers/volumes with the test's project label.
 
 Test clients are devDependencies of `@lam/catalog` only.
+
 ## 4. Application integration
 
 Publish a runnable Spring Boot orders example alongside the six-instance project.

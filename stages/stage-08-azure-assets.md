@@ -51,6 +51,6 @@ and run conformance for all four Azure assets.
 - **AC-08.8** `@docker`: `examples/` (db, cache, bus, storage, payments-api, legacy-crm) comes up healthy with one `lam up`.
 - **AC-08.9** Each Azure asset's spring-yaml output matches a golden file reviewed against current Spring Cloud Azure property names (the ADR documents the version checked).
 - **AC-08.10** `@docker` A Kafka client produces and consumes through Event Hubs' Kafka endpoint. Verify reuse of explicit shared Azurite and automatic selection in a minimal profile.
-- **AC-08.11** `@docker` Export the Cosmos HTTPS certificate, import it into a disposable JDK truststore, connect from Java and verify HTTPS without disabling certificate validation.
+- **AC-08.11** `@docker` `@jdk` Export the Cosmos HTTPS certificate, import it into a disposable JDK truststore, connect from Java and verify HTTPS without disabling certificate validation.
 - **AC-08.12** Test memory thresholds and EULA checks before install, pull or up. Cover stored consent, multi-ID CI consent, refusal, `--yes` alone and missing consent for managed dependencies.
-- **AC-08.13** The full example generates both env files, seeds once and omits excluded CRM and payment variables in `minimal`. Verify Azurite queue/table operations and full conformance for all four assets.
+- **AC-08.13** `@docker` The full example generates both env files, seeds once and omits excluded CRM and payment variables in `minimal`. Verify Azurite queue/table operations and full conformance for all four assets.

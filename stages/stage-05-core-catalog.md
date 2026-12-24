@@ -1,7 +1,7 @@
 # Stage 05 — Core catalog
 
 **Goal:** the nine core assets passing all pre-data conformance checks.
-**Depends on:** 04. **Read first:** specs/05 §1 (core table), §2, §3; specs/04.
+**Depends on:** 04. **Read first:** specs/05 §1 (core table), §2, §3; specs/03 §5; specs/04.
 
 ## Deliverables
 1. The conformance harness in testkit (specs/05 §3), parameterised per asset.
@@ -17,8 +17,9 @@
 Build the conformance harness and generator/dependency support before completing the
 nine assets. Run the shared validator directly here. Stage 06 owns the data-dependent
 steps for all nine assets and stage 10 repeats validation via the public command.
-Implement ownership and trust rules per specs/03 §5 and 04 `4–5. Define storage
+Implement ownership and trust rules per specs/03 §5 and 04 §§4–5. Define storage
 compatibility for each persistent asset. Verify exact Spring properties per asset.
+Turn off upstream telemetry and update checks where possible (specs/05).
 
 ## Acceptance criteria
 - **AC-05.1** Each of the 9 assets passes conformance steps 1–2 (no Docker).
@@ -32,5 +33,8 @@ compatibility for each persistent asset. Verify exact Spring properties per asse
 - **AC-05.9** Explicit `_requires` reuses a provider. Two consumers share it without duplicate creation. Removing either consumer preserves it. Reject disabled, ambiguous, missing, incompatible and cyclic requirements.
 - **AC-05.10** A scoped consumer starts its transitive prerequisites. Refuse stopping or uninstalling a provider in use. Remove private managed services only after their last owner disappears.
 - **AC-05.11** Change generator bytes without editing YAML, then change an adjacent source file. Both invalidate approval. A fresh home, copied lock or `--yes` alone grants no trust.
-- **AC-05.12** Reject generator output escaping the instance directory. Validate returned env keys. An unrecognized built-in snapshot cannot run code based solely on its committed hash.
+- **AC-05.12** Reject generator output escaping the instance directory. Validate returned env keys. A lock entry edited to say `builtin` never makes foreign generator code run.
 - **AC-05.13** Each asset declares supported engine/storage compatibility, has pinned image metadata and verifies Spring property names against a recorded version.
+- **AC-05.14** `restart` and recreation of an in-use provider stop its consumers first, start them again afterwards, name them up front and keep their data. Re-locking a provider re-plans its dependents only.
+- **AC-05.15** `requires.<alias>.outputs.*` gives a consumer the provider's internal-view outputs. A secret output stays masked in plans and logs.
+- **AC-05.16** Each README lists telemetry or update checks that cannot be turned off, or states that there are none (lint test).

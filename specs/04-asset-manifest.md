@@ -106,8 +106,21 @@ spec:
             command: ["sh", "-c", "for f in /tmp/lam-seed/*.sql; do psql -v ON_ERROR_STOP=1 -U ${params.user} -d ${params.databases[0]} -f \"$f\" || exit 1; done"]
     snapshot:                        # optional logical dump; if absent, volume tar is used
       strategy: exec
-      dump:    { service: main, command: ["pg_dumpall", "-U", "${params.user}"], stdoutTo: dump.sql }
-      restore: { service: main, command: ["psql", "-U", "${params.user}", "-d", "postgres"], stdinFrom: dump.sql }
+      dump:                          # roles first (minus the one the image creates), then each database
+        service: main
+        command:
+          - sh
+          - -ec
+          - |
+            set -o pipefail
+            pg_dumpall -U "${params.user}" --roles-only | grep -vxF 'CREATE ROLE ${params.user};'
+            psql -U "${params.user}" -d template1 -Atc "SELECT datname FROM pg_database WHERE NOT datistemplate" |
+              while read -r db; do pg_dump -U "${params.user}" --clean --if-exists --create "$db"; done
+        stdoutTo: dump.sql
+      restore:                       # must exit non-zero on any error; runs against a fresh volume (§7)
+        service: main
+        command: ["psql", "-v", "ON_ERROR_STOP=1", "-U", "${params.user}", "-d", "template1"]
+        stdinFrom: dump.sql
 
   hooks:
     postStart: []                    # list of actions (exec | copyTo | http | wait), run after readiness on start/recreation
@@ -122,11 +135,10 @@ spec:
   - `source: ./relative/path` — a file or directory relative to the manifest, copied verbatim (no templating);
   - `template: |` — `${}` interpolation, then Handlebars. Write `\{{` to emit a literal `{{` (needed
     when the target is itself a template, e.g. WireMock response templating).
-- **`mounts[]`** entries declare `source` (project-relative), `target` (absolute container
-  path) and `mode` (`ro` default or `rw`). Validate after interpolation. Writable mounts
-  require an explicit project-controlled path parameter, scoped to a dedicated directory
-  such as the two WireMock subdirectories. Apply spec 06 containment rules. `files[]`
-  remains read-only. Reject duplicate or overlapping targets.
+- **`mounts[]`** (per service) entries declare `source` (project-relative, usually from a path
+  parameter) and `target` (absolute container path). Always read-only, like `files[]`; there is
+  no writable host mount. Validate after interpolation. The source must exist before apply.
+  Apply spec 06 containment rules. Reject duplicate or overlapping targets.
 - **`eula`** under `spec` contains required `id`, `url` and `text` strings when present.
   Check acceptance before pulling or starting a gated image, including managed dependencies.
 - **`readiness`** accepts one probe kind or `allOf` with a nonempty list of single probes.
@@ -151,10 +163,11 @@ with its own tokenizer/parser; fully unit-tested.
   - `service.<svc>.host` / `service.<svc>.ports.<name>` — view-dependent:
     host view → `127.0.0.1` / allocated host port; internal view → `<instance>-<svc>` / container port.
   - `outputs.*` — other outputs of the same asset (DAG; cycles are a validation error).
+  - `requires.<alias>.outputs.*` — the selected provider's outputs (connection string, key…), always internal view. Secret outputs stay secret.
   - `requires.<alias>.service.<name>.host` and `.ports.<name>` — selected provider's internal endpoints.
-- `seed.*` — paths provided by the instance's `seed:` block (host absolute paths).
+  - `seed.*` — paths provided by the instance's `seed:` block (host absolute paths).
   - `instance.name`, `project.name`, `project.dir`, `lam.generatedDir`.
-  - `assets.<instance>.outputs.*` — **only** in lam.yaml and in manifests' `requires` (see §4); always internal view when used inside containers.
+  - `assets.<instance>.outputs.*` — **only** in lam.yaml. Manifests use `requires.<alias>` instead, because they cannot know instance names.
   - `env.NAME` — host environment variable (lam.yaml only; never in manifests, to keep assets portable).
 - Index access `a[0]`, defaulting `${params.x ?? "fallback"}`, and filters
   `${params.name | upper}` with a fixed filter set: `upper, lower, json, base64, urlencode, join(",")`.
@@ -207,12 +220,11 @@ export default function generate(ctx: GeneratorContext): GeneratorResult
 
 - Pure function contract: no I/O, no network, no process access. Run in a `node:vm` context
   with a timeout (100 ms) and no `require`. This is defence-in-depth, not a sandbox.
-- Allowed by default only for `builtin` and `npm` sources. `file`/`git` sources need
+- Allowed by default only for `builtin` sources. `file`/`git`/`npm` sources need
   `--allow-generators` after review. Record the source and full content digest in the lock
   and the user's consent in `LAM_HOME`. Require both to match. Changed generator bytes,
   referenced inputs or source identity invalidate consent. A teammate opts in independently.
-  A built-in snapshot absent from the installed catalog requires independent verification
-  against a trusted distribution or explicit local approval before executing its code.
+  `builtin` means shipped with the installed CLI. A lock entry cannot claim that trust.
   Never load untrusted modules to inspect them. The VM limits execution time only.
   Validate generated paths and env keys as strictly as declarative ones.
 
@@ -222,13 +234,17 @@ export default function generate(ctx: GeneratorContext): GeneratorResult
   → major bump. lam.lock records it.
 - `apiVersion: lam.dev/v1` is the manifest *format* version. Unknown apiVersion → error
   with "upgrade lam" hint.
+
 ## 7. Data safety
 
 Track seed completion against the actual volume identity and content hash. Mark complete
 only after every action succeeds. A skipped seed stays pending. A replaced empty volume
-gets its initial seed even when old state remains. If data exists and completion is unknown
-or a seed failed partway, block automatic replay, report the failed step and offer explicit
-`seed --force` or confirmed reset. Never guess whether a non-idempotent script succeeded.
+gets its initial seed even when old state remains. Never guess whether a non-idempotent
+script succeeded:
+- Data exists but completion is unknown (e.g. `.lam/` was deleted): start normally, do not
+  seed, and warn. Offer `seed --mark-seeded`, `seed --force` or a confirmed reset.
+- A seed failed partway: do not replay it. Report the failed step and exit with
+  `LAM_E_SEED_INCOMPLETE` until one of the same three commands resolves it.
 
 Record the engine version and storage compatibility identifier for persistent services.
 A manifest may declare `data.compatibility` as a nonempty interpolated string (e.g. `postgres-${params.version}` for a major-version parameter). Default to
@@ -243,8 +259,10 @@ strategy and timestamp. Publish via temporary files and atomic rename only on su
 cross-database transactional guarantee. Explicitly identify stateless targets as skipped.
 
 Validate integrity, complete volume set, compatibility and space before modifying anything.
-`--force` may override manifest-major mismatch only. Restore into staging volumes or keep
-a verified rollback copy before replacement. Suppress auto-seed during restore. Verify
+`--force` may override manifest-major mismatch only. Restore into fresh staging volumes and
+keep the originals until verified. Docker cannot rename volumes, so state maps each logical
+volume to its current Docker volume. A restore command must exit non-zero on any error.
+Suppress auto-seed during restore. Verify
 the complete set before returning the service to users. On failure stop affected services,
 keep original data recoverable and report recovery steps. Journal reset/restore phases
 across interruption. Resume only with explicit confirmation for remaining destructive work.

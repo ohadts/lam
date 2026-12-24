@@ -79,8 +79,8 @@ mockRecord:
 
 Use explicit CLI options over environment overrides, then project settings, global settings
 in `LAM_HOME/config.yaml` (default `~/.lam/config.yaml`), then defaults. Any offline
-request wins. Global config includes registries, cache directory, accepted EULA IDs,
-update-notifier preference and local generator approvals. Validate per-source paths,
+request wins. Global config includes registries, cache directory, accepted EULA IDs
+and local generator approvals. Validate per-source paths,
 port ranges and timeouts before planning. `mockRecord` augments mandatory protections.
 Validate redaction patterns before recording. `init` and env output creation ensure every
 generated env path is ignored, including Spring files. Refuse to overwrite tracked or
@@ -107,7 +107,7 @@ With a prefix, every auto-generated var for that instance is prefixed (`REPORTIN
 ## 2. `lam.lock`
 
 Committed. Machine-written only. Deterministic (sorted keys, stable formatting), YAML.
-The excerpt abbreviates digests and inline contents.
+The excerpt abbreviates digests.
 
 ```yaml
 lockVersion: 1
@@ -116,7 +116,7 @@ assets:
     ref: postgres@16
     source: builtin
     inputDigest: sha256:…
-    files: [{ path: asset.lam.yaml, digest: 'sha256:…', contentBase64: '…' }]
+    files: [{ path: asset.lam.yaml, digest: 'sha256:…' }]
     manifest:
       name: postgres
       version: 1.2.0               # manifest version (semver)
@@ -145,14 +145,24 @@ Rules:
   Compose uses `ref@digest` for the selected platform. Never fall back to a mutable tag.
   Resolve supported platforms at lock time and verify the local image identity before use.
   Cache immutable image metadata alongside archives. Reject an unsupported platform explicitly.
+- Images restored with `docker load` may have no registry digest (older Docker image store).
+  Save each platform's raw image manifest with the archive. After loading, check that the
+  manifest hashes to the locked digest and that the config digest it names matches the loaded
+  image. Then run the image by its image ID or a LAM-owned local tag, never the upstream tag.
+  The plan hash uses the locked digest, whichever reference is rendered. Exports keep `ref@digest`.
 - Lock entries include a canonical resolution-input hash (`inputDigest`), immutable source locator (Git commit
   or exact package version and integrity), manifest version and digest, and sorted relative
   paths and content hashes for generators, referenced files and cached URL specifications.
-  Use `files[]` with `path`, `digest` and, for bundled bytes, `contentBase64`.
-  Store the locked built-in manifest and its required source files as a deterministic inline
-  snapshot in the committed lock, so a newer CLI can reconstruct older definitions without
-  a prior cache. Verify before use. Executable snapshots require independent trust per spec 04.
-  Never embed host credentials, machine paths or user data. File assets use committed sources.
+  Use `files[]` with `path` and `digest`. The lock holds hashes only, never file contents,
+  host credentials, machine paths or user data. File assets use committed sources.
+- Built-in assets always run from the installed CLI. Compare the locked manifest version with
+  the one it ships:
+  - same version but a different digest → `LAM_E_LOCK_MISMATCH`;
+  - newer, same major → re-lock on `up` with a one-line notice. Keep image pins whose ref is unchanged;
+  - newer major → `LAM_E_LOCK_MISMATCH` with the hint `lam update <instance>`;
+  - older than the lock → `LAM_E_LOCK_MISMATCH` with an "upgrade lam" hint.
+  If a re-lock needs a new image that is not cached, the normal offline rules apply. Frozen
+  installs reject any difference, so CI should pin the CLI version.
 - Fresh `up` with no lock resolves and writes it online or from complete verified cache.
   Compare inputs per instance, including transitive dependencies. Preserve unaffected pins
   byte-for-byte, even if upstream tags moved. Re-lock changed local content with a notice.
@@ -199,6 +209,15 @@ Git-ignored. Machine-local.
 ```
 
 Corrupt or unknown-version state → back it up to `state.json.bak-<ts>`, start fresh, warn.
+
+`projectId` is created by the first mutating command and then reused. State also records the
+project path (`projectPath`). When the current path differs from the recorded one:
+- the old path no longer holds this project → it was moved: keep the ID and update the path;
+- the old path still holds it → this is a copy: give the copy a new ID and fresh state, with a notice.
+
+If `.lam/` was deleted, the same path gives the same ID, so existing resources are found again
+by label. Read-only commands compute the ID without writing it.
+
 ## 5. Selection and dependencies
 
 Resolve `enabled`, explicit targets and profiles in the planner before allocating resources.
@@ -206,7 +225,9 @@ Resolve `enabled`, explicit targets and profiles in the planner before allocatin
 when no targets are supplied. Explicit targets bypass the implicit default. Reject unknown
 profiles and explicit targets outside a named profile. Unqualified `down` stops the whole
 project. `down --profile` stops that subset in reverse order. Switching profiles never
-stops unrelated running services. Only an unscoped full apply reconciles all orphans.
+stops unrelated running services. An `up` without explicit targets or `--profile` also removes
+owned containers of instances that are no longer declared or enabled, even when an implicit
+`default` profile applies. Declared instances outside that profile keep running.
 
 Expand required assets transitively, validate aliases and types, reject cycles, ambiguous
 providers and disabled requirements. Prefer explicit `_requires`, then a unique enabled
@@ -214,12 +235,16 @@ provider, then a private managed instance when allowed. Track owners. Release pr
 dependencies after the last owner is removed. Never delete user-declared providers as a
 side effect. Refuse stopping or uninstalling providers with remaining active consumers
 (and uninstall with remaining declared consumers). Report the blocking consumer names.
+`restart`, `reset` and recreation of an in-use provider are allowed: stop its active consumers
+first, then start them again once the provider is ready. List them before acting. Their data is kept.
 
 Validate references against the complete project first. For scoped env assembly, intersect
 `include` with selected enabled instances, exclude private dependencies unless requested,
 and omit overrides referring to excluded instances with a diagnostic on stderr. Never
 reuse stale endpoints. Thus `minimal` in the example exports DB/cache without CRM or
 payment URLs. Check collisions after filtering and prefixing, before explicit overrides.
+Explicit targets never narrow env output: treat instances already running in the project as
+selected too, so `lam up cache` keeps the variables of a running `db`. A profile does narrow it.
 
 ## 6. Offline and portable artifacts
 
@@ -228,11 +253,15 @@ reachability tests, background checks and recording. A complete cache takes the 
 zero-request path even without a flag. Probe connectivity only on an actual cache miss
 when online access is allowed. NetworkGate covers subprocesses, helper images, hooks and
 URL dependencies. Replay must have no proxy fallback. Never resume recording implicitly.
+Traffic a container starts by itself, such as upstream telemetry, is outside the gate; see
+the introduction of 05-catalog for how catalog assets handle it.
 
 `pull` prepares all enabled instances across profiles, transitive dependency, helper, Git/npm artifact,
 manifest-relative file, generator and URL spec (including external references). Record
 content digests and cache by identity. A bundle contains these inputs, platform inventory,
 lock and image archives with checksums. User project files, seed content and sanitized mocks
 travel in the matching checkout. Exclude credentials, runtime state and local approvals.
+Built-in manifests come from the recipient's CLI, so `bundle load` rejects a CLI whose catalog
+does not match the lock and names the version needed.
 Validate paths, lock identity, platform and every digest before importing anything. Reject
 mismatch without modifying the project. A fresh recipient supplies their own approvals.

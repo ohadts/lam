@@ -23,14 +23,16 @@
    - hidden `lam plan --json` for debugging.
 
 ## Out of scope
-Starting containers, env output and remote Git/npm sources.
+Starting containers, env output, remote Git/npm sources, `requires` and managed dependencies
+(stage 05), `pull` and bundles (stage 09).
 
 ## Additional deliverables
 
 Complete a second pass for resolution and reproducibility before stage 03. Implement
-specs/03 `2–6 with injected registry, image metadata and network adapters. Use fixture
-digests until stage 03 supplies the Docker adapter. Never fabricate production pins.
-Wire `NetworkGate` now, including precedence and a zero-call cache-hit path.
+specs/03 §§2–4 and the target, profile and `enabled` rules of §5, with injected registry,
+image metadata and network adapters. Use fixture digests until stage 03 supplies the Docker
+adapter. Never fabricate production pins.
+Wire `NetworkGate` now, including the offline precedence of §6 and a zero-call cache-hit path.
 Implement selection first, then interpolation and collision checks. Model the resource
 diff as pure data for stage 03. Apply template validation and secret propagation to plans.
 Separate read-only inspection from state recovery and writes.
@@ -48,8 +50,8 @@ Separate read-only inspection from state recovery and writes.
 - **AC-02.10** Running a mutating command while another holds the project lock exits 7 `LAM_E_LOCKED`.
 - **AC-02.11** All commands work from a subdirectory of the project, and with `-C`.
 - **AC-02.12** Fake-e2e: the built binary runs init → install → list on Linux, macOS and Windows CI.
-- **AC-02.13** Identical inputs give byte-identical sorted locks. Change one local manifest or referenced file and verify the notice and re-lock affect only changed inputs and their dependents.
-- **AC-02.14** A new CLI with a changed built-in catalog resolves the old locked built-in from a clean checkout without a warm cache. Reject a corrupted snapshot.
+- **AC-02.13** Identical inputs give byte-identical sorted locks. Change one local manifest or referenced file and verify the notice and re-lock affect only changed inputs.
+- **AC-02.14** Built-in version rules (specs/03 §2): a newer same-major manifest re-locks with a notice and keeps image pins whose ref is unchanged; a newer major needs `lam update`; a CLI older than the lock fails with an upgrade hint; the same version with a different digest is rejected. The lock contains no file contents.
 - **AC-02.15** Resolve amd64 and arm64 pins from injected metadata. Reject unsupported targets and retain existing pins when a mutable tag changes.
 - **AC-02.16** `install --frozen-lockfile` succeeds with an exact lock. Missing, incomplete or stale locks, local drift and editing flags fail before fetching, writing or applying.
 - **AC-02.17** Test CLI, environment, project and global precedence, `LAM_HOME` isolation, offline overrides and zero network calls on cache hits.
@@ -57,3 +59,4 @@ Separate read-only inspection from state recovery and writes.
 - **AC-02.19** Plan changes distinguish create, recreate, remove, unchanged, retained data and rename. Never include secrets in diff, plan JSON or diagnostics, even after URL interpolation or filters.
 - **AC-02.20** A full default render catches unresolved template inputs. Exercise whitelisted helpers, escaped braces and manifest-relative directories. Preserve binary files.
 - **AC-02.21** Corrupt and unsupported state is backed up once on mutation. Recover a stale lock and refuse a live lock. A read-only preview changes no bytes.
+- **AC-02.22** Project identity: a moved project keeps its ID, a copied one gets a new ID and fresh state, and deleting `.lam/` at the same path gives the same ID.

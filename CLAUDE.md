@@ -39,7 +39,7 @@ For the current stage, repeat until every acceptance criterion passes:
 7. Commit: `stage-NN: <summary>` and move on to the next stage.
 
 Do **not** start stage N+1 while stage N has a failing or skipped acceptance criterion,
-except for the docker-unavailable rule in §5.
+except for the pending rules in §5.
 
 ## 3. Handling ambiguity (do not stop and ask)
 
@@ -65,9 +65,11 @@ Never silently change a spec. Never delete an acceptance criterion.
   be tested with `FakeRuntime`.
 - Every error shown to a user is a `LamError` with a stable code (`LAM_E_xxx`), a message,
   and a hint. No stack traces unless `--debug`.
-- No network calls at runtime other than: Docker image pulls, registry fetches during
-  `install`/`update`, and the user's own record-mode proxy targets. **`lam up` must work
-  with the network cable unplugged** once images are present.
+- No network calls at runtime other than, all through `NetworkGate`: Docker image pulls and
+  digest lookups; fetching missing manifests, packages and API specs during `install`,
+  `update`, `pull` or an unprepared `up`; `search` and `registry sync`; and the user's own
+  record-mode proxy targets. No background calls. **`lam up` must work with the network
+  cable unplugged** once the project is prepared with `lam pull`.
 - Keep dependencies few and boring. Adding a runtime dependency requires a one-line ADR.
 
 ## 5. Environment realities
@@ -79,6 +81,11 @@ Never silently change a spec. Never delete an acceptance criterion.
     clear message. You may close a stage whose only unmet criteria are `@docker` tests,
     but mark it `done (docker-pending)` in PROGRESS.md. The first session that has Docker
     must run all `docker-pending` suites before doing anything else.
+- **A JDK may not be available** either. The same rule applies to criteria tagged `@jdk`,
+  with the status `done (jdk-pending)`.
+- **Some criteria need a person** (AC-12.6). When such a criterion is the only one open, close
+  the stage as `done (human-pending)` and list it under "Human-required items" in PROGRESS.md.
+  Never mark the criterion itself as passed. Publishing stays blocked until it is.
 - Image pulls can be slow; integration tests use small images and generous timeouts
   (see conventions).
 - Never run destructive Docker commands outside LAM's own label namespace
@@ -92,6 +99,7 @@ Never silently change a spec. Never delete an acceptance criterion.
 
 ## 7. Definition of "done" for the whole project
 
-All stages in PROGRESS.md are `done`, `pnpm verify` is green with Docker available,
+All stages in PROGRESS.md are `done` (stage 12 may be `done (human-pending)` until a person
+records the smoke runs, which publishing requires), `pnpm verify` is green with Docker available,
 `examples/` works end-to-end with `lam up` from a clean machine state, and the
 package can be packed with `pnpm -F @lam/cli pack` and installed globally.

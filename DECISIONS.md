@@ -87,3 +87,46 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 - **Workflow validation:** GitHub's `@actions/workflow-parser` in tests, and actionlint in CI.
 
 **Consequences:** Third-party runtime dependencies of bundled packages end up inside `dist/cli.js` unless `@lam/cli` lists them itself. `core` cannot use `testkit` in its tests, because that would be a dependency cycle.
+
+### ADR-103 — Features cut from v1 after the spec review
+**Status:** accepted (product owner, 2026-12-24)
+**Decision:**
+- No `doctor --fix`: `up` already regenerates missing files, and mutating commands clear stale locks. `doctor` is read-only.
+- No update notifier: it would only have run on `search` and `registry sync`. It moves to the roadmap.
+- No writable host mounts: only WireMock recording used them. LAM records with `persist: false` and writes the sanitized files itself.
+- No file contents in `lam.lock`, only versions and digests. Embedded copies were unreadable in review, and a tampered copy could carry a matching digest.
+
+**Consequences:** AC-01.14, AC-02.14, AC-05.12, AC-09.11, AC-11.6 and AC-11.11 were rewritten to match. No criterion was removed.
+
+### ADR-104 — Built-in assets come from the installed CLI
+**Status:** provisional
+**Context:** Without embedded manifests, a CLI upgrade can ship a different built-in than the lock names.
+**Options:** Always fail on a difference; always re-lock; decide by manifest version.
+**Decision:** Re-lock with a notice within the same major version. Require `lam update` for a new major. Ask for a CLI upgrade when the CLI is older than the lock.
+**Consequences:** Teams on mixed CLI versions do not rewrite each other's lock back and forth. CI with `--frozen-lockfile` should pin the CLI version.
+
+### ADR-105 — What "zero external requests" covers
+**Status:** accepted (product owner, 2026-12-24)
+**Context:** Microsoft documents that the free SQL Server editions, which the Service Bus emulator can depend on, cannot turn off usage data.
+**Decision:** LAM and Docker make zero external requests in a prepared `up`. Catalog containers must work with outbound traffic blocked, and each README lists telemetry that cannot be turned off.
+
+### ADR-106 — Running images restored with `docker load`
+**Status:** provisional
+**Context:** Docker fills in the registry digest only for images pulled by digest (moby/moby#22011). The containerd image store keeps it after a load, but it is the default only on fresh installs of Engine 29 and later.
+**Decision:** Verify a loaded image through its saved manifest, then run it by image ID or a LAM-owned local tag. The spike in stage 03 picks which one.
+
+### ADR-107 — npm generators need approval
+**Status:** provisional
+**Context:** npm generators ran without approval while Git ones needed it, although `node:vm` is not a sandbox.
+**Decision:** Only generators shipped with the installed CLI are trusted by default.
+
+### ADR-108 — Behaviour added to close gaps in the spec review
+**Status:** provisional
+**Decision:**
+- **Identity:** `projectId` is kept in state, so a moved project keeps its data and a copy gets a new ID.
+- **Env files:** explicit targets never remove variables of instances that are still running. Profiles do narrow the output.
+- **Orphans:** a plain `up` removes undeclared and disabled instances even when a `default` profile applies.
+- **Shared providers:** `restart` and `reset` are allowed and restart the consumers.
+- **Escape hatches:** `down --force` for a failing `preStop`, and `seed --mark-seeded` for data that is already there.
+- **Exit code 8:** a hook or seed action failed.
+- **Permissions:** `.lam/` is owner-only, while files mounted into containers stay readable to other users.

@@ -25,7 +25,7 @@
 
 ## Additional deliverables
 
-Start with a contract pass over specs/01 §10, 03 `2–6, 04 `1–7 and 06 §6.
+Start with a contract pass over specs/01 §10, 03 §§2–6, 04 §§1–7 and 06 §6.
 Freeze representative valid and invalid fixtures before implementing the schemas. Include
 offline settings, credentials metadata, EULAs, mock protections, generator consent, typed
 mounts, readiness combinations, platform pins, managed ownership and recovery records.
@@ -48,5 +48,5 @@ fixtures for earlier runtime tests.
 - **AC-01.11** Reserved names, duplicate keys, invalid profile targets, unknown port pins and dangling env references identify the exact offending nodes.
 - **AC-01.12** Manifest validation rejects cyclic service/output graphs, duplicate ports or volumes, untagged images without opt-in, missing probes and malformed timing or allOf combinations.
 - **AC-01.13** Round-trip representative settings, platform pins, approvals, EULAs, mock policies and operation checkpoints. Reject invalid regexes, unsupported versions and invalid config types.
-- **AC-01.14** Reject conflicting file sources, writable mounts outside the allowed form and undeclared execution privileges. Verify no generator runs during parsing.
+- **AC-01.14** Reject conflicting file sources, any attempt to declare a writable host mount and undeclared execution privileges. Verify no generator runs during parsing.
 - **AC-01.15** Valid fixtures preserve typed outputs, dependency aliases, escaped WireMock expressions and source-relative paths on all three OSes.

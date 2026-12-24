@@ -1,6 +1,6 @@
 # PROGRESS
 
-The agent keeps this file current. Status values: `todo` · `in-progress` · `done` · `done (docker-pending)` · `blocked (see ADR-x)`.
+The agent keeps this file current. Status values: `todo` · `in-progress` · `done` · `done (docker-pending)` · `done (jdk-pending)` · `done (human-pending)` · `blocked (see ADR-x)`.
 
 ## Session start checklist (agent)
 - [ ] Read CLAUDE.md, this file, DECISIONS.md

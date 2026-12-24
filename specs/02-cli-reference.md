@@ -25,8 +25,22 @@ General form: `lam [global flags] <command> [args] [flags]`
 | 4 | Runtime unavailable (Docker not installed / not running) |
 | 5 | Health check timeout |
 | 6 | Offline requirement violated (something must be fetched) |
-| 7 | Conflict (port in use, lock held, name collision) |
-| 130 | Interrupted (Ctrl-C) — must clean up partial state |
+| 7 | Conflict (port in use, lock held, name collision, incompatible volume or snapshot) |
+| 8 | Hook or seed action failed |
+| 130 | Interrupted (Ctrl-C) — temporary files and locks are cleaned up; started containers and recovery records are kept |
+
+Codes added for recovery and safety checks:
+
+| Error | Exit | When |
+|---|---|---|
+| `LAM_E_HOOK_FAILED` | 8 | A `postStart` or `preStop` action failed |
+| `LAM_E_SEED_FAILED` | 8 | A seed action failed during this run |
+| `LAM_E_SEED_INCOMPLETE` | 8 | An earlier seed failed partway and has not been resolved |
+| `LAM_E_VOLUME_INCOMPATIBLE` | 7 | Existing data does not match the engine version |
+| `LAM_E_SNAPSHOT_INCOMPATIBLE` | 7 | The snapshot is from another manifest major version |
+| `LAM_E_RECORDING_UNSAFE` | 3 | A recorded payload cannot be sanitized |
+| `LAM_E_PATH_ESCAPE` | 3 | A path leaves its permitted root |
+| `LAM_E_DIGEST_MISMATCH` | 3 | An artifact does not match its recorded digest |
 
 ## Commands
 
@@ -50,8 +64,8 @@ General form: `lam [global flags] <command> [args] [flags]`
 | `lam diff [instance…]` | Preview additions, service changes with reasons, removals, retained or affected volumes, port and env changes. JSON uses stable sorted arrays and masks secrets. Exit 0 for a successful comparison even with changes. |
 | `lam up --dry-run [instance…]` | Same diff plus preflight checks for config, dependencies, ports, artifacts, trust and licenses. Print unresolved work and fail with the corresponding exit code if blocked. No prompts, pulls, writes, hooks or starts. |
 | `lam up [instance…] [--wait-timeout 120s] [--recreate] [--no-seed]` | Plan → apply → wait healthy → run `postStart` hooks → first-time `seed` unless `--no-seed` (leave pending for the next eligible `up`) → render env files. Prints status table + where env files were written. |
-| `lam down [instance…] [--volumes]` | Stop and remove containers. Volumes kept unless `--volumes` (confirm unless `-y`). |
-| `lam restart [instance…]` | down + up for the given instances, volumes kept. |
+| `lam down [instance…] [--volumes] [--force]` | Stop and remove containers. Volumes kept unless `--volumes` (confirm unless `-y`). `--force` stops even if a `preStop` hook fails. |
+| `lam restart [instance…]` | down + up for the given instances, volumes kept. Restarts active consumers of a shared provider too (see 03-project-file §5). |
 | `lam status` (`ps`) | Per service: state, health, host ports, uptime. `--watch` live view (stage 11). |
 | `lam logs [instance[/service]…] [-f] [--since 10m] [--tail 200]` | Multiplexed, colour-prefixed logs. |
 | `lam exec <instance[/service]> -- <cmd…>` | Run a command inside a container (TTY if stdin is a TTY). |
@@ -70,8 +84,8 @@ General form: `lam [global flags] <command> [args] [flags]`
 
 | Command | Description |
 |---|---|
-| `lam seed [instance…] [--force]` | Run seed hooks. Default: only instances never seeded; `--force` re-runs. |
-| `lam reset [instance…]` | Wipe data (remove volumes), re-create, re-seed. Confirm unless `-y`. |
+| `lam seed [instance…] [--force \| --mark-seeded]` | Run seed hooks. Default: only instances never seeded; `--force` re-runs; `--mark-seeded` records existing data as seeded without running anything. |
+| `lam reset [instance…]` | Wipe data (remove volumes), re-create, re-seed. Confirm unless `-y`. Restarts active consumers and names them in the confirmation. |
 | `lam snapshot <instance\|--all> [name]` | Save current data (volume export or asset-defined dump) to `.lam/snapshots`. Name defaults to timestamp. |
 | `lam restore <instance\|--all> <name> [--force]` | Preflight and confirm replacement. `--force` only overrides manifest-major incompatibility. |
 | `lam snapshots [instance\|--all]` | List snapshots with size and date. |
@@ -91,9 +105,8 @@ General form: `lam [global flags] <command> [args] [flags]`
 | `lam pull [--all-platforms]` | Pull every image the project needs (and resolve all manifests). |
 | `lam cache save` / `lam cache load [file]` / `lam cache ls` / `lam cache prune` | Manage the image tarball cache in `~/.lam/cache/images`. |
 | `lam bundle [-o lam-bundle.tar]` / `lam bundle load <file>` | One portable file with manifests + images for an air-gapped machine. |
-| `lam doctor --fix [--offline]` | Preview and repair missing generated files and provably stale locks, recheck, report unresolved issues. Confirm overwrites of modified generated files. Never change user content, data, approvals or version pins. |
-| `lam clean` | Preview orphaned project containers and unused networks with ownership and reason. Confirm removal unless `-y`. Preserve volumes, snapshots, other clones, unknown owners and active instances outside the current profile. |
-| `lam doctor [--offline]` | Diagnose runtime, ports, disk, memory, images present, lock consistency. Exit 0 only when preflight finds no blocking check. Runtime health is verified by `up`. |
+| `lam clean` | Preview orphaned project containers and unused networks with ownership and reason, including those of projects whose directory no longer exists. Confirm removal unless `-y`. Preserve volumes, snapshots, other clones, unknown owners and active instances outside the current profile. |
+| `lam doctor [--offline]` | Diagnose runtime, ports, disk, memory, images present, lock consistency. Read-only: each finding names the command that fixes it. Exit 0 only when preflight finds no blocking check. Runtime health is verified by `up`. |
 
 ### Assets & registries (authoring)
 
@@ -115,9 +128,9 @@ General form: `lam [global flags] <command> [args] [flags]`
 
 ## Command safeguards
 
-- Limit optional daily update checks to online `search` or `registry sync`. Disable in CI, offline, JSON mode, via config or `NO_UPDATE_NOTIFIER`.
+- LAM makes no background or update-check requests in v1.
 - `--show-secrets` reveals values only for explicit `info` and `outputs` requests.
-  `--allow-generators` approves reviewed file/git code during install, update, up or asset test.
+  `--allow-generators` approves reviewed file/git/npm code during install, update, up or asset test.
   `--yes` cannot grant code trust or accept licenses.
 - Destructive confirmations name affected resources. Without a TTY or `--yes`, exit 2
   before mutation. `--force` does not grant deletion consent.

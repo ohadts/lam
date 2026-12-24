@@ -1,7 +1,7 @@
 # Stage 09 — Offline mode
 
 **Goal:** after one online preparation step, every local workflow works without external connectivity, and this is proven by tests.
-**Depends on:** 08. **Read first:** specs/00 (goal 3), specs/02 (Offline), specs/01 §3 rules.
+**Depends on:** 08. **Read first:** specs/00 (goal 3), specs/02 (Offline), specs/03 §2 and §6, specs/01 §3 rules.
 
 ## Deliverables
 1. Extend the existing network policy in core: every code path that may touch the network (resolver git/npm fetch, image pull, openapi spec download, record mode) goes through a `NetworkGate`. With `--offline` (or `settings.offline: true`, or `LAM_OFFLINE=1`) the gate throws `LAM_E_OFFLINE_REQUIRED` (exit 6) naming the missing thing.
@@ -23,19 +23,18 @@
    - EULAs accepted;
    - clock skew (affects Azure SAS).
    Exit 0 only when no blocking check fails. Do not contact an external clock when offline.
-7. `up` in offline mode renders `pull_policy: never`.
+   Doctor changes nothing; each finding names the command that fixes it.
 
 ## Additional deliverables
 
 Complete the stage 02 gate and specs/03 §6. Separate tests for zero attempted external
 traffic from tests for successful disconnected operation. Exercise both automatic cached
-operation and explicit offline mode. Run tests with explicit license acceptance and without
-any remote update checks. Doctor must share the planner's port ownership and readiness
-preflight rules. Implement `doctor --fix` per specs/02.
+operation and explicit offline mode. Run tests with explicit license acceptance. Doctor must
+share the planner's port ownership and readiness preflight rules.
 
 ## Acceptance criteria
 - **AC-09.1** Unit: every module that imports a network-capable client goes through `NetworkGate` (lint rule + test).
-- **AC-09.2** `@docker` On an isolated Linux CI host or VM run `pull`, then block external egress for the CLI, daemon and managed networks while preserving loopback, Docker control and local service traffic. `up` for the full example succeeds with and without `--offline` from stopped containers. Instrument DNS and outbound attempts for each actor. Require zero external attempts, verify instrumentation with controls and record the isolation technique in an ADR.
+- **AC-09.2** `@docker` On an isolated Linux CI host or VM run `pull`, then block external egress for the CLI, daemon and managed networks while preserving loopback, Docker control and local service traffic. `up` for the full example succeeds with and without `--offline` from stopped containers. Instrument DNS and outbound attempts for each actor. Require zero external attempts from LAM and Docker. Catalog containers must become healthy and work while blocked; report their attempts and fail on any not listed in the asset's README (specs/05). Verify instrumentation with controls and record the isolation technique in an ADR.
 - **AC-09.3** `--offline` with a missing image → exit 6 naming the image within 3 s.
 - **AC-09.4** Unreachable network and no `--offline` flag, missing image → exits 6 within 5 s (no hang).
 - **AC-09.5** `@docker`: `lam bundle` → `docker image rm` the project images → `lam bundle load` → `lam up --offline` succeeds.
@@ -44,6 +43,6 @@ preflight rules. Implement `doctor --fix` per specs/02.
 - **AC-09.8** `@docker` Load a bundle in a separate clean environment with matching checkout, empty LAM_HOME, no generated files, no Docker images or registry access and independent approvals. Start offline and verify real client connectivity.
 - **AC-09.9** `pull --all-platforms` and bundle round-trip both target inventories for supported images. Verify arch selection and explicit handling of unsupported platforms. Include helpers, generators, managed assets and nested OpenAPI inputs.
 - **AC-09.10** Test cache save/load/ls/prune across two known projects. Preserve shared artifacts, reject corruption before import and skip unreachable external probes under every offline override.
-- **AC-09.11** `doctor --fix` repairs stale process locks and missing generated files, refuses unsafe or unconfirmed changes, rechecks and reports remaining failures. An owned port passes. A foreign pin, missing acceptance and stale lock fail.
+- **AC-09.11** `doctor` reports stale process locks and missing generated files with the command that fixes each, and changes nothing itself. An owned port passes. A foreign pin, missing acceptance and stale lock fail.
 - **AC-09.12** Run offline run/env, seed, reset, snapshot/restore, replay, status, logs and down using local services. Test recording and sync refusals with injected adapters until stage 10.
-- **AC-09.13** Before importing any content reject mismatched locks, invalid inventories, corrupt sidecars, missing references, path escapes and tampered images.
+- **AC-09.13** Before importing any content reject mismatched locks, a CLI whose built-in catalog does not match the lock, invalid inventories, corrupt sidecars, missing references, path escapes and tampered images.
