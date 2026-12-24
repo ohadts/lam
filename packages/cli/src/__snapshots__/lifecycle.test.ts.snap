@@ -1,0 +1,96 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`compose file > AC-03.1, AC-03.3: is the same on every machine and labels every service 1`] = `
+"# Written by lam into .lam/. Contains credentials. Do not edit or commit it.
+
+name: "lam-shop-000000"
+services:
+  db-main:
+    image: "postgres:16-alpine@sha256:4a022c07005f0f654d527cd28c63dcff8f39c1a31013f70ba58ed81f836059c3"
+    pull_policy: "never"
+    hostname: "db-main"
+    restart: "no"
+    environment:
+      POSTGRES_USER: "lam"
+      POSTGRES_PASSWORD: "lam"
+      POSTGRES_DB: "app"
+      PGDATABASE: "app"
+    ports:
+      - target: 5432
+        published: "5432"
+        host_ip: "127.0.0.1"
+        protocol: "tcp"
+    volumes:
+      - type: "volume"
+        source: "db-data"
+        target: "/var/lib/postgresql/data"
+      - type: "bind"
+        source: "./generated/db/main/d60639cd-00-lam-databases.sql"
+        target: "/docker-entrypoint-initdb.d/00-lam-databases.sql"
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - "CMD"
+        - "pg_isready"
+        - "-U"
+        - "lam"
+        - "-d"
+        - "app"
+      interval: "30s"
+      timeout: "3000ms"
+      retries: 60
+      start_period: "0ms"
+    labels:
+      dev.lam.project: "shop-000000"
+      dev.lam.instance: "db"
+      dev.lam.service: "main"
+      dev.lam.asset: "postgres"
+      dev.lam.version: "0.1.0"
+      dev.lam.path: "/work/shop"
+      dev.lam.fingerprint: "sha256:ec731c58c491c04d98aa40ab6c9c447ec8e0cc18ee7538b2b6151b187fbb919a"
+  cache-main:
+    image: "redis:7-alpine@sha256:312e09b413dbdfba925743c6d781bd7f87fb22e493eff39dae03515d36dedd9e"
+    pull_policy: "never"
+    hostname: "cache-main"
+    restart: "no"
+    command:
+      - "redis-server"
+      - "/usr/local/etc/redis/redis.conf"
+    ports:
+      - target: 6379
+        published: "6379"
+        host_ip: "127.0.0.1"
+        protocol: "tcp"
+    volumes:
+      - type: "volume"
+        source: "cache-data"
+        target: "/data"
+      - type: "bind"
+        source: "./generated/cache/main/fdc38c94-redis.conf"
+        target: "/usr/local/etc/redis/redis.conf"
+        read_only: true
+        bind:
+          create_host_path: false
+    labels:
+      dev.lam.project: "shop-000000"
+      dev.lam.instance: "cache"
+      dev.lam.service: "main"
+      dev.lam.asset: "redis"
+      dev.lam.version: "0.1.0"
+      dev.lam.path: "/work/shop"
+      dev.lam.fingerprint: "sha256:415aba30bc7e14b62540dbe6d9afb513c14ee66fef9d7213cbde822f0cdf0533"
+volumes:
+  db-data:
+    name: "lam-shop-000000-db-data"
+    external: true
+  cache-data:
+    name: "lam-shop-000000-cache-data"
+    external: true
+networks:
+  default:
+    name: "lam-shop-000000"
+    external: true
+"
+`;

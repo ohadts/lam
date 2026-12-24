@@ -1,13 +1,16 @@
 import { resolve } from "node:path";
 import { catalogDir } from "@lam/catalog";
-import { type Environment, LamError, SocketPortProbe, pathKind } from "@lam/core";
-import { CommanderError } from "commander";
+import { EXIT, type Environment, LamError, SocketPortProbe, pathKind } from "@lam/core";
+import { DockerRuntime } from "@lam/runtime-docker";
+import { type Command, CommanderError } from "commander";
 import type { Services } from "./context.js";
 import { writeDebugLog } from "./debug-log.js";
-import { imageSource } from "./images.js";
+import { terminalPrompt } from "./confirm.js";
+import { fakeImageRuntime } from "./fake-images.js";
 import { createProgram } from "./program.js";
 import { type Output, Reporter, supportsUnicode } from "./reporter.js";
 import { readExcludedPorts } from "./run/excluded-ports.js";
+import { openUrl } from "./run/open-url.js";
 
 export interface MainOptions {
   /** Arguments after `lam`. */
@@ -18,6 +21,10 @@ export interface MainOptions {
   arch: string;
   stdout: Output;
   stderr: Output;
+  /** For confirmations. Without it nobody can be asked. */
+  stdin?: NodeJS.ReadStream;
+  /** Cancels the command. */
+  signal?: AbortSignal;
   /** Replaces parts of the outside world in tests. */
   services?: Partial<Services>;
 }
@@ -26,7 +33,7 @@ const ARCHITECTURES: Readonly<Record<string, string>> = { x64: "amd64", arm64: "
 
 /** Run one command line and return the exit code. Never throws and never exits the process. */
 export async function main(options: MainOptions): Promise<number> {
-  const { args, env, platform, stdout, stderr } = options;
+  const { args, env, platform, stdout, stderr, stdin, signal } = options;
   const end = args.indexOf("--");
   const flags = end < 0 ? args : args.slice(0, end);
   const has = (...names: string[]): boolean => names.some((name) => flags.includes(name));
@@ -42,6 +49,7 @@ export async function main(options: MainOptions): Promise<number> {
     unicode: supportsUnicode(platform, env),
   });
   let cwd = options.cwd;
+  let exitCode = 0;
   const program = createProgram(async (globalFlags, name, action) => {
     reporter.log({ event: "command", name });
     cwd = resolve(options.cwd, globalFlags.cwd ?? ".");
@@ -52,14 +60,20 @@ export async function main(options: MainOptions): Promise<number> {
     }
     const services: Services = {
       catalogDir: catalogDir(),
-      images: imageSource(env),
+      runtime: (own) =>
+        env.LAM_RUNTIME === "fake"
+          ? fakeImageRuntime(env)
+          : new DockerRuntime({ env, platform, ...own }),
       probe: new SocketPortProbe(() => readExcludedPorts(platform)),
       platform: `linux/${ARCHITECTURES[options.arch] ?? options.arch}`,
+      ask: stdin && terminalPrompt(stdin, stderr, signal),
+      tty: Boolean(stdin?.isTTY && stdout.isTTY),
+      openUrl: (url) => openUrl(platform, url),
       ...options.services,
     };
-    await action({ cwd, env, flags: globalFlags, reporter, services });
+    exitCode = (await action({ cwd, env, flags: globalFlags, reporter, services, signal })) ?? 0;
   });
-  for (const command of [program, ...program.commands]) {
+  for (const command of allCommands(program)) {
     command.configureOutput({
       writeOut: (text) => stdout.write(text),
       // Commander's own error lines are replaced by ours.
@@ -67,12 +81,13 @@ export async function main(options: MainOptions): Promise<number> {
     });
   }
 
-  let exitCode = 0;
   try {
     if (args.length === 0) program.outputHelp();
     else await program.parseAsync([...args], { from: "user" });
   } catch (error) {
-    if (!(error instanceof CommanderError)) exitCode = reporter.fail(error);
+    if (signal?.aborted && !(error instanceof LamError && error.code === "LAM_E_INTERRUPTED")) {
+      exitCode = reporter.fail(new LamError("LAM_E_INTERRUPTED", "interrupted"));
+    } else if (!(error instanceof CommanderError)) exitCode = reporter.fail(error);
     else if (error.code === "commander.help") program.outputHelp();
     else if (error.exitCode !== 0) {
       const message = error.message.replace(/^error: /, "").replace(/\n\(/, " (");
@@ -86,5 +101,9 @@ export async function main(options: MainOptions): Promise<number> {
       reporter.warn(`the debug log could not be written: ${(error as Error).message}`);
     }
   }
-  return exitCode;
+  return signal?.aborted ? EXIT.interrupted : exitCode;
+}
+
+function allCommands(command: Command): Command[] {
+  return [command, ...command.commands.flatMap((item) => allCommands(item))];
 }

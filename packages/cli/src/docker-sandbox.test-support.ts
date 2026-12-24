@@ -1,0 +1,139 @@
+import { copyFile, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { SocketPortProbe } from "@lam/core";
+import { DockerRuntime } from "@lam/runtime-docker";
+import { StatusOutputSchema } from "@lam/testkit";
+import { execa } from "execa";
+import { build } from "tsup";
+import { onTestFinished } from "vitest";
+import { Sandbox } from "./sandbox.test-support.js";
+
+const digests = new Map<string, Promise<Record<string, string>>>();
+
+/** A static web server with a volume, small enough to start in a moment. */
+export const WEB = `apiVersion: lam.dev/v1
+kind: Asset
+metadata: { name: web, version: 1.0.0 }
+spec:
+  parameters:
+    text: { type: string, default: hello }
+  services:
+    main:
+      image: busybox:1.37
+      command:
+        - sh
+        - -c
+        # Ends at once when asked to. Otherwise every stop would take ten seconds.
+        - "trap 'exit 0' TERM; echo ready-to-serve; echo problem >&2; httpd -p 80 -h /www; while :; do sleep 0.1; done"
+      files: [{ target: /www/index.html, template: "{{params.text}}" }]
+      volumes: [{ name: data, path: /data }]
+      ports: [{ name: http, container: 80, preferredHost: 18080 }]
+      readiness: { http: { port: http, path: / }, interval: 200ms, timeout: 2s, retries: 50 }
+  outputs: { url: "http://\${service.main.host}:\${service.main.ports.http}" }
+  shell: { service: main, command: [no-such-client] }
+  ui: { service: main, port: http, path: / }
+`;
+
+/** A project that runs on the Docker of this machine. Everything it creates is removed. */
+export async function dockerProject(yaml: string): Promise<Sandbox> {
+  const box = await Sandbox.project(yaml);
+  box.env = { ...(process.env as Record<string, string>), ...box.env };
+  const create = (signal?: AbortSignal) =>
+    new DockerRuntime({
+      env: box.env,
+      platform: process.platform,
+      imageCacheDir: join(box.root, "home", "cache", "images"),
+      labels: { "dev.lam.test": "true" },
+      signal,
+    });
+  box.services = {
+    probe: new SocketPortProbe(() => Promise.resolve([])),
+    runtime: ({ signal }) => {
+      const runtime = create(signal);
+      const { images } = runtime;
+      const resolve = images.resolve.bind(images);
+      // Registries limit how often one may ask.
+      images.resolve = (ref) => {
+        const known = digests.get(ref) ?? resolve(ref);
+        digests.set(ref, known);
+        return known;
+      };
+      return runtime;
+    },
+  };
+  onTestFinished(async () => {
+    const runtime = create();
+    const all = await runtime.observe();
+    const mine = ({ projectPath }: { projectPath?: string }) => projectPath?.startsWith(box.root);
+    const ids = all.services.filter(mine).map(({ containerId }) => containerId);
+    if (ids.length > 0) await runtime.remove(ids);
+    await runtime.removeNetworks(all.networks.filter(mine).map(({ name }) => name));
+    await runtime.removeVolumes(all.volumes.filter(mine).map(({ name }) => name));
+  });
+  return box;
+}
+
+export async function statusOf(box: Sandbox, cwd = box.dir) {
+  const { stdout } = await box.lam(["status", "--json"], cwd);
+  const { services } = StatusOutputSchema.parse(JSON.parse(stdout));
+  return Object.fromEntries(services.map((service) => [service.service, service]));
+}
+
+/** Body of a page served on this machine. */
+export async function page(port: number): Promise<string> {
+  // Only marked as experimental until Node.js 21; it works in every version LAM supports.
+  // eslint-disable-next-line n/no-unsupported-features/node-builtins
+  return (await fetch(`http://127.0.0.1:${port}/`)).text();
+}
+
+const packageDir = fileURLToPath(new URL("..", import.meta.url));
+
+/** Bundle the program with all its dependencies, so that it runs anywhere with Node. */
+export async function buildStandalone(): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), "lam-bundle-"));
+  const outDir = join(root, "dist");
+  await build({
+    config: false,
+    silent: true,
+    entry: {
+      cli: join(packageDir, "src/cli.ts"),
+      "image-archive": join(packageDir, "src/image-archive.test-support.ts"),
+    },
+    outDir,
+    format: "esm",
+    outExtension: () => ({ js: ".mjs" }),
+    target: "node20",
+    noExternal: [/.*/],
+    banner: {
+      js: 'import { createRequire as lamRequire } from "node:module"; const require = lamRequire(import.meta.url);',
+    },
+    esbuildOptions(options) {
+      options.conditions = ["lam-source"];
+    },
+  });
+  await copyFile(join(packageDir, "package.json"), join(root, "package.json"));
+  const assets = join(packageDir, "../catalog/assets");
+  for (const entry of await readdir(assets, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const source = join(entry.parentPath, entry.name);
+    const target = join(outDir, "assets", relative(assets, source));
+    await mkdir(dirname(target), { recursive: true });
+    await copyFile(source, target);
+  }
+  return root;
+}
+
+export const removeStandalone = (dir: string) => rm(dir, { recursive: true, force: true });
+
+export const cliOf = (bundle: string): string => join(bundle, "dist", "cli.mjs");
+
+/** Run the bundled program in its own process, as a user would. */
+export function lamProcess(bundle: string, box: Sandbox, ...args: string[]) {
+  return execa(process.execPath, [cliOf(bundle), ...args], {
+    cwd: box.dir,
+    env: box.env,
+    reject: false,
+  });
+}

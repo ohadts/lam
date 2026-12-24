@@ -44,11 +44,16 @@ export class Reporter {
     else if (text !== "") stdout.write(`${text}\n`);
   }
 
+  /** Print one item of a stream: a line of JSON with --json, otherwise `text`. */
+  stream(data: unknown, text: string): void {
+    this.#options.stdout.write(`${this.#options.json ? JSON.stringify(data) : text}\n`);
+  }
+
   /** Confirm something a command did. Not shown with --quiet or --json. */
   success(text: string): void {
     this.log({ event: "success", text });
     if (this.#options.json || this.#options.quiet) return;
-    this.#options.stdout.write(`${this.#paint(32, this.#options.unicode ? "✔" : "v")} ${text}\n`);
+    this.#options.stdout.write(`${this.paint(32, this.#options.unicode ? "✔" : "v")} ${text}\n`);
   }
 
   notice(text: string): void {
@@ -58,7 +63,7 @@ export class Reporter {
 
   warn(text: string): void {
     this.log({ event: "warning", text });
-    this.#options.stderr.write(`${this.#paint(33, "warning:")} ${text}\n`);
+    this.#options.stderr.write(`${this.paint(33, "warning:")} ${text}\n`);
   }
 
   detail(text: string): void {
@@ -80,14 +85,15 @@ export class Reporter {
       const body = { code, message, hint, ...(details === undefined ? {} : { details }) };
       stdout.write(`${JSON.stringify({ error: body }, null, 2)}\n`);
     } else {
-      stderr.write(`${this.#paint(31, unicode ? "✖" : "x")} ${code}: ${message}\n`);
-      stderr.write(`  ${this.#paint(2, "hint:")} ${hint}\n`);
+      stderr.write(`${this.paint(31, unicode ? "✖" : "x")} ${code}: ${message}\n`);
+      stderr.write(`  ${this.paint(2, "hint:")} ${hint}\n`);
     }
     if (debug && stack) stderr.write(`${stack}\n`);
     return exitCode;
   }
 
-  #paint(style: number, text: string): string {
+  /** Color text with an ANSI style, when colors are on. */
+  paint(style: number, text: string): string {
     return this.#options.color ? `\u001B[${style}m${text}\u001B[0m` : text;
   }
 }

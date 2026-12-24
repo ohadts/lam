@@ -11,6 +11,8 @@ import {
   closest,
   createPlan,
   editProjectFile,
+  ensureImages,
+  instanceOfKey,
   lockProject,
   parseProjectFile,
   readTextIfExists,
@@ -28,6 +30,7 @@ import {
   lamYamlPath,
   lockPath,
   openProject,
+  previewState,
   readLock,
   readProject,
   recoverState,
@@ -35,12 +38,15 @@ import {
   toProjectRef,
 } from "../context.js";
 
+import { type Session, inspectProject, prepareSession } from "../session.js";
+import { applySession, eventPrinter, stopInstances } from "./lifecycle.js";
+
 export interface InstallOptions {
   as?: string;
   with?: string[];
   port?: string[];
   frozenLockfile?: boolean;
-  /** `--no-up`. Nothing is started yet, so it has no effect before stage 03. */
+  /** False with `--no-up`. */
   up?: boolean;
 }
 
@@ -88,13 +94,16 @@ export async function install(
     }
     const edited = { dir, ...requireValid(parseProjectFile(doc.text, doc.path)) };
     const { reporter } = context;
-    const result = await lock(context, edited, toolbox);
-    await checkPlans(context, edited, toolbox, result, added);
+    const { platform } = await toolbox.runtime.detect();
+    const result = await lock(context, edited, toolbox, platform);
+    await checkPlans(context, edited, result, toolbox, platform, added);
+    await fetchImages(context, edited, result, toolbox, platform, added);
     await cacheAssets(toolbox.cache, result.instances);
     const changed = await saveProject(project, edited.doc, renderLock(result.lock));
 
     const state = await recoverState(context, edited);
     await new StateStore(dir).write(state);
+    const started = options.up !== false && (await startAdded(context, dir, added));
     for (const name of added) {
       const { ref, manifest } = result.lock.assets[name]!;
       reporter.success(`added ${name} (${ref}, manifest ${manifest.version})`);
@@ -105,6 +114,7 @@ export async function install(
     reporter.result(
       {
         added,
+        started,
         lockChanged: changed,
         instances: Object.keys(result.lock.assets),
         notices: result.notices,
@@ -117,24 +127,85 @@ export async function install(
 async function installFrozen(context: Context): Promise<void> {
   const project = await openProject(context.cwd);
   const toolbox = await createToolbox(context, project);
+  const { platform } = await toolbox.runtime.detect();
   const { instances, lock: verified } = await verifyLock({
     doc: project.doc,
     project: project.model,
     previous: await readLock(project.dir),
     resolver: toolbox.resolver,
-    platform: context.services.platform,
+    platform,
   });
   await cacheAssets(toolbox.cache, instances);
+  const result = { instances, lock: verified };
+  await fetchImages(context, project, result, toolbox, platform, []);
   context.reporter.success("lam.lock matches the project");
   context.reporter.result(
-    { added: [], lockChanged: false, instances: Object.keys(verified.assets), notices: [] },
+    {
+      added: [],
+      started: false,
+      lockChanged: false,
+      instances: Object.keys(verified.assets),
+      notices: [],
+    },
     "",
   );
 }
 
-async function lock(context: Context, project: Project, toolbox: Toolbox): Promise<LockResult> {
-  const { images, platform } = context.services;
-  const { gate, resolver } = toolbox;
+/** Get the images of new instances and what they use, or of all enabled ones. */
+async function fetchImages(
+  { reporter }: Context,
+  { model }: Project,
+  { lock: locked }: Pick<LockResult, "lock">,
+  { runtime, gate }: Toolbox,
+  platform: string,
+  added: readonly string[],
+): Promise<void> {
+  const names = selectInstances(model, { targets: added }).instances;
+  const wanted = names.flatMap((name) =>
+    Object.entries(locked.assets[name]!.images).map(([service, { ref, digests }]) => ({
+      key: `${name}/${service}`,
+      image: { ref, digest: digests[platform]! },
+    })),
+  );
+  await ensureImages({ runtime, gate, emit: eventPrinter(reporter) }, wanted);
+}
+
+/** Start new instances when the project is running. Everything else stays as it is. */
+async function startAdded(
+  context: Context,
+  dir: string,
+  added: readonly string[],
+): Promise<boolean> {
+  if (added.length === 0) return false;
+  const project = await readProject(dir);
+  const { runtime } = await createToolbox(context, project);
+  const { observed } = await inspectProject(context, project, runtime);
+  if (!observed.services.some(({ status }) => status === "running")) return false;
+  let session: Session;
+  try {
+    session = await prepareSession(context, project, { targets: added });
+  } catch (error) {
+    if (!(error instanceof LamError) || !SOLVED_LATER.includes(error.code)) throw error;
+    context.reporter.warn(`not started: ${error.message}\n  hint: ${error.hint}`);
+    return false;
+  }
+  // A changed neighbour is the business of the next `lam up`.
+  session.changes.services = session.changes.services.map((change) =>
+    change.action === "recreate" && !added.includes(instanceOfKey(change.service))
+      ? { service: change.service, action: "unchanged", reasons: [] }
+      : change,
+  );
+  await applySession(context, session, {}, "install");
+  return true;
+}
+
+async function lock(
+  context: Context,
+  project: Project,
+  { gate, resolver, runtime }: Toolbox,
+  platform: string,
+): Promise<LockResult> {
+  const { images } = runtime;
   const previous = await readLock(project.dir);
   const { doc, model } = project;
   const input = { doc, project: model, previous, resolver, images, gate, platform };
@@ -155,8 +226,9 @@ const SOLVED_LATER: readonly LamErrorCode[] = [
 async function checkPlans(
   context: Context,
   { dir, model: project }: Project,
-  { settings }: Toolbox,
   { instances }: LockResult,
+  { settings }: Toolbox,
+  platform: string,
   added: readonly string[],
 ): Promise<void> {
   const check = async (targets: readonly string[]): Promise<void> => {
@@ -168,7 +240,7 @@ async function checkPlans(
         instances,
         selection: selectInstances(project, { targets }),
         settings,
-        platform: context.services.platform,
+        platform,
         hostEnv: context.env,
         // Whether a port is free only matters when containers start.
         probe: {
@@ -266,7 +338,11 @@ function parseValue(name: string, text: string, { type }: ParameterDefinition): 
   return text;
 }
 
-export async function uninstall(context: Context, names: readonly string[]): Promise<void> {
+export async function uninstall(
+  context: Context,
+  names: readonly string[],
+  { purge = false }: { purge?: boolean } = {},
+): Promise<void> {
   const { dir } = await openProject(context.cwd);
   await withProjectLock(dir, async () => {
     const project = await readProject(dir);
@@ -279,6 +355,10 @@ export async function uninstall(context: Context, names: readonly string[]): Pro
     const parsed = parseProjectFile(doc.text, doc.path);
     if (!parsed.model) throw stillUsed(unique, parsed.issues);
 
+    // Before the files change, so that a failing preStop step leaves everything as it was.
+    const removed = await stopRemoved(context, project, unique, purge);
+    if (removed?.cancelled) return;
+
     const lockFile = await readLock(dir);
     let lockChanged = false;
     if (lockFile) {
@@ -287,15 +367,38 @@ export async function uninstall(context: Context, names: readonly string[]): Pro
       lockChanged = await saveProject(project, doc, text);
     } else await writeFileAtomic(lamYamlPath(dir), doc.text);
 
-    // Ports become free again. Records of containers and data stay until those are removed.
+    // Ports become free again. Records of data stay for as long as the data.
     const state = await recoverState(context, { dir, doc, model: parsed.model });
     const ports = Object.entries(state.ports).filter(
       ([key]) => !unique.includes(key.split(".")[0]!),
     );
     await new StateStore(dir).write({ ...state, ports: Object.fromEntries(ports) });
-    for (const name of unique) reporter.success(`removed ${name}; its data is kept`);
-    reporter.result({ removed: unique, lockChanged }, "");
+    const deleted = removed?.volumes ?? [];
+    for (const name of unique) {
+      const purged = deleted.some((key) => instanceOfKey(key) === name);
+      reporter.success(`removed ${name}; its data is ${purged ? "deleted" : "kept"}`);
+    }
+    reporter.result({ removed: unique, deletedVolumes: deleted, lockChanged }, "");
   });
+}
+
+/** Stop the containers of removed instances. Needs no Docker when there cannot be any. */
+async function stopRemoved(
+  context: Context,
+  project: Project,
+  names: readonly string[],
+  purge: boolean,
+) {
+  try {
+    return await stopInstances(context, project, names, { volumes: purge, kind: "uninstall" });
+  } catch (error) {
+    const missing = error instanceof LamError && error.code === "LAM_E_RUNTIME_UNAVAILABLE";
+    if (!missing || purge) throw error;
+    const { services, volumes } = await previewState(context, project);
+    const used = [...Object.keys(services), ...Object.keys(volumes)].map(instanceOfKey);
+    if (used.some((name) => names.includes(name))) throw error;
+    return undefined;
+  }
 }
 
 function stillUsed(

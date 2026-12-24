@@ -1,3 +1,4 @@
+import { createSocket } from "node:dgram";
 import { createServer } from "node:net";
 import { describe, expect, it } from "vitest";
 import {
@@ -75,7 +76,14 @@ describe("ports", () => {
     expect(await probe.isFree(port, "127.0.0.1", "tcp")).toBe(false);
     await new Promise((done) => server.close(done));
     expect(await probe.isFree(port, "127.0.0.1", "tcp")).toBe(true);
-    expect(await probe.isFree(port, "127.0.0.1", "udp")).toBe(true);
+
+    // A free TCP port may be taken for UDP, so this needs a port of its own.
+    const socket = createSocket("udp4");
+    await new Promise<void>((done) => socket.bind(0, "127.0.0.1", done));
+    const { port: udpPort } = socket.address();
+    expect(await probe.isFree(udpPort, "127.0.0.1", "udp")).toBe(false);
+    await new Promise<void>((done) => socket.close(done));
+    expect(await probe.isFree(udpPort, "127.0.0.1", "udp")).toBe(true);
   });
 });
 

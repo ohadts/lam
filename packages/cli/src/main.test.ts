@@ -1,12 +1,11 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { mkdir, readdir } from "node:fs/promises";
+import { join, relative } from "node:path";
 import { LamError } from "@lam/core";
-import { InfoOutputSchema, ListOutputSchema, fixtureDigests } from "@lam/testkit";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { InfoOutputSchema, ListOutputSchema } from "@lam/testkit";
+import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import type { Services } from "./context.js";
-import { main } from "./main.js";
+import { fakeImageRuntime } from "./fake-images.js";
+import { Sandbox } from "./sandbox.test-support.js";
 
 const CUSTOM = `apiVersion: lam.dev/v1
 kind: Asset
@@ -24,89 +23,6 @@ spec:
       readiness: { tcp: { port: http } }
   outputs: { url: "http://\${service.main.host}:\${service.main.ports.http}/\${params.token}" }
 `;
-
-/** A temporary folder with its own LAM_HOME, and `lam` run inside this process. */
-class Sandbox {
-  readonly requests: string[] = [];
-  env: Record<string, string> = {};
-  services: Partial<Services> = {};
-
-  private constructor(
-    readonly root: string,
-    readonly dir: string,
-  ) {
-    this.env = { LAM_HOME: join(root, "home") };
-  }
-
-  static async create(name = "My Shop"): Promise<Sandbox> {
-    const root = await mkdtemp(join(tmpdir(), "lam-cli-"));
-    onTestFinished(() => rm(root, { recursive: true, force: true }));
-    const sandbox = new Sandbox(root, join(root, name));
-    await mkdir(sandbox.dir);
-    return sandbox;
-  }
-
-  static async project(yaml?: string): Promise<Sandbox> {
-    const sandbox = await Sandbox.create();
-    await sandbox.ok("init");
-    if (yaml !== undefined) await sandbox.write("lam.yaml", `lamVersion: 1\nname: shop\n${yaml}`);
-    return sandbox;
-  }
-
-  async lam(args: string[], cwd = this.dir) {
-    let stdout = "";
-    let stderr = "";
-    const code = await main({
-      args,
-      cwd,
-      env: this.env,
-      platform: process.platform,
-      arch: "x64",
-      stdout: { write: (text) => (stdout += text) },
-      stderr: { write: (text) => (stderr += text) },
-      services: {
-        images: {
-          resolve: (ref) => {
-            this.requests.push(ref);
-            return Promise.resolve(fixtureDigests([ref])[ref]!);
-          },
-        },
-        probe: { isFree: () => Promise.resolve(true), excludedRanges: () => Promise.resolve([]) },
-        ...this.services,
-      },
-    });
-    return { code, stdout, stderr };
-  }
-
-  async ok(...args: string[]) {
-    const result = await this.lam(args);
-    expect(result, `lam ${args.join(" ")}`).toMatchObject({ code: 0 });
-    return result;
-  }
-
-  read(path: string): Promise<string> {
-    return readFile(join(this.dir, path), "utf8");
-  }
-
-  async write(path: string, text: string): Promise<void> {
-    await mkdir(dirname(join(this.dir, path)), { recursive: true });
-    await writeFile(join(this.dir, path), text);
-  }
-
-  /** Every file below the sandbox with its content, LAM_HOME included. */
-  async snapshot(): Promise<Record<string, string>> {
-    const entries = await readdir(this.root, { recursive: true, withFileTypes: true });
-    const files = entries.filter((entry) => entry.isFile());
-    return Object.fromEntries(
-      await Promise.all(
-        files.map(async (file) => {
-          const path = join(file.parentPath, file.name);
-          return [relative(this.root, path), await readFile(path, "utf8")] as const;
-        }),
-      ),
-    );
-  }
-}
 
 describe("lam init", () => {
   it("AC-02.1: creates the project once, unless forced", async () => {
@@ -244,7 +160,7 @@ describe("lam install", () => {
     const box = await Sandbox.project();
     const frozen = async () => {
       const before = await box.snapshot();
-      box.requests.length = 0;
+      box.runtime.calls.length = 0;
       const result = await box.lam(["install", "--frozen-lockfile"]);
       expect(box.requests).toEqual([]);
       expect(await box.snapshot()).toEqual(before);
@@ -272,7 +188,7 @@ describe("lam install", () => {
   it("AC-02.17: works offline once installed, and names what is missing otherwise", async () => {
     const box = await Sandbox.project();
     await box.ok("install", "postgres");
-    box.requests.length = 0;
+    box.runtime.calls.length = 0;
     await box.ok("--offline", "install");
     box.env.LAM_OFFLINE = "1";
     await box.ok("install");
@@ -284,14 +200,15 @@ describe("lam install", () => {
 
   it("never makes up digests when there is no runtime to ask", async () => {
     const box = await Sandbox.project();
-    const { imageSource } = await import("./images.js");
-    box.services = { images: imageSource({}) };
+    const refusal = new LamError("LAM_E_RUNTIME_UNAVAILABLE", "Docker is not running");
+    box.runtime.unavailable = refusal;
     const before = await box.snapshot();
     const result = await box.lam(["install", "postgres"]);
     expect(result.code).toBe(4);
     expect(result.stderr).toContain("LAM_E_RUNTIME_UNAVAILABLE");
     expect(await box.snapshot()).toEqual(before);
-    await expect(imageSource({ LAM_RUNTIME: "fake" }).resolve("a:1")).rejects.toThrow(LamError);
+    const fake = fakeImageRuntime({ LAM_RUNTIME: "fake" });
+    await expect(fake.images.resolve("a:1")).rejects.toThrow(LamError);
   });
 });
 

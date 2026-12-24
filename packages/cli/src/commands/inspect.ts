@@ -4,12 +4,14 @@ import {
   type InstanceSpec,
   LamError,
   MASK,
+  type Observation,
   type ParameterDefinition,
   type ResolvedAsset,
   applyVersionShortcut,
   compareWithApplied,
   createPlan,
   imageReferences,
+  instanceOfKey,
   instanceParameters,
   isSecretParameter,
   lockProject,
@@ -35,9 +37,14 @@ import { readCliVersion } from "../version.js";
 
 export async function list(context: Context): Promise<void> {
   const project = await openProject(context.cwd);
-  const { resolver } = await createToolbox(context, project);
+  const { resolver, runtime } = await createToolbox(context, project);
   const lock = await readLock(project.dir);
   const state = await previewState(context, project);
+  // Without Docker the list is still useful.
+  const observed = await runtime.observe(state.projectId).catch((error: unknown) => {
+    context.reporter.detail(`cannot ask Docker: ${(error as Error).message}`);
+    return undefined;
+  });
   const instances = [];
   for (const [name, spec] of Object.entries(project.model.assets)) {
     const entry = lock?.assets[name]?.ref === spec.use ? lock.assets[name] : undefined;
@@ -59,7 +66,7 @@ export async function list(context: Context): Promise<void> {
       manifestVersion: entry?.manifest.version ?? null,
       source: entry?.source ?? null,
       enabled: spec.enabled,
-      state: spec.enabled ? "stopped" : "disabled",
+      state: spec.enabled ? instanceStatus(name, observed) : "disabled",
       ports,
     });
   }
@@ -77,6 +84,14 @@ export async function list(context: Context): Promise<void> {
       ? "No assets yet. Add one with  lam install postgres"
       : table(["name", "asset", "source", "state", "ports"], rows),
   );
+}
+
+function instanceStatus(name: string, observed: Observation | undefined): string {
+  if (!observed) return "unknown";
+  const own = observed.services.filter(({ key }) => instanceOfKey(key) === name);
+  const running = own.filter(({ status }) => status === "running").length;
+  if (running === 0) return "stopped";
+  return running === own.length ? "running" : "partial";
 }
 
 /** The version of the software, for assets that let the user choose it. */
@@ -268,7 +283,7 @@ function renderInfo(data: Description): string {
 export async function plan(context: Context, targets: readonly string[]): Promise<void> {
   const project: Project = await openProject(context.cwd);
   const { services, reporter, env, flags } = context;
-  const { settings, resolver, gate } = await createToolbox(context, project, {
+  const { settings, resolver, gate, runtime } = await createToolbox(context, project, {
     forceOffline: true,
   });
   const { model, doc, dir } = project;
@@ -278,7 +293,7 @@ export async function plan(context: Context, targets: readonly string[]): Promis
     project: model,
     previous: await readLock(dir),
     resolver,
-    images: services.images,
+    images: runtime.images,
     gate,
     platform: services.platform,
   });
@@ -314,11 +329,17 @@ export async function plan(context: Context, targets: readonly string[]): Promis
   );
 }
 
-export function version(context: Context): void {
+export async function version(context: Context): Promise<void> {
+  const { runtime } = await createToolbox(context);
+  const docker = await runtime.detect().catch(() => undefined);
   const data = {
     cli: readCliVersion(),
     core: CORE_VERSION,
-    runtime: { id: context.env.LAM_RUNTIME === "fake" ? "fake" : "docker-compose" },
+    runtime: {
+      id: runtime.id,
+      version: docker?.version ?? null,
+      platform: docker?.platform ?? null,
+    },
   };
   context.reporter.result(
     data,
@@ -327,7 +348,7 @@ export function version(context: Context): void {
       [
         ["lam", data.cli],
         ["core", data.core],
-        ["runtime", data.runtime.id],
+        ["runtime", `${data.runtime.id} ${data.runtime.version ?? "(not running)"}`],
       ],
     ),
   );

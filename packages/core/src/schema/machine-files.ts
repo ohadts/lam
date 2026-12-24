@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Action } from "./asset-manifest.js";
 import {
   AssetName,
   AssetRefString,
@@ -100,6 +101,12 @@ const InstanceState = z.looseObject({
     })
     .optional(),
   managedBy: InstanceName.optional(),
+  /** How many postStart steps succeeded since the containers last started. */
+  postStart: z.looseObject({ generation: Digest, completed: z.int().min(0) }).optional(),
+  /** Steps to run before the current containers stop. */
+  preStop: z.array(Action).optional(),
+  /** Container ports by `<service>.<port>`, for those steps. */
+  containerPorts: z.record(z.string(), Port).optional(),
   /** Instances that use this one as a provider. */
   consumers: z.array(InstanceName).optional(),
 });
@@ -111,8 +118,6 @@ const ServiceState = z.looseObject({
   /** Name of the asset the service belongs to. */
   asset: AssetName.optional(),
   containerId: NonEmpty.optional(),
-  /** Number of postStart steps that succeeded for this container. */
-  completedHooks: z.int().min(0).default(0),
   dependsOn: z.array(NonEmpty).default([]),
 });
 

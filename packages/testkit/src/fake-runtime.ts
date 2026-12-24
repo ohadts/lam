@@ -1,0 +1,218 @@
+import type { LamError } from "@lam/core";
+import {
+  type ExecOptions,
+  type ExecResult,
+  type ImageOps,
+  type LogLine,
+  type LogsOptions,
+  type Observation,
+  type ObservedService,
+  type ObservedVolume,
+  type Plan,
+  type PrepareInput,
+  type Runtime,
+  type RuntimeInfo,
+  plannedServices,
+} from "@lam/core";
+import { fixtureDigests } from "./cli-output.js";
+
+/** A runtime in memory. Tests script its behaviour and read what LAM asked for. */
+export class FakeRuntime implements Runtime {
+  readonly id = "docker-compose";
+  platform = "linux/amd64";
+  /** Every change in order, such as `create db/main` or `exec db/main true`. */
+  readonly calls: string[] = [];
+  readonly containers = new Map<string, ObservedService>();
+  readonly volumes = new Map<string, ObservedVolume>();
+  readonly networks = new Map<string, { projectId: string; projectPath: string }>();
+  readonly unknown: string[] = [];
+  /** Lines each service has logged. */
+  readonly logLines = new Map<string, LogLine[]>();
+  /** Images available locally, as `<ref>@<digest>`. */
+  readonly localImages = new Set<string>();
+  /** Thrown by every call when set. */
+  unavailable?: LamError;
+  /** Result of a command. By default everything succeeds. */
+  onExec: (service: string, command: readonly string[]) => Partial<ExecResult> = () => ({});
+  /** Called after a container was created or started. May change it or throw. */
+  onStart: (service: ObservedService) => void = () => undefined;
+  signal?: AbortSignal;
+  /** What the last `prepare` was given. */
+  prepared?: { plan: Plan; input: PrepareInput };
+  #counter = 0;
+  /** The images the last created containers used, by service. */
+  readonly usedImages = new Map<string, string>();
+
+  #check(): void {
+    if (this.unavailable) throw this.unavailable;
+    this.signal?.throwIfAborted();
+  }
+
+  #startedAt(): string {
+    return new Date(1_700_000_000_000 + ++this.#counter * 1000).toISOString();
+  }
+
+  /** The container of a service, which must exist. */
+  get(key: string): ObservedService {
+    const found = [...this.containers.values()].find((service) => service.key === key);
+    if (!found) throw new Error(`there is no container for ${key}`);
+    return found;
+  }
+
+  // The interface is asynchronous, and failures must arrive as rejections.
+  /* eslint-disable @typescript-eslint/require-await */
+  async detect(): Promise<RuntimeInfo> {
+    this.#check();
+    return { version: "fake", platform: this.platform, memoryBytes: 8 * 1024 ** 3 };
+  }
+
+  async observe(projectId?: string): Promise<Observation> {
+    this.#check();
+    const mine = (item: { projectId: string }) =>
+      projectId === undefined || item.projectId === projectId;
+    return structuredClone({
+      services: [...this.containers.values()].filter(mine),
+      volumes: [...this.volumes.values()].filter(mine),
+      networks: [...this.networks].map(([name, network]) => ({ name, ...network })).filter(mine),
+      unknown: projectId === undefined ? this.unknown : [],
+    });
+  }
+
+  async prepare(plan: Plan, input: PrepareInput): Promise<void> {
+    this.#check();
+    this.prepared = { plan, input };
+    const { volumes, images } = input;
+    const { id: projectId, dir: projectPath } = plan.project;
+    this.networks.set(`lam-${projectId}`, { projectId, projectPath });
+    for (const [key, { name, exists, compatibility }] of volumes) {
+      if (!exists) this.volumes.set(name, { projectId, key, name, compatibility, projectPath });
+    }
+    for (const [key, reference] of images) this.usedImages.set(key, reference);
+  }
+
+  async create(plan: Plan, keys: readonly string[]): Promise<void> {
+    this.#check();
+    for (const service of plannedServices(plan)) {
+      const { key, fingerprint, ports } = service;
+      if (!keys.includes(key)) continue;
+      const { asset } = plan.instances.find(({ services }) => services.includes(service))!;
+      const container: ObservedService = {
+        projectId: plan.project.id,
+        key,
+        containerId: `c${++this.#counter}`,
+        containerName: `lam-${plan.project.id}-${service.hostname}-1`,
+        status: "running",
+        exitCode: 0,
+        startedAt: this.#startedAt(),
+        fingerprint,
+        asset: asset.name,
+        version: asset.version,
+        projectPath: plan.project.dir,
+        ports: ports.map(({ container: port, host, protocol }) => ({
+          container: port,
+          host,
+          protocol,
+        })),
+      };
+      this.calls.push(`create ${key}`);
+      this.onStart(container);
+      this.containers.set(container.containerId, container);
+    }
+  }
+
+  #each(ids: readonly string[], verb: string, change: (service: ObservedService) => void): void {
+    this.#check();
+    for (const id of ids) {
+      const service = this.containers.get(id);
+      if (!service) continue;
+      this.calls.push(`${verb} ${service.key}`);
+      change(service);
+    }
+  }
+
+  async start(ids: readonly string[]): Promise<void> {
+    this.#each(ids, "start", (service) => {
+      service.status = "running";
+      service.startedAt = this.#startedAt();
+      this.onStart(service);
+    });
+  }
+
+  async stop(ids: readonly string[]): Promise<void> {
+    this.#each(ids, "stop", (service) => {
+      service.status = "exited";
+      service.previousEnd = this.#startedAt();
+    });
+  }
+
+  async remove(ids: readonly string[]): Promise<void> {
+    this.#each(ids, "remove", (service) => this.containers.delete(service.containerId));
+  }
+
+  async removeNetworks(names: readonly string[]): Promise<void> {
+    this.#check();
+    for (const name of names) if (this.networks.delete(name)) this.calls.push(`rm network ${name}`);
+  }
+
+  async removeVolumes(names: readonly string[]): Promise<void> {
+    this.#check();
+    for (const name of names) if (this.volumes.delete(name)) this.calls.push(`rm volume ${name}`);
+  }
+
+  async *logs(
+    services: readonly ObservedService[],
+    { since, tail }: LogsOptions = {},
+  ): AsyncIterable<LogLine> {
+    this.#check();
+    for (const { key } of services) {
+      const lines = (this.logLines.get(key) ?? []).filter(
+        ({ time }) => since === undefined || !since.includes("T") || time >= since,
+      );
+      yield* tail === undefined ? lines : lines.slice(-tail);
+    }
+  }
+
+  async exec(
+    containerId: string,
+    command: readonly string[],
+    options: ExecOptions = {},
+  ): Promise<ExecResult> {
+    this.#check();
+    options.signal?.throwIfAborted();
+    const service = this.containers.get(containerId)!;
+    this.calls.push(`exec ${service.key} ${command.join(" ")}`);
+    return { exitCode: 0, stdout: "", stderr: "", ...this.onExec(service.key, command) };
+  }
+
+  async copyTo(containerId: string, _hostPath: string, target: string): Promise<void> {
+    this.#check();
+    this.calls.push(`copyTo ${this.containers.get(containerId)!.key} ${target}`);
+  }
+
+  async copyFrom(): Promise<void> {
+    this.#check();
+  }
+
+  readonly images: ImageOps = {
+    resolve: async (ref) => {
+      this.#check();
+      this.calls.push(`resolve ${ref}`);
+      return fixtureDigests([ref])[ref]!;
+    },
+    locate: async (ref, digest) => {
+      this.#check();
+      const reference = `${ref}@${digest}`;
+      return this.localImages.has(reference)
+        ? { status: "present", reference }
+        : { status: "missing" };
+    },
+    pull: async (ref, digest) => {
+      this.#check();
+      this.calls.push(`pull ${ref}`);
+      this.localImages.add(`${ref}@${digest}`);
+    },
+    save: async () => undefined,
+    load: async () => undefined,
+  };
+  /* eslint-enable @typescript-eslint/require-await */
+}

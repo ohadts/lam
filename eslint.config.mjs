@@ -26,9 +26,12 @@ const MAY_SPAWN = [
   "packages/runtime-docker/src/**",
   "packages/cli/src/run/**",
   "packages/testkit/src/**",
+  // Tests that run the built program or look at Docker directly.
+  "packages/cli/src/**/*.integration.test.ts",
+  "packages/cli/src/docker-sandbox.test-support.ts",
 ];
 
-const TEST_FILES = "**/*.test.ts";
+const TEST_FILES = "**/*.{test,test-support}.ts";
 
 function restrictedImports(pkg, { maySpawn, isTest }) {
   const { imports, types } = PACKAGES[pkg];

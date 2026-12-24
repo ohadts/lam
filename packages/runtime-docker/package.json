@@ -23,12 +23,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@lam/core": "workspace:*"
+    "@lam/core": "workspace:*",
+    "execa": "catalog:",
+    "yaml": "catalog:"
   },
   "devDependencies": {
     "@lam/testkit": "workspace:*",
     "@types/node": "catalog:",
-    "execa": "catalog:",
     "tsup": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

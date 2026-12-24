@@ -1,0 +1,551 @@
+import {
+  type EngineEvent,
+  LamError,
+  type LamErrorCode,
+  type ObservedService,
+  type PlanChanges,
+  type Plan,
+  type StateFile,
+  applyPlan,
+  ensureImages,
+  instanceOfKey,
+  lamHome,
+  loadProjectsRegistry,
+  parseDuration,
+  plannedServices,
+  probeOnce,
+  servicesByKey,
+  stopServices,
+  suggestionHint,
+  updateProjectsRegistry,
+  withProjectLock,
+} from "@lam/core";
+import { type Context, type Project, createToolbox, openProject, readProject } from "../context.js";
+import { confirm } from "../confirm.js";
+import type { Reporter } from "../reporter.js";
+import { table } from "../reporter.js";
+import { type Session, inspectProject, prepareSession, stateWriter } from "../session.js";
+
+export interface UpOptions {
+  recreate?: boolean;
+  waitTimeout?: string;
+  dryRun?: boolean;
+}
+
+/** Turn progress of the engine into text. */
+export function eventPrinter(reporter: Reporter): (event: EngineEvent) => void {
+  return (event) => {
+    switch (event.type) {
+      case "image.pull":
+        return reporter.notice(`pulling ${event.image}`);
+      case "image.progress":
+        return reporter.detail(`${event.image}: ${event.text}`);
+      case "service.create":
+        return reporter.notice(`starting ${event.service}`);
+      case "service.start":
+        return reporter.notice(`starting ${event.service} again`);
+      case "service.stop":
+        return reporter.notice(`stopping ${event.service}`);
+      case "service.remove":
+        return reporter.detail(`removed the container of ${event.service}`);
+      case "service.ready":
+        return reporter.detail(`${event.service} is ready (${Math.round(event.elapsedMs)} ms)`);
+      case "service.restart":
+        return reporter.notice(`restarting ${event.service}: ${event.reason}`);
+      case "service.blocked":
+        return reporter.warn(`${event.service} was not started: ${event.by} failed`);
+      case "hook.run":
+        return reporter.detail(`${event.instance}: running ${event.step}`);
+      case "hook.skip":
+        return reporter.notice(`${event.instance}: skipped preStop ${event.step}, ${event.reason}`);
+      case "warning":
+        return reporter.warn(event.text);
+    }
+  };
+}
+
+const isLoopback = (address: string): boolean => /^(127\.|::1$|localhost$)/.test(address);
+
+export async function up(
+  context: Context,
+  targets: readonly string[],
+  options: UpOptions,
+): Promise<void> {
+  if (options.dryRun) return dryRun(context, targets, options);
+  const { dir } = await openProject(context.cwd);
+  await withProjectLock(dir, async () => {
+    const project = await readProject(dir);
+    const session = await prepareSession(context, project, {
+      targets,
+      recreate: options.recreate ?? false,
+    });
+    const changed = await applySession(context, session, options, "up");
+    await printStatus(context, session, changed);
+  });
+}
+
+/** Start what a session planned. Requires the project lock. */
+export async function applySession(
+  context: Context,
+  session: Session,
+  { waitTimeout }: UpOptions,
+  kind: "up" | "restart" | "install",
+): Promise<boolean> {
+  const { reporter, signal } = context;
+  const { project, toolbox, runtime, plan, changes, observed, state, volumes, ports } = session;
+  if (!isLoopback(plan.bindAddress)) {
+    reporter.warn(
+      `services are reachable from other machines, because settings.bindAddress is ${plan.bindAddress}`,
+    );
+  }
+  for (const { variable, instances } of plan.env.omitted) {
+    reporter.notice(`${variable} is left out: it refers to ${instances.join(", ")}`);
+  }
+  for (const { from, to } of changes.renames) {
+    reporter.warn(
+      `${from} looks renamed to ${to}. ${to} starts with empty storage; the data of ${from} is kept`,
+    );
+  }
+  const retained = changes.volumes.filter(({ action }) => action === "retain");
+  if (retained.length > 0) {
+    reporter.detail(`kept data: ${retained.map(({ volume }) => volume).join(", ")}`);
+  }
+  let changed: boolean;
+  try {
+    ({ changed } = await applyPlan({
+      runtime,
+      gate: toolbox.gate,
+      plan,
+      changes,
+      observed,
+      volumes,
+      state,
+      save: stateWriter(project),
+      kind,
+      waitTimeoutMs:
+        waitTimeout === undefined ? toolbox.settings.waitTimeoutMs : parseTimeout(waitTimeout),
+      ports,
+      emit: eventPrinter(reporter),
+      signal,
+    }));
+  } catch (error) {
+    if (signal?.aborted) throw await interrupted(context, session);
+    throw error;
+  }
+  await rememberProject(context, state);
+  if (!changed) reporter.success("everything is already running");
+  return changed;
+}
+
+function parseTimeout(text: string): number {
+  if (/^[1-9]\d*(ms|s|m|h)$/.test(text)) return parseDuration(text);
+  throw new LamError("LAM_E_USAGE", `--wait-timeout: "${text}" is not a duration`, {
+    hint: "use a value such as 90s or 5m",
+  });
+}
+
+/** Name what keeps running after Ctrl-C. */
+async function interrupted(context: Context, { plan, project }: Session): Promise<LamError> {
+  // The runtime in use has been cancelled, so this needs a new one.
+  const { runtime } = await createToolbox({ ...context, signal: undefined }, project);
+  const left = await runtime
+    .observe(plan.project.id)
+    .then(({ services }) => services.map(({ containerName }) => containerName))
+    .catch(() => []);
+  const names = left.length > 0 ? `; still there: ${left.join(", ")}` : "";
+  return new LamError("LAM_E_INTERRUPTED", `interrupted${names}`);
+}
+
+async function rememberProject(context: Context, state: StateFile): Promise<void> {
+  const home = lamHome(context.env);
+  const { projectId, projectPath: path, lastApplied } = state;
+  const known = (await loadProjectsRegistry(home)).projects[projectId];
+  if (known?.path === path && known.lastAppliedAt === lastApplied?.at) return;
+  const { notice } = await updateProjectsRegistry(home, (registry) => {
+    registry.projects[projectId] = {
+      ...registry.projects[projectId],
+      path,
+      ...(lastApplied ? { lastAppliedAt: lastApplied.at } : {}),
+    };
+  });
+  if (notice) context.reporter.warn(notice);
+}
+
+interface ServiceStatus {
+  service: string;
+  state: ObservedService["status"] | "missing";
+  health: "healthy" | "unhealthy" | "unknown";
+  ports: { name: string | null; container: number; host: number }[];
+  startedAt: string | null;
+  containerId: string | null;
+}
+
+async function describeServices(
+  context: Context,
+  session: Pick<Session, "runtime"> & { plan: Plan | undefined },
+  projectId: string,
+): Promise<ServiceStatus[]> {
+  const { runtime, plan } = session;
+  const { services } = await runtime.observe(projectId);
+  const planned = new Map((plan ? plannedServices(plan) : []).map((item) => [item.key, item]));
+  const rows = await Promise.all(
+    services.map(async (container): Promise<ServiceStatus> => {
+      const service = planned.get(container.key);
+      const { status, key } = container;
+      let health: ServiceStatus["health"] = status === "running" ? "unknown" : "unhealthy";
+      if (service && plan && status === "running") {
+        const { bindAddress } = plan;
+        const { signal } = context;
+        const ready = await probeOnce({ runtime, service, container, bindAddress, signal });
+        health = ready ? "healthy" : "unhealthy";
+      }
+      return {
+        service: key,
+        state: status,
+        health,
+        ports: container.ports.map((port) => ({
+          name: service?.ports.find((item) => item.container === port.container)?.name ?? null,
+          container: port.container,
+          host: port.host,
+        })),
+        startedAt: status === "running" ? container.startedAt : null,
+        containerId: container.containerId,
+      };
+    }),
+  );
+  const present = new Set(rows.map(({ service }) => service));
+  for (const key of planned.keys()) {
+    if (present.has(key)) continue;
+    rows.push({
+      service: key,
+      state: "missing",
+      health: "unhealthy",
+      ports: [],
+      startedAt: null,
+      containerId: null,
+    });
+  }
+  return rows.sort((a, b) => (a.service < b.service ? -1 : 1));
+}
+
+function renderStatus(rows: readonly ServiceStatus[]): string {
+  if (rows.length === 0) return "Nothing is running";
+  return table(
+    ["service", "state", "health", "ports", "uptime"],
+    rows.map(({ service, state, health, ports, startedAt }) => [
+      service,
+      state,
+      state === "running" ? health : "-",
+      ports.map(({ name, host }) => `${name ?? "port"}:${host}`).join(" ") || "-",
+      startedAt === null ? "-" : uptime(Date.now() - Date.parse(startedAt)),
+    ]),
+  );
+}
+
+function uptime(milliseconds: number): string {
+  const seconds = Math.max(0, Math.round(milliseconds / 1000));
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)}h`;
+  return `${Math.floor(seconds / 86_400)}d`;
+}
+
+/** Status after `up`: everything planned is ready, so nothing needs another probe. */
+async function printStatus(
+  context: Context,
+  { runtime, plan, observed }: Session,
+  changed: boolean,
+): Promise<void> {
+  const { services } = changed ? await runtime.observe(plan.project.id) : observed;
+  const planned = new Map(plannedServices(plan).map((service) => [service.key, service]));
+  const rows = services
+    .filter(({ key }) => planned.has(key))
+    .map((container): ServiceStatus => {
+      const service = planned.get(container.key)!;
+      return {
+        service: container.key,
+        state: container.status,
+        health: "healthy",
+        ports: service.ports.map(({ name, container: port, host }) => ({
+          name,
+          container: port,
+          host,
+        })),
+        startedAt: container.startedAt,
+        containerId: container.containerId,
+      };
+    });
+  const { id, name, dir } = plan.project;
+  context.reporter.result({ project: { id, name, dir }, services: rows }, renderStatus(rows));
+}
+
+export async function status(context: Context): Promise<void> {
+  const project = await openProject(context.cwd);
+  const { session, runtime, projectId } = await previewOrObserve(context, project);
+  const rows = await describeServices(context, { runtime, plan: session?.plan }, projectId);
+  context.reporter.result(
+    { project: { id: projectId, name: project.model.name, dir: project.dir }, services: rows },
+    renderStatus(rows),
+  );
+}
+
+/** A plan when there can be one. Containers can be shown and used without it. */
+async function previewOrObserve(context: Context, project: Project) {
+  try {
+    const session = await prepareSession(context, project, { preview: true });
+    return { session, runtime: session.runtime, projectId: session.state.projectId };
+  } catch (error) {
+    const known = error instanceof LamError && error.code !== "LAM_E_RUNTIME_UNAVAILABLE";
+    if (!known) throw error;
+    context.reporter.warn(`health is unknown, because there is no valid plan: ${error.message}`);
+    const { runtime } = await createToolbox(context, project);
+    const { state } = await inspectProject(context, project, runtime, { preview: true });
+    return { session: undefined, runtime, projectId: state.projectId };
+  }
+}
+
+export interface DownOptions {
+  volumes?: boolean;
+  force?: boolean;
+}
+
+/** Names an instance may have: declared, or left over from an earlier lam.yaml. */
+function assertKnown(names: readonly string[], project: Project, running: Iterable<string>): void {
+  const known = [...new Set([...Object.keys(project.model.assets), ...running])];
+  for (const name of names) {
+    if (known.includes(name)) continue;
+    throw new LamError("LAM_E_SELECTION_INVALID", `there is no instance named \`${name}\``, {
+      hint: suggestionHint(name, known, "instances"),
+    });
+  }
+}
+
+/** Stop and remove containers of some instances, or of the whole project. */
+export async function stopInstances(
+  context: Context,
+  project: Project,
+  names: readonly string[] | undefined,
+  options: DownOptions & { kind: "down" | "restart" | "uninstall" },
+): Promise<{ state: StateFile; stopped: string[]; volumes: string[]; cancelled: boolean }> {
+  const { reporter, signal } = context;
+  const { runtime, settings } = await createToolbox(context, project);
+  const [, { state, observed }] = await Promise.all([
+    runtime.detect(),
+    inspectProject(context, project, runtime),
+  ]);
+  const inScope = (key: string): boolean => names?.includes(instanceOfKey(key)) ?? true;
+  assertKnown(
+    names ?? [],
+    project,
+    observed.services.map(({ key }) => instanceOfKey(key)),
+  );
+  const targets = observed.services.filter(({ key }) => inScope(key));
+  const volumes = options.volumes ? observed.volumes.filter(({ key }) => inScope(key)) : [];
+  if (volumes.length > 0) {
+    const listed = volumes.map(({ key, name }) => `${key} (${name})`);
+    const agreed = await confirm(context, "Permanently delete this data?", listed);
+    if (!agreed) return { state, stopped: [], volumes: [], cancelled: true };
+  }
+  const save = stateWriter(project);
+  state.pendingOperation = {
+    id: `${options.kind}-${Date.now()}`,
+    kind: options.kind,
+    startedAt: new Date().toISOString(),
+    targets: [...new Set(targets.map(({ key }) => instanceOfKey(key)))],
+    checkpoints: [],
+    needsConfirmation: volumes.length > 0,
+  };
+  await save(state);
+  try {
+    await stopServices({
+      runtime,
+      projectDir: project.dir,
+      bindAddress: settings.bindAddress,
+      targets,
+      all: observed.services,
+      state,
+      force: options.force ?? false,
+      emit: eventPrinter(reporter),
+      signal,
+    });
+  } finally {
+    await save(state);
+  }
+  await runtime.removeVolumes(volumes.map(({ name }) => name));
+  for (const { key } of volumes) {
+    delete state.volumes[key];
+    delete state.instances[instanceOfKey(key)];
+  }
+  if (targets.length === observed.services.length) {
+    await runtime.removeNetworks(observed.networks.map(({ name }) => name));
+    state.lastApplied = null;
+  }
+  state.pendingOperation = null;
+  await save(state);
+  return {
+    state,
+    stopped: targets.map(({ key }) => key),
+    volumes: volumes.map(({ key }) => key),
+    cancelled: false,
+  };
+}
+
+export async function down(
+  context: Context,
+  targets: readonly string[],
+  options: DownOptions,
+): Promise<void> {
+  const { dir } = await openProject(context.cwd);
+  await withProjectLock(dir, async () => {
+    const project = await readProject(dir);
+    const { profile } = context.flags;
+    const members = profile === undefined ? undefined : project.model.profiles[profile];
+    if (profile !== undefined && !members) {
+      throw new LamError("LAM_E_SELECTION_INVALID", `there is no profile named \`${profile}\``, {
+        hint: suggestionHint(profile, Object.keys(project.model.profiles), "profiles"),
+      });
+    }
+    const outside = members && targets.find((name) => !members.includes(name));
+    if (outside !== undefined) {
+      throw new LamError(
+        "LAM_E_SELECTION_INVALID",
+        `instance \`${outside}\` is not in the profile \`${profile}\``,
+      );
+    }
+    const names = targets.length > 0 ? targets : members;
+    const result = await stopInstances(context, project, names, { ...options, kind: "down" });
+    const { stopped, volumes, cancelled } = result;
+    if (cancelled) return;
+    context.reporter.success(
+      stopped.length === 0 && volumes.length === 0
+        ? "nothing to stop"
+        : `stopped ${stopped.join(", ") || "nothing"}; ${
+            volumes.length > 0 ? `deleted the data of ${volumes.join(", ")}` : "data is kept"
+          }`,
+    );
+    context.reporter.result({ stopped, deletedVolumes: volumes }, "");
+  });
+}
+
+/** Some instances and everything running that depends on them, directly or not. */
+function withConsumers(names: readonly string[], state: StateFile): string[] {
+  const found = new Set(names);
+  // A set also visits what is added on the way.
+  for (const name of found) {
+    for (const [key, { dependsOn }] of Object.entries(state.services)) {
+      if (dependsOn.some((item) => instanceOfKey(item) === name)) found.add(instanceOfKey(key));
+    }
+  }
+  return [...found];
+}
+
+export async function restart(context: Context, targets: readonly string[]): Promise<void> {
+  const { dir } = await openProject(context.cwd);
+  await withProjectLock(dir, async () => {
+    const project = await readProject(dir);
+    // Check the plan first, so that a mistake in lam.yaml does not take running services down.
+    const before = await prepareSession(context, project, { targets });
+    const names =
+      targets.length === 0 ? before.selection.instances : withConsumers(targets, before.state);
+    await ensureImages(
+      { runtime: before.runtime, gate: before.toolbox.gate, emit: eventPrinter(context.reporter) },
+      plannedServices(before.plan).filter(({ key }) => names.includes(instanceOfKey(key))),
+    );
+    await stopInstances(context, project, names, { kind: "restart" });
+    const session = await prepareSession(context, project, { targets: names });
+    await printStatus(context, session, await applySession(context, session, {}, "restart"));
+  });
+}
+
+interface Problem {
+  code: LamErrorCode;
+  message: string;
+  hint: string;
+}
+
+function changesTable({ services, volumes }: PlanChanges): string {
+  const rows = [
+    ...services.map(({ service, action, reasons }) => [service, action, reasons.join(", ")]),
+    ...volumes.map(({ volume, action }) => [`${volume} (data)`, action, ""]),
+  ];
+  return rows.length === 0 ? "Nothing to run" : table(["resource", "action", "reason"], rows);
+}
+
+/** Ports that differ from the ones in use or remembered. */
+function portChanges({ ports, state, observed, plan }: Session) {
+  const running = servicesByKey(observed);
+  return plannedServices(plan)
+    .flatMap(({ key, ports: planned }) =>
+      planned.map(({ name, container, host }) => {
+        const port = `${instanceOfKey(key)}.${name}`;
+        const bound = running.get(key)?.ports.find((item) => item.container === container)?.host;
+        return { port, from: bound ?? state.ports[port] ?? null, to: ports[port] ?? host };
+      }),
+    )
+    .filter(({ from, to }) => from !== to);
+}
+
+export async function diff(context: Context, targets: readonly string[]): Promise<void> {
+  const project = await openProject(context.cwd);
+  const session = await prepareSession(context, project, { targets, preview: true });
+  const ports = portChanges(session);
+  const { changes } = session;
+  context.reporter.result({ changes, ports }, describeChanges(changes, ports));
+}
+
+function describeChanges(changes: PlanChanges, ports: ReturnType<typeof portChanges>): string {
+  return [
+    changesTable(changes),
+    ...(ports.length > 0
+      ? [ports.map(({ port, from, to }) => `port ${port}: ${from ?? "new"} -> ${to}`).join("\n")]
+      : []),
+    ...changes.renames.map(({ from, to }) => `${from} looks renamed to ${to}; its data stays`),
+  ].join("\n\n");
+}
+
+async function dryRun(
+  context: Context,
+  targets: readonly string[],
+  { recreate = false }: UpOptions,
+): Promise<void> {
+  const project = await openProject(context.cwd);
+  const session = await prepareSession(context, project, { targets, recreate, preview: true });
+  const { changes, plan, runtime } = session;
+  const { settings } = await createToolbox(context, project);
+  const starting = new Set(
+    changes.services
+      .filter(({ action }) => action === "create" || action === "recreate")
+      .map(({ service }) => service),
+  );
+  const problems: Problem[] = [];
+  const downloads: string[] = [];
+  for (const { key, image } of plannedServices(plan)) {
+    if (!starting.has(key)) continue;
+    try {
+      const found = await runtime.images.locate(image.ref, image.digest);
+      if (found.status === "present") continue;
+      downloads.push(image.ref);
+      if (!settings.offline) continue;
+      problems.push({
+        code: "LAM_E_OFFLINE_REQUIRED",
+        message: `the image ${image.ref} is not available locally`,
+        hint: "run lam up once while online",
+      });
+    } catch (error) {
+      if (!(error instanceof LamError)) throw error;
+      const { code, message, hint } = error;
+      problems.push({ code, message, hint });
+    }
+  }
+  const ports = portChanges(session);
+  const data = { changes, ports, downloads, problems };
+  const [first] = problems;
+  if (first) {
+    throw new LamError(first.code, problems.map(({ message }) => message).join("\n"), {
+      hint: first.hint,
+      details: data,
+    });
+  }
+  const pulls = downloads.map((ref) => `lam up will download ${ref}`);
+  context.reporter.result(data, [describeChanges(changes, ports), ...pulls].join("\n"));
+}

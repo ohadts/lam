@@ -4,7 +4,8 @@ import { type Plan, type PlannedService, SERVICE_PARTS, type ServicePart } from 
 
 export interface ServiceChange {
   service: string;
-  action: "create" | "recreate" | "remove" | "unchanged";
+  /** `start`: the container exists but does not run. */
+  action: "create" | "recreate" | "remove" | "start" | "unchanged";
   /** Parts that differ, or why the service goes away. Never contains values. */
   reasons: string[];
 }
@@ -22,7 +23,15 @@ export interface PlanChanges {
   renames: { from: string; to: string }[];
 }
 
-type Applied = Pick<StateFile, "services" | "volumes">;
+interface Applied {
+  services: Readonly<
+    Record<
+      string,
+      Pick<StateFile["services"][string], "fingerprint" | "parts" | "asset" | "dependsOn">
+    >
+  >;
+  volumes: Readonly<Record<string, unknown>>;
+}
 
 /** What the state file records about the services of a plan once it is applied. */
 export function serviceRecords(plan: Plan): StateFile["services"] {
@@ -30,7 +39,7 @@ export function serviceRecords(plan: Plan): StateFile["services"] {
     plan.instances.flatMap(({ asset, services }) =>
       services.map(({ key, fingerprint, parts, dependsOn }) => [
         key,
-        { fingerprint, parts, asset: asset.name, dependsOn, completedHooks: 0 },
+        { fingerprint, parts, asset: asset.name, dependsOn },
       ]),
     ),
   );

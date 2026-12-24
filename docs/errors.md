@@ -9,6 +9,7 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | `LAM_E_INTERNAL` | 1 | An unexpected error inside LAM. | run again with --debug and report the output as a bug |
 | `LAM_E_FETCH_FAILED` | 1 | An artifact could not be downloaded or is not available for download. | check the network connection and try again |
 | `LAM_E_USAGE` | 2 | The command line is not valid. | run the command with --help |
+| `LAM_E_CONFIRMATION_REQUIRED` | 2 | The command needs a confirmation it did not get. | run it in a terminal and answer yes, or pass --yes |
 | `LAM_E_SELECTION_INVALID` | 2 | A command names an instance or profile that cannot be selected. | run lam list to see the instances of the project |
 | `LAM_E_FILE_UNREADABLE` | 3 | A file LAM needs does not exist or cannot be read. | check that the path exists and that you may read it |
 | `LAM_E_PROJECT_NOT_FOUND` | 3 | There is no lam.yaml at the given location. | run lam init to create one, or use -C &lt;dir> to select another project |
@@ -50,13 +51,17 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | `LAM_E_GENERATOR_TIMEOUT` | 3 | A generator did not finish in time. | generators must be small pure functions; check it for endless loops |
 | `LAM_E_RECORDING_UNSAFE` | 3 | A recorded payload cannot be sanitized. | exclude the request from the recording, or write its mapping by hand |
 | `LAM_E_RUNTIME_UNAVAILABLE` | 4 | The container runtime is missing, stopped or cannot do what is needed. | check that Docker is installed and running |
+| `LAM_E_HEALTH_TIMEOUT` | 5 | A service did not become ready in time. | check lam logs, or allow more time with --wait-timeout |
+| `LAM_E_SERVICE_FAILED` | 5 | A container could not start, or ended before its service was ready. | check lam logs &lt;instance> and the parameters of the asset |
 | `LAM_E_OFFLINE_REQUIRED` | 6 | Something must be fetched, but LAM is offline. | run lam pull while online |
 | `LAM_E_INSTANCE_EXISTS` | 7 | The project already has an instance with this name. | choose another name with --as &lt;instance> |
 | `LAM_E_PROJECT_EXISTS` | 7 | The folder already contains a lam.yaml. | use --force to replace it |
 | `LAM_E_LOCKED` | 7 | Another lam process is changing this project. | wait for it to finish and try again |
+| `LAM_E_IDENTITY_AMBIGUOUS` | 7 | Existing containers or volumes could belong to more than one project or instance. | run lam clean to see them, and remove the ones you do not need |
 | `LAM_E_PORT_IN_USE` | 7 | A pinned host port is in use by something else. | pin another port under ports: in lam.yaml |
 | `LAM_E_VOLUME_INCOMPATIBLE` | 7 | Existing data does not match the engine version. | go back to the previous version and take a snapshot, or run lam reset to discard the data |
 | `LAM_E_SNAPSHOT_INCOMPATIBLE` | 7 | The snapshot is from another manifest major version. | use --force to restore it anyway |
 | `LAM_E_HOOK_FAILED` | 8 | A `postStart` or `preStop` action failed. | check lam logs &lt;instance>; the step is retried on the next lam up |
 | `LAM_E_SEED_FAILED` | 8 | A seed action failed during this run. | fix the seed content, then run lam reset &lt;instance> |
+| `LAM_E_INTERRUPTED` | 130 | The command was interrupted. | run lam up to continue, or lam down to stop everything |
 | `LAM_E_SEED_INCOMPLETE` | 8 | An earlier seed failed partway and has not been resolved. | run lam reset &lt;instance>, or lam seed &lt;instance> with --force or --mark-seeded |

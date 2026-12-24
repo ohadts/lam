@@ -36,6 +36,8 @@ export interface PlanInput {
   /** Ports from the state file. */
   allocatedPorts?: Readonly<Record<string, number>>;
   settings: { bindAddress: string; portRange: readonly [number, number] };
+  /** See `PortAllocationInput`. Left out when nothing is known about running containers. */
+  heldPorts?: ReadonlySet<number>;
   /** Platform containers run on. */
   platform: string;
   /** Variables of the host, for `${env.NAME}` in lam.yaml. */
@@ -65,6 +67,7 @@ const HASH_LOCATION: Location = {
 /** Turn a resolved project into a plan. Changes nothing; the port probe is the only outside input. */
 export async function createPlan(input: PlanInput): Promise<PlanResult> {
   const { project, selection, settings, platform } = input;
+  assertDistinctHostnames(input);
   const ports = await choosePorts(input);
   const build = (location: Location): Omit<Plan, "hash"> => {
     const built = selection.instances.map((name) => planInstance(input, name, ports, location));
@@ -101,6 +104,25 @@ export async function createPlan(input: PlanInput): Promise<PlanResult> {
   };
 }
 
+/** `a-b` with service `c` and `a` with service `b-c` would share a name in the network. */
+function assertDistinctHostnames(input: PlanInput): void {
+  const owners = new Map<string, string>();
+  for (const name of input.selection.instances) {
+    for (const service of Object.keys(resolvedInstance(input, name).asset.manifest.spec.services)) {
+      const hostname = `${name}-${service}`;
+      const other = owners.get(hostname);
+      if (other !== undefined) {
+        throw new LamError(
+          "LAM_E_NAME_DUPLICATE",
+          `${other} and ${name} would both have a container named ${hostname}`,
+          { hint: "rename one of the two instances" },
+        );
+      }
+      owners.set(hostname, name);
+    }
+  }
+}
+
 function resolvedInstance(input: PlanInput, name: string): ResolvedInstance {
   const instance = input.instances.get(name);
   if (!instance) throw new LamError("LAM_E_INTERNAL", `instance ${name} was not resolved`);
@@ -131,6 +153,7 @@ async function choosePorts(input: PlanInput): Promise<Record<string, number>> {
     range: settings.portRange,
     address: settings.bindAddress,
     probe,
+    ...(input.heldPorts ? { held: input.heldPorts } : {}),
   });
 }
 

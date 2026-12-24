@@ -42,6 +42,11 @@ export const ERROR_CODES = {
     description: "The command line is not valid.",
     hint: "run the command with --help",
   },
+  LAM_E_CONFIRMATION_REQUIRED: {
+    exitCode: EXIT.usage,
+    description: "The command needs a confirmation it did not get.",
+    hint: "run it in a terminal and answer yes, or pass --yes",
+  },
   LAM_E_SELECTION_INVALID: {
     exitCode: EXIT.usage,
     description: "A command names an instance or profile that cannot be selected.",
@@ -249,6 +254,16 @@ export const ERROR_CODES = {
     description: "The container runtime is missing, stopped or cannot do what is needed.",
     hint: "check that Docker is installed and running",
   },
+  LAM_E_HEALTH_TIMEOUT: {
+    exitCode: EXIT.healthTimeout,
+    description: "A service did not become ready in time.",
+    hint: "check lam logs, or allow more time with --wait-timeout",
+  },
+  LAM_E_SERVICE_FAILED: {
+    exitCode: EXIT.healthTimeout,
+    description: "A container could not start, or ended before its service was ready.",
+    hint: "check lam logs <instance> and the parameters of the asset",
+  },
   LAM_E_OFFLINE_REQUIRED: {
     exitCode: EXIT.offline,
     description: "Something must be fetched, but LAM is offline.",
@@ -268,6 +283,12 @@ export const ERROR_CODES = {
     exitCode: EXIT.conflict,
     description: "Another lam process is changing this project.",
     hint: "wait for it to finish and try again",
+  },
+  LAM_E_IDENTITY_AMBIGUOUS: {
+    exitCode: EXIT.conflict,
+    description:
+      "Existing containers or volumes could belong to more than one project or instance.",
+    hint: "run lam clean to see them, and remove the ones you do not need",
   },
   LAM_E_PORT_IN_USE: {
     exitCode: EXIT.conflict,
@@ -293,6 +314,11 @@ export const ERROR_CODES = {
     exitCode: EXIT.actionFailed,
     description: "A seed action failed during this run.",
     hint: "fix the seed content, then run lam reset <instance>",
+  },
+  LAM_E_INTERRUPTED: {
+    exitCode: EXIT.interrupted,
+    description: "The command was interrupted.",
+    hint: "run lam up to continue, or lam down to stop everything",
   },
   LAM_E_SEED_INCOMPLETE: {
     exitCode: EXIT.actionFailed,

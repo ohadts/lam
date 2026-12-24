@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
-import { open, readFile, rm, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, open, readFile, rm, stat } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { LamError } from "../errors/lam-error.js";
 import { errorCode, retryTransient } from "../util/atomic.js";
 import { STATE_DIR, ensureStateDir } from "./state-store.js";
@@ -39,11 +39,20 @@ export function releaseHeldLocks(): void {
 export async function withProjectLock<Result>(
   projectDir: string,
   action: () => Promise<Result>,
-  { pid = process.pid, isRunning = isProcessRunning }: ProjectLockOptions = {},
+  options: ProjectLockOptions = {},
 ): Promise<Result> {
   const dir = join(projectDir, STATE_DIR);
-  const path = join(dir, "lock.pid");
   await ensureStateDir(dir);
+  return withFileLock(join(dir, "lock.pid"), action, options);
+}
+
+/** Run `action` while holding a lock file. Fails at once when another live process holds it. */
+export async function withFileLock<Result>(
+  path: string,
+  action: () => Promise<Result>,
+  { pid = process.pid, isRunning = isProcessRunning }: ProjectLockOptions = {},
+): Promise<Result> {
+  await mkdir(dirname(path), { recursive: true });
   if (!(await create(path, pid))) await takeOver(path, pid, isRunning);
   held.add(path);
   try {
@@ -57,7 +66,8 @@ export async function withProjectLock<Result>(
 /** Create the file, or return false when it exists. */
 async function create(path: string, pid: number): Promise<boolean> {
   try {
-    const file = await open(path, "wx", 0o600);
+    // Windows refuses for a moment while the file of the previous owner is being deleted.
+    const file = await retryTransient(() => open(path, "wx", 0o600));
     try {
       await file.writeFile(`${pid}\n`);
     } finally {
@@ -70,15 +80,15 @@ async function create(path: string, pid: number): Promise<boolean> {
   }
 }
 
-/** The process that owns a lock file, `"unknown"` while it is being written, or undefined. */
-async function ownerOf(path: string): Promise<number | "unknown" | undefined> {
+/** The process that owns a lock file, or `"unknown"` while it is being written. */
+async function ownerOf(path: string): Promise<number | "unknown" | "invalid" | "gone"> {
   try {
-    const pid = Number((await readFile(path, "utf8")).trim());
+    const pid = Number((await retryTransient(() => readFile(path, "utf8"))).trim());
     if (Number.isInteger(pid) && pid > 0) return pid;
     const { mtimeMs } = await stat(path);
-    return Date.now() - mtimeMs < WRITE_GRACE_MS ? "unknown" : undefined;
+    return Date.now() - mtimeMs < WRITE_GRACE_MS ? "unknown" : "invalid";
   } catch (error) {
-    if (errorCode(error) === "ENOENT") return undefined;
+    if (errorCode(error) === "ENOENT") return "gone";
     throw error;
   }
 }
@@ -88,34 +98,37 @@ async function takeOver(
   pid: number,
   isRunning: (pid: number) => boolean,
 ): Promise<void> {
-  const isLive = async (file: string): Promise<number | "unknown" | undefined> => {
-    const owner = await ownerOf(file);
-    return owner === "unknown" || (owner !== undefined && isRunning(owner)) ? owner : undefined;
-  };
   const refuse = (owner: number | "unknown"): never => {
     throw new LamError(
       "LAM_E_LOCKED",
-      `another lam process${owner === "unknown" ? "" : ` (pid ${owner})`} is changing this project`,
+      `another lam process${owner === "unknown" ? "" : ` (pid ${owner})`} is changing the same files`,
     );
   };
-  const owner = await isLive(path);
-  if (owner !== undefined) refuse(owner);
+  /** Refuse a lock in use. Returns whether there is a stale file to remove. */
+  const isStale = async (file: string): Promise<boolean> => {
+    const owner = await ownerOf(file);
+    if (owner === "gone") return false;
+    if (owner === "unknown" || (owner !== "invalid" && isRunning(owner))) refuse(owner);
+    return true;
+  };
+  // A file that is gone was released, and another process may create a new one at any moment.
+  // Only a stale file may be removed: nobody can replace it while it exists.
+  const replace = async (file: string): Promise<void> => {
+    if (await isStale(file)) await retryTransient(() => rm(file, { force: true }));
+    if (!(await create(file, pid))) refuse("unknown");
+  };
+  if (!(await isStale(path))) {
+    if (!(await create(path, pid))) refuse("unknown");
+    return;
+  }
 
   // Two processes may find the same stale lock. Only the one holding this guard may remove it,
   // otherwise the second could delete the fresh lock of the first.
   const guard = `${path}.recover`;
-  if (!(await create(guard, pid))) {
-    const recovering = await isLive(guard);
-    if (recovering !== undefined) refuse(recovering);
-    await rm(guard, { force: true });
-    if (!(await create(guard, pid))) refuse("unknown");
-  }
+  if (!(await create(guard, pid))) await replace(guard);
   try {
-    const current = await isLive(path);
-    if (current !== undefined) refuse(current);
-    await rm(path, { force: true });
-    if (!(await create(path, pid))) refuse("unknown");
+    await replace(path);
   } finally {
-    await rm(guard, { force: true });
+    await retryTransient(() => rm(guard, { force: true }));
   }
 }

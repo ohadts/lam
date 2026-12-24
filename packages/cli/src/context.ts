@@ -2,7 +2,6 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   type Environment,
   type EffectiveSettings,
-  type ImageMetadataSource,
   LamError,
   type LoadedFile,
   type LockFile,
@@ -13,6 +12,7 @@ import {
   type RegistrySource,
   type ReleaseIndex,
   Resolver,
+  type Runtime,
   type StateFile,
   StateStore,
   type YamlFile,
@@ -41,15 +41,27 @@ export interface GlobalFlags {
   yes?: boolean;
 }
 
+export interface RuntimeOptions {
+  /** Folder for what LAM remembers about images. */
+  imageCacheDir: string;
+  signal?: AbortSignal | undefined;
+}
+
 /** The outside world, replaced in tests. */
 export interface Services {
   catalogDir: string;
   releaseIndex?: ReleaseIndex;
   registries?: readonly RegistrySource[];
-  images: ImageMetadataSource;
+  runtime: (options: RuntimeOptions) => Runtime;
   probe: PortProbe;
-  /** Platform containers run on, such as linux/amd64. */
+  /** Platform to assume while Docker is not asked, such as linux/amd64. */
   platform: string;
+  /** Ask the user. Missing when there is no terminal. */
+  ask?: ((question: string) => Promise<string>) | undefined;
+  /** Whether commands in containers get a terminal. */
+  tty: boolean;
+  /** Resolves to false when no browser could be opened. */
+  openUrl: (url: string) => Promise<boolean>;
 }
 
 export interface Context {
@@ -59,18 +71,21 @@ export interface Context {
   flags: GlobalFlags;
   reporter: Reporter;
   services: Services;
+  /** Aborted by Ctrl-C. */
+  signal?: AbortSignal | undefined;
 }
 
-/** Everything needed to resolve assets. */
+/** Everything needed to resolve assets and run containers. */
 export interface Toolbox {
   settings: EffectiveSettings;
   gate: NetworkGate;
   cache: ManifestCache;
   resolver: Resolver;
+  runtime: Runtime;
 }
 
 export async function createToolbox(
-  { cwd, env, flags, services }: Context,
+  { cwd, env, flags, services, signal }: Context,
   project?: Project,
   { forceOffline = false } = {},
 ): Promise<Toolbox> {
@@ -88,7 +103,8 @@ export async function createToolbox(
   const { catalogDir, releaseIndex, registries } = services;
   const projectDir = project?.dir ?? cwd;
   const resolver = new Resolver({ projectDir, catalogDir, releaseIndex, registries, cache, gate });
-  return { settings, gate, cache, resolver };
+  const runtime = services.runtime({ imageCacheDir: join(settings.cacheDir, "images"), signal });
+  return { settings, gate, cache, resolver, runtime };
 }
 
 export interface Project {
@@ -148,9 +164,15 @@ export async function recoverState(context: Context, project: Project): Promise<
   return identified.state;
 }
 
-async function identify({ env }: Context, { dir, model }: Project, state: StateFile | undefined) {
+/** Which project this folder is. `labelled` are the projects found on Docker resources. */
+export async function identify(
+  { env }: Context,
+  { dir, model }: Project,
+  state: StateFile | undefined,
+  labelled: readonly { id: string; path: string }[] = [],
+) {
   const registry = await loadProjectsRegistry(lamHome(env));
-  return identifyProject({ dir, name: model.name, state, registry });
+  return identifyProject({ dir, name: model.name, state, registry, labelled });
 }
 
 /**

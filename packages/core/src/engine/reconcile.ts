@@ -1,0 +1,132 @@
+import type { ProjectFile } from "../schema/project-file.js";
+import type { StateFile } from "../schema/machine-files.js";
+import { type PlanChanges, type ServiceChange, compareWithApplied } from "../plan/changes.js";
+import type { Plan, PlannedService } from "../plan/plan.js";
+import type { Observation, ObservedService, ObservedVolume } from "./runtime.js";
+import { LamError } from "../errors/lam-error.js";
+
+export interface ReconcileInput {
+  plan: Plan;
+  project: ProjectFile;
+  scoped: boolean;
+  observed: Observation;
+  state: StateFile;
+  /** Services whose generated files are missing or were changed by hand. */
+  damagedFiles?: ReadonlySet<string>;
+  /** `--recreate` */
+  recreate?: boolean;
+}
+
+export function plannedServices(plan: Plan): PlannedService[] {
+  return plan.instances.flatMap(({ services }) => services);
+}
+
+export function servicesByKey(observed: Observation): Map<string, ObservedService> {
+  return new Map(observed.services.map((service) => [service.key, service]));
+}
+
+/**
+ * What has to happen so that the containers match the plan (specs/01 §10). Trusts what exists,
+ * not what the state file says exists: the state only explains the difference.
+ */
+export function reconcile(input: ReconcileInput): PlanChanges {
+  const { plan, project, scoped, observed, state, damagedFiles, recreate } = input;
+  const running = servicesByKey(observed);
+  const applied = {
+    services: Object.fromEntries(
+      observed.services.map(({ key, fingerprint, asset }) => {
+        const record = state.services[key];
+        const known = record !== undefined && record.fingerprint === fingerprint;
+        return [
+          key,
+          {
+            fingerprint: fingerprint ?? "",
+            dependsOn: [],
+            ...(asset === undefined ? {} : { asset }),
+            ...(known && record.parts ? { parts: record.parts } : {}),
+          },
+        ];
+      }),
+    ),
+    volumes: Object.fromEntries(observed.volumes.map(({ key, name }) => [key, { name }])),
+  };
+  const changes = compareWithApplied(plan, applied, { project, scoped });
+  const planned = new Map(plannedServices(plan).map((service) => [service.key, service]));
+  return {
+    ...changes,
+    services: changes.services.map((change): ServiceChange => {
+      if (change.action !== "unchanged") return change;
+      const { service: key } = change;
+      const container = running.get(key)!;
+      const service = planned.get(key)!;
+      const reasons: string[] = [];
+      if (recreate) reasons.push("--recreate");
+      if (damagedFiles?.has(key)) reasons.push("generated files");
+      const usesHostPaths = service.files.length + service.mounts.length > 0;
+      if (usesHostPaths && container.projectPath !== plan.project.dir) reasons.push("moved");
+      const wanted = service.ports.map(({ container: port, host }) => `${port}:${host}`);
+      const actual = new Set(container.ports.map(({ container: port, host }) => `${port}:${host}`));
+      // A stopped container has no bindings to compare.
+      if (container.status === "running" && wanted.some((port) => !actual.has(port))) {
+        reasons.push("ports");
+      }
+      if (container.status === "dead") reasons.push("dead");
+      if (reasons.length > 0) return { service: key, action: "recreate", reasons };
+      if (container.status === "running") return change;
+      return { service: key, action: "start", reasons: [container.status] };
+    }),
+  };
+}
+
+export interface VolumeBinding {
+  name: string;
+  exists: boolean;
+  compatibility: string;
+}
+
+/** Runtime volumes for a plan. Refuses to give existing data to an engine that cannot read it. */
+export function bindVolumes(
+  plan: Plan,
+  observed: Observation,
+  state: StateFile,
+): Map<string, VolumeBinding> {
+  const byName = new Map(observed.volumes.map((volume) => [volume.name, volume]));
+  const byKey = new Map<string, ObservedVolume[]>();
+  for (const volume of observed.volumes) {
+    byKey.set(volume.key, [...(byKey.get(volume.key) ?? []), volume]);
+  }
+  const bindings = new Map<string, VolumeBinding>();
+  for (const instance of plan.instances) {
+    for (const service of instance.services) {
+      for (const { key } of service.volumes) {
+        const compatibility =
+          (instance.compatibility?.value as string | undefined) ?? service.image.digest;
+        const record = state.volumes[key];
+        const candidates = byKey.get(key) ?? [];
+        const existing = (record && byName.get(record.name)) ?? candidates[0];
+        if (!record && candidates.length > 1) {
+          throw new LamError(
+            "LAM_E_IDENTITY_AMBIGUOUS",
+            `several volumes could hold the data of ${key}: ${candidates.map(({ name }) => name).join(", ")}`,
+          );
+        }
+        const stored = existing && (record?.compatibility ?? existing.compatibility);
+        if (stored !== undefined && stored !== compatibility) {
+          throw new LamError(
+            "LAM_E_VOLUME_INCOMPATIBLE",
+            `the data in ${existing!.name} was written by ${stored}, and ${key} now needs ${compatibility}`,
+            {
+              hint: `undo the version change, or back up the data and run lam down ${instance.name} --volumes`,
+            },
+          );
+        }
+        bindings.set(key, {
+          name: existing?.name ?? `lam-${plan.project.id}-${key.replace("/", "-")}`,
+          exists: existing !== undefined,
+          compatibility,
+        });
+      }
+    }
+  }
+  return bindings;
+}

@@ -12,7 +12,7 @@
       "seed": { "status": "incomplete", "failedStep": "002-data.sql", "volumes": { "data": "vol-1" } }
     }
   },
-  "services": { "db/main": { "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "containerId": "c1", "completedHooks": 2 } },
+  "services": { "db/main": { "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "containerId": "c1" } },
   "volumes": { "db/data": { "name": "lam-x_db_data", "id": "vol-1", "compatibility": "postgres-16" } },
   "generatedFiles": { "generated/db/00.sql": { "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } },
   "pendingOperation": {

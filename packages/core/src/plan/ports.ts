@@ -18,6 +18,11 @@ export interface PortAllocationInput {
   range: readonly [from: number, to: number];
   address: string;
   probe: PortProbe;
+  /**
+   * Ports bound by containers of this project that this operation may replace. When given, a port
+   * from last time is only reused if it is one of these or still free (specs/01 §10).
+   */
+  held?: ReadonlySet<number>;
 }
 
 export function portKey(instance: string, port: string): string {
@@ -29,7 +34,9 @@ export function portKey(instance: string, port: string): string {
  * the software, else the first free one in the range. TCP and UDP share numbers for simplicity.
  */
 export async function allocatePorts(input: PortAllocationInput): Promise<Record<string, number>> {
-  const { requests, allocated, range, address, probe } = input;
+  const { requests, allocated, range, address, probe, held } = input;
+  const isOurs = async (port: number, protocol: Protocol, assumed: boolean): Promise<boolean> =>
+    held ? held.has(port) || probe.isFree(port, address, protocol) : assumed;
   const result: Record<string, number> = {};
   const pins = new Map<number, string>();
   for (const { instance, port, pin } of requests) {
@@ -40,7 +47,8 @@ export async function allocatePorts(input: PortAllocationInput): Promise<Record<
       throw portInUse(pin, key, `it is also pinned for ${other}`);
     }
     pins.set(pin, key);
-    if (allocated[key] !== pin && !(await probe.isFree(pin, address, port.protocol))) {
+    const known = await isOurs(pin, port.protocol, allocated[key] === pin);
+    if (!known && !(await probe.isFree(pin, address, port.protocol))) {
       throw portInUse(pin, key, "it is in use by another process");
     }
     result[key] = pin;
@@ -52,7 +60,12 @@ export async function allocatePorts(input: PortAllocationInput): Promise<Record<
     if (request.pin !== undefined) continue;
     const key = portKey(request.instance, request.port.name);
     const previous = allocated[key];
-    if (previous !== undefined && !taken.has(previous)) {
+    const { protocol } = request.port;
+    if (
+      previous !== undefined &&
+      !taken.has(previous) &&
+      (await isOurs(previous, protocol, true))
+    ) {
       result[key] = previous;
       taken.add(previous);
     } else open.push(request);

@@ -188,7 +188,7 @@ const Output = z.union([
 
 const ACTION_KINDS = ["exec", "copyTo", "http", "wait"] as const;
 
-const Action = strict({
+export const Action = strict({
   name: NonEmpty.optional().describe("Shown when the step runs or fails"),
   exec: strict({ service: AssetName, command: NonEmptyCommand }).optional(),
   copyTo: strict({ service: AssetName, from: NonEmpty, to: ContainerPathTemplate }).optional(),

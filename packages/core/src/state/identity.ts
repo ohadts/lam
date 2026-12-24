@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { join } from "node:path";
+import { LamError } from "../errors/lam-error.js";
 import { parseMachineFile } from "../load.js";
 import { type ProjectsRegistry, type StateFile, StateFileSchema } from "../schema/machine-files.js";
 import { canonicalPath, pathKind, readTextIfExists } from "../util/files.js";
@@ -39,6 +40,8 @@ export async function identifyProject(input: {
   name: string;
   state: StateFile | undefined;
   registry: ProjectsRegistry;
+  /** Projects found on labels of containers and volumes, when the state is missing. */
+  labelled?: readonly { id: string; path: string }[];
 }): Promise<IdentifiedProject> {
   const { name, state, registry } = input;
   const path = await canonicalPath(input.dir);
@@ -57,7 +60,27 @@ export async function identifyProject(input: {
     };
   }
   const known = Object.entries(registry.projects).find(([, entry]) => entry.path === path);
-  return { state: freshState(known?.[0] ?? (await unusedId(name, path, registry)), path) };
+  if (known) return { state: freshState(known[0], path) };
+  // Labels keep the path from when a resource was created, so a project that moved away since
+  // does not count.
+  const candidates = new Set<string>();
+  for (const { id, path: labelledPath } of input.labelled ?? []) {
+    if (labelledPath === path && !(await livesElsewhere(id, path, registry))) candidates.add(id);
+  }
+  if (candidates.size > 1) {
+    throw new LamError(
+      "LAM_E_IDENTITY_AMBIGUOUS",
+      `containers or volumes of several projects belong to ${path}: ${[...candidates].join(", ")}`,
+    );
+  }
+  const [recovered] = candidates;
+  if (recovered !== undefined) {
+    return {
+      state: freshState(recovered, path),
+      notice: `recovered the project ${recovered} from its containers and volumes`,
+    };
+  }
+  return { state: freshState(await unusedId(name, path, registry), path) };
 }
 
 /** The ID derived from the path, unless it still belongs to a project that moved elsewhere. */
@@ -68,10 +91,23 @@ async function unusedId(
   taken?: string,
 ): Promise<string> {
   const derived = projectIdFor(name, path);
-  const owner = registry.projects[derived]?.path;
-  const moved = owner !== undefined && owner !== path && (await holdsProject(owner, derived));
+  const moved = await livesElsewhere(derived, path, registry);
   if (derived !== taken && !moved) return derived;
   return `${name}-${randomBytes(4).toString("hex")}`;
+}
+
+/** Whether the registry knows a project with this ID in another folder that still has it. */
+async function livesElsewhere(
+  id: string,
+  path: string,
+  registry: ProjectsRegistry,
+): Promise<boolean> {
+  const owner = registry.projects[id]?.path;
+  if (owner === undefined || owner === path) return false;
+  if ((await pathKind(join(owner, "lam.yaml"))) !== "file") return false;
+  const inspection = await new StateStore(owner).inspect();
+  // Without a usable state file the registry is the best evidence there is.
+  return inspection.status !== "ok" || inspection.state.projectId === id;
 }
 
 function freshState(projectId: string, projectPath: string): StateFile {

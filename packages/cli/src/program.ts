@@ -1,16 +1,27 @@
 import { Command } from "commander";
 import type { Context, GlobalFlags } from "./context.js";
 import { info, list, plan, search, version } from "./commands/inspect.js";
+import { clean } from "./commands/clean.js";
+import { exec, logs, open, shell } from "./commands/containers.js";
+import { exportToCompose } from "./commands/export.js";
 import { init } from "./commands/init.js";
 import { type InstallOptions, install, uninstall } from "./commands/install.js";
+import {
+  type DownOptions,
+  type UpOptions,
+  diff,
+  down,
+  restart,
+  status,
+  up,
+} from "./commands/lifecycle.js";
 import { readCliVersion } from "./version.js";
 
+/** A command. It may return an exit code. */
+export type Action = (context: Context) => Promise<number | void> | void;
+
 /** Runs a command with the context built from the global flags. */
-export type Runner = (
-  flags: GlobalFlags,
-  command: string,
-  action: (context: Context) => Promise<void> | void,
-) => Promise<void>;
+export type Runner = (flags: GlobalFlags, command: string, action: Action) => Promise<void>;
 
 /** Define the command line. Without a runner it only describes itself, as for the help text. */
 export function createProgram(run: Runner = () => Promise.resolve()): Command {
@@ -34,7 +45,7 @@ export function createProgram(run: Runner = () => Promise.resolve()): Command {
     // Before the subcommands, which inherit these settings.
     .exitOverride();
 
-  const start = (command: Command, action: (context: Context) => Promise<void> | void) =>
+  const start = (command: Command, action: Action) =>
     run(program.opts<GlobalFlags>(), command.name(), action);
 
   program
@@ -65,8 +76,106 @@ export function createProgram(run: Runner = () => Promise.resolve()): Command {
     .alias("rm")
     .description("remove instances from the project; their data is kept")
     .argument("<instances...>")
-    .action((names: string[], _options: unknown, command: Command) =>
-      start(command, (context) => uninstall(context, names)),
+    .option("--purge", "also delete their data, after a confirmation")
+    .action((names: string[], options: { purge?: boolean }, command: Command) =>
+      start(command, (context) => uninstall(context, names, options)),
+    );
+
+  program
+    .command("up")
+    .description("start the project, or some instances and what they depend on")
+    .argument("[instances...]")
+    .option("--recreate", "replace the containers even when nothing changed")
+    .option("--wait-timeout <duration>", "limit for each service to become ready, such as 90s")
+    .option("--dry-run", "show what would happen and check it, without changing anything")
+    .action((targets: string[], options: UpOptions, command: Command) =>
+      start(command, (context) => up(context, targets, options)),
+    );
+
+  program
+    .command("down")
+    .description("stop and remove containers; data is kept")
+    .argument("[instances...]")
+    .option("--volumes", "also delete the data, after a confirmation")
+    .option("--force", "stop even when a preStop step fails")
+    .action((targets: string[], options: DownOptions, command: Command) =>
+      start(command, (context) => down(context, targets, options)),
+    );
+
+  program
+    .command("restart")
+    .description("replace containers and those that use them; data is kept")
+    .argument("[instances...]")
+    .action((targets: string[], _options: unknown, command: Command) =>
+      start(command, (context) => restart(context, targets)),
+    );
+
+  program
+    .command("status")
+    .alias("ps")
+    .description("show the containers of the project and whether they are healthy")
+    .action((_options: unknown, command: Command) => start(command, status));
+
+  program
+    .command("diff")
+    .description("show what lam up would change")
+    .argument("[instances...]")
+    .action((targets: string[], _options: unknown, command: Command) =>
+      start(command, (context) => diff(context, targets)),
+    );
+
+  program
+    .command("logs")
+    .description("print the output of containers")
+    .argument("[targets...]", "instances, or <instance>/<service>")
+    .option("-f, --follow", "keep printing new lines")
+    .option("--since <time>", "only lines after a duration ago or a time, such as 10m")
+    .option("--tail <lines>", "only the last lines of each container")
+    .action(
+      (
+        targets: string[],
+        options: { follow?: boolean; since?: string; tail?: string },
+        command: Command,
+      ) => start(command, (context) => logs(context, targets, options)),
+    );
+
+  program
+    .command("exec")
+    .description("run a command in a container: lam exec db -- psql -U lam")
+    .argument("<target>", "an instance, or <instance>/<service>")
+    .argument("<command...>")
+    .action((target: string, words: string[], _options: unknown, command: Command) =>
+      start(command, (context) => exec(context, target, words)),
+    );
+
+  program
+    .command("shell")
+    .description("open the client of an instance, such as psql, or sh")
+    .argument("<instance>")
+    .action((target: string, _options: unknown, command: Command) =>
+      start(command, (context) => shell(context, target)),
+    );
+
+  program
+    .command("open")
+    .description("open the web interface of an instance in the browser")
+    .argument("<instance>")
+    .action((target: string, _options: unknown, command: Command) =>
+      start(command, (context) => open(context, target)),
+    );
+
+  program
+    .command("clean")
+    .description("remove containers and networks of projects and instances that are gone")
+    .action((_options: unknown, command: Command) => start(command, clean));
+
+  const exporting = program.command("export").description("convert the project to other formats");
+  exporting
+    .command("compose")
+    .description("write a Compose file that works without lam")
+    .option("-o, --output <file>", "file to write; files it needs are placed next to it")
+    .action((options: { output?: string }, command: Command) =>
+      start(command, (context) => exportToCompose(context, options)),
     );
 
   program

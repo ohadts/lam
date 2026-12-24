@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "commander": "catalog:",
+    "execa": "catalog:",
     "handlebars": "catalog:",
     "semver": "catalog:",
     "yaml": "catalog:",

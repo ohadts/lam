@@ -13,7 +13,7 @@ export const ListOutputSchema = z.strictObject({
       manifestVersion: z.string().nullable(),
       source: z.enum(["builtin", "file", "git", "npm"]).nullable(),
       enabled: z.boolean(),
-      state: z.enum(["stopped", "disabled"]),
+      state: z.enum(["running", "partial", "stopped", "disabled", "unknown"]),
       ports: z.array(
         z.strictObject({
           name: z.string(),
@@ -22,6 +22,22 @@ export const ListOutputSchema = z.strictObject({
           pinned: z.boolean(),
         }),
       ),
+    }),
+  ),
+});
+
+export const StatusOutputSchema = z.strictObject({
+  project: z.strictObject({ id: z.string(), name: z.string(), dir: z.string() }),
+  services: z.array(
+    z.strictObject({
+      service: z.string(),
+      state: z.enum(["created", "running", "paused", "restarting", "exited", "dead", "missing"]),
+      health: z.enum(["healthy", "unhealthy", "unknown"]),
+      ports: z.array(
+        z.strictObject({ name: z.string().nullable(), container: z.int(), host: z.int() }),
+      ),
+      startedAt: z.string().nullable(),
+      containerId: z.string().nullable(),
     }),
   ),
 });

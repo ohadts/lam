@@ -2,13 +2,24 @@
 import { EXIT, releaseHeldLocks, removeUnfinished } from "@lam/core";
 import { main } from "./main.js";
 
+/** How long a cancelled command may take to say what is left. */
+const GRACE_MS = 10_000;
+
+const cancel = new AbortController();
+
+function exitNow(): void {
+  removeUnfinished();
+  releaseHeldLocks();
+  // Nothing may run after the locks are released, so this cannot wait for the event loop.
+  // eslint-disable-next-line n/no-process-exit
+  process.exit(EXIT.interrupted);
+}
+
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
-  process.once(signal, () => {
-    removeUnfinished();
-    releaseHeldLocks();
-    // Nothing may run after the locks are released, so this cannot wait for the event loop.
-    // eslint-disable-next-line n/no-process-exit
-    process.exit(EXIT.interrupted);
+  process.on(signal, () => {
+    if (cancel.signal.aborted) exitNow();
+    cancel.abort();
+    setTimeout(exitNow, GRACE_MS).unref();
   });
 }
 
@@ -21,4 +32,6 @@ process.exitCode = await main({
   arch: process.arch,
   stdout: process.stdout,
   stderr: process.stderr,
+  stdin: process.stdin,
+  signal: cancel.signal,
 });

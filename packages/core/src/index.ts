@@ -75,6 +75,15 @@ export type {
   ReleaseSource,
   RemoteAsset,
 } from "./resolve/sources.js";
+export { type ApplyInput, applyPlan, ensureImages } from "./engine/apply.js";
+export { fileBytes, findDamagedFiles } from "./engine/generated-files.js";
+export { checkMounts } from "./engine/mounts.js";
+export { probeOnce } from "./engine/probes.js";
+export { bindVolumes, plannedServices, reconcile, servicesByKey } from "./engine/reconcile.js";
+export type * from "./engine/runtime.js";
+export { secretMasker } from "./engine/secrets.js";
+export { instanceOfKey, stopServices } from "./engine/stop.js";
+export { updateProjectsRegistry } from "./state/registry.js";
 export { renderTemplate } from "./template/render.js";
 
 export {

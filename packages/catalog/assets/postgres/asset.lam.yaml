@@ -29,6 +29,8 @@ spec:
         POSTGRES_USER: "${params.user}"
         POSTGRES_PASSWORD: "${params.password}"
         POSTGRES_DB: "${params.databases[0]}"
+        # Default for clients inside the container, as in lam exec db -- psql
+        PGDATABASE: "${params.databases[0]}"
       ports:
         - name: postgres
           container: 5432
