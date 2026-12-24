@@ -8,8 +8,8 @@ General form: `lam [global flags] <command> [args] [flags]`
 |---|---|
 | `-C, --cwd <dir>` | Run as if started in `<dir>` |
 | `--json` | Machine-readable output on stdout (every command that prints data supports it) |
-| `--offline` | Forbid all network access; fail with `LAM_E_OFFLINE_REQUIRED` if something must be fetched |
-| `--profile <name>` | Restrict to the instances listed in a profile (see 03-project-file) |
+| `--offline` | Forbid external access, allowing local probes and service traffic; fail with `LAM_E_OFFLINE_REQUIRED` if something must be fetched |
+| `--profile <name>` | Select a profile and its dependencies for scoped commands (see 03-project-file §5) |
 | `-q, --quiet` / `-v, --verbose` / `--debug` | Output level; `--debug` shows stack traces and writes `.lam/logs/` |
 | `--no-color` | Also respected via `NO_COLOR` env |
 | `-y, --yes` | Assume yes for confirmations |
@@ -36,17 +36,20 @@ General form: `lam [global flags] <command> [args] [flags]`
 |---|---|
 | `lam init [--name <n>] [--interactive]` | Create `lam.yaml`, `lam/` folder, add `.lam/` and `.env.lam` to `.gitignore`. Refuses if lam.yaml exists (unless `--force`). Interactive wizard in stage 11. |
 | `lam install <ref…> [--as <instance>] [--with k=v…] [--port name=hostPort…] [--no-up]` | Add assets. `<ref>` forms: `postgres`, `postgres@16`, `./path/x.lam.yaml`, `git+https://…#path@ref`, `npm:@team/lam-asset-foo@^1`, `<registry>/<name>`. Resolves, validates, updates lam.yaml (preserving comments) and lam.lock, pre-pulls images unless `--offline`. If the project is running, starts only the new instance unless `--no-up`. No args → install everything in lam.yaml/lam.lock (like `npm install`). |
-| `lam uninstall <instance…> [--purge]` | Stop + remove instance from lam.yaml/lock. `--purge` also deletes its volumes and snapshots. |
+| `lam install --frozen-lockfile` | No refs or editing flags. Require an exact, complete lock for this platform. Missing lock, drift or changed local inputs fail before writes or runtime changes (exit 3, `LAM_E_LOCK_MISMATCH`). Verified missing artifacts may be fetched online. |
+| `lam uninstall <instance…> [--purge]` | Stop and remove owned containers, update YAML and lock, retain data. `--purge` lists and confirms deletion of owned volumes and snapshots (`-y` allowed). Refuse removal of shared dependencies still in use. |
 | `lam update [instance…]` | Re-resolve to newest manifest versions allowed by the ref range; show diff; update lock. |
 | `lam list` (`ls`) | Instances in project: name, type@version, source, state, host ports. |
-| `lam info <asset-ref|instance>` | Manifest details: description, parameters (with defaults), outputs, services, images. |
+| `lam info <asset-ref\|instance>` | Manifest details: description, parameters (with defaults), outputs, services, images. |
 | `lam search [query]` | Search builtin catalog + configured registries. |
 
 ### Lifecycle
 
 | Command | Description |
 |---|---|
-| `lam up [instance…] [--wait-timeout 120s] [--recreate] [--no-seed]` | Plan → apply → wait healthy → run `postStart` hooks → first-time `seed` → render env files. Prints status table + where env files were written. |
+| `lam diff [instance…]` | Preview additions, service changes with reasons, removals, retained or affected volumes, port and env changes. JSON uses stable sorted arrays and masks secrets. Exit 0 for a successful comparison even with changes. |
+| `lam up --dry-run [instance…]` | Same diff plus preflight checks for config, dependencies, ports, artifacts, trust and licenses. Print unresolved work and fail with the corresponding exit code if blocked. No prompts, pulls, writes, hooks or starts. |
+| `lam up [instance…] [--wait-timeout 120s] [--recreate] [--no-seed]` | Plan → apply → wait healthy → run `postStart` hooks → first-time `seed` unless `--no-seed` (leave pending for the next eligible `up`) → render env files. Prints status table + where env files were written. |
 | `lam down [instance…] [--volumes]` | Stop and remove containers. Volumes kept unless `--volumes` (confirm unless `-y`). |
 | `lam restart [instance…]` | down + up for the given instances, volumes kept. |
 | `lam status` (`ps`) | Per service: state, health, host ports, uptime. `--watch` live view (stage 11). |
@@ -59,7 +62,7 @@ General form: `lam [global flags] <command> [args] [flags]`
 
 | Command | Description |
 |---|---|
-| `lam env [--format dotenv|shell|json|spring-properties|spring-yaml|dotnet-json] [--write]` | Print (or write per lam.yaml `env.outputs`) connection vars. Requires running instances for dynamic ports, but works from state otherwise. |
+| `lam env [--shell <name>] [--format dotenv\|shell\|json\|spring-properties\|spring-yaml\|dotnet-json] [--write]` | Print (or write per lam.yaml `env.outputs`) connection vars. Requires running instances for dynamic ports, but works from state otherwise. |
 | `lam run [--no-up] -- <cmd…>` | Ensure `up`, then spawn `<cmd>` with env vars injected, forwarding signals and exit code. |
 | `lam outputs <instance> [key]` | Print one instance's outputs (host view; `--internal` for container view). |
 
@@ -69,9 +72,9 @@ General form: `lam [global flags] <command> [args] [flags]`
 |---|---|
 | `lam seed [instance…] [--force]` | Run seed hooks. Default: only instances never seeded; `--force` re-runs. |
 | `lam reset [instance…]` | Wipe data (remove volumes), re-create, re-seed. Confirm unless `-y`. |
-| `lam snapshot <instance|--all> [name]` | Save current data (volume export or asset-defined dump) to `.lam/snapshots`. Name defaults to timestamp. |
-| `lam restore <instance|--all> <name>` | Restore a snapshot. |
-| `lam snapshots [instance]` | List snapshots with size and date. |
+| `lam snapshot <instance\|--all> [name]` | Save current data (volume export or asset-defined dump) to `.lam/snapshots`. Name defaults to timestamp. |
+| `lam restore <instance\|--all> <name> [--force]` | Preflight and confirm replacement. `--force` only overrides manifest-major incompatibility. |
+| `lam snapshots [instance\|--all]` | List snapshots with size and date. |
 
 ### Mocks (HTTP)
 
@@ -79,7 +82,7 @@ General form: `lam [global flags] <command> [args] [flags]`
 |---|---|
 | `lam mock record <instance> [--target <url>]` | Switch an `http-mock` instance to proxy+record mode. |
 | `lam mock replay <instance>` | Stop recording, persist recorded mappings into the project's mappings folder, switch to replay. |
-| `lam mock requests <instance> [--unmatched]` | Show requests received (unmatched ones highlighted) — the "why did my mock not match" tool. |
+| `lam mock requests <instance> [--unmatched] [--since <duration>]` | Show requests received (unmatched ones highlighted) — the "why did my mock not match" tool. |
 
 ### Offline
 
@@ -88,7 +91,9 @@ General form: `lam [global flags] <command> [args] [flags]`
 | `lam pull [--all-platforms]` | Pull every image the project needs (and resolve all manifests). |
 | `lam cache save` / `lam cache load [file]` / `lam cache ls` / `lam cache prune` | Manage the image tarball cache in `~/.lam/cache/images`. |
 | `lam bundle [-o lam-bundle.tar]` / `lam bundle load <file>` | One portable file with manifests + images for an air-gapped machine. |
-| `lam doctor [--offline]` | Diagnose runtime, ports, disk, memory, images present, lock consistency. Exit 0 only if `up` would succeed. |
+| `lam doctor --fix [--offline]` | Preview and repair missing generated files and provably stale locks, recheck, report unresolved issues. Confirm overwrites of modified generated files. Never change user content, data, approvals or version pins. |
+| `lam clean` | Preview orphaned project containers and unused networks with ownership and reason. Confirm removal unless `-y`. Preserve volumes, snapshots, other clones, unknown owners and active instances outside the current profile. |
+| `lam doctor [--offline]` | Diagnose runtime, ports, disk, memory, images present, lock consistency. Exit 0 only when preflight finds no blocking check. Runtime health is verified by `up`. |
 
 ### Assets & registries (authoring)
 
@@ -97,15 +102,30 @@ General form: `lam [global flags] <command> [args] [flags]`
 | `lam asset new <name> [--from postgres]` | Scaffold a manifest in `lam/assets/<name>.lam.yaml`. |
 | `lam asset validate <file>` | Schema + semantic validation, prints the resolved plan for default params. |
 | `lam asset test <file>` | Start the asset in an isolated temp project, wait healthy, check outputs, tear down. |
-| `lam registry add <name> <git-url|npm-scope>` / `remove` / `list` / `sync` | Manage registries in `~/.lam/config.yaml`. |
+| `lam registry [--global] add <name> <git-url\|npm-scope>` / `remove` / `list` / `sync` | Manage project registries by default or global config with `--global`. Apply the same scope to remove, list and sync. |
 
 ### Misc
 
 | Command | Description |
 |---|---|
-| `lam export compose [-o file]` | Write a standalone compose file (no LAM needed to run it). |
-| `lam completion <bash|zsh|fish|pwsh>` | Shell completion script. |
+| `lam import compose <file>` | Preview conversion into catalog and custom assets, report unsupported settings and confirm edits. |
+| `lam export compose [-o file]` | Write standalone Compose plus portable relative sidecars including generated configs and required mounts. Warn about embedded credentials. No LAM installation required to start. |
+| `lam completion <bash\|zsh\|fish\|pwsh>` | Shell completion script. |
 | `lam version` | CLI version, core version, runtime info. |
+
+## Command safeguards
+
+- Limit optional daily update checks to online `search` or `registry sync`. Disable in CI, offline, JSON mode, via config or `NO_UPDATE_NOTIFIER`.
+- `--show-secrets` reveals values only for explicit `info` and `outputs` requests.
+  `--allow-generators` approves reviewed file/git code during install, update, up or asset test.
+  `--yes` cannot grant code trust or accept licenses.
+- Destructive confirmations name affected resources. Without a TTY or `--yes`, exit 2
+  before mutation. `--force` does not grant deletion consent.
+- `install` prefetches required images even with `--no-up`. Offline install requires cached
+  inputs. For a running project apply only new requested instances and missing dependencies,
+  refresh outputs and preserve healthy peers. Never implicitly reset data.
+- `env --format shell --shell <bash|zsh|fish|pwsh>` selects the target shell explicitly.
+  `run --no-up` skips all implicit starts. `run` preserves child streams and exit status.
 
 ## Output rules
 

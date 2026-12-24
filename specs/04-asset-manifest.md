@@ -11,7 +11,7 @@ A JSON Schema generated from the zod schema is published at
 ## 1. Full example
 
 ```yaml
-# yaml-language-server: $schema=https://unpkg.com/@lam/core/schema/asset.v1.json
+# yaml-language-server: $schema=https://unpkg.com/@lam/cli@1/schema/asset.v1.json
 apiVersion: lam.dev/v1
 kind: Asset
 metadata:
@@ -33,7 +33,7 @@ spec:
     user:      { type: string, default: lam }
     password:  { type: string, default: lam, secret: true }   # secret: masked in output unless --show-secrets
     databases: { type: array, items: { type: string, pattern: "^[a-zA-Z_][a-zA-Z0-9_]*$" }, default: [app] }
-    extensions:{ type: array, items: { type: string }, default: [] }
+    extensions: { type: array, items: { type: string }, default: [] }
 
   services:
     main:                            # service name, unique within asset
@@ -110,7 +110,7 @@ spec:
       restore: { service: main, command: ["psql", "-U", "${params.user}", "-d", "postgres"], stdinFrom: dump.sql }
 
   hooks:
-    postStart: []                    # list of actions (exec | copyTo | http | wait), run after readiness on every up
+    postStart: []                    # list of actions (exec | copyTo | http | wait), run after readiness on start/recreation
     preStop: []
 
   generator: null                    # optional: path to JS module (trusted sources only, see §5)
@@ -122,7 +122,16 @@ spec:
   - `source: ./relative/path` — a file or directory relative to the manifest, copied verbatim (no templating);
   - `template: |` — `${}` interpolation, then Handlebars. Write `\{{` to emit a literal `{{` (needed
     when the target is itself a template, e.g. WireMock response templating).
-- **`readiness`** accepts exactly one probe kind plus timing fields:
+- **`mounts[]`** entries declare `source` (project-relative), `target` (absolute container
+  path) and `mode` (`ro` default or `rw`). Validate after interpolation. Writable mounts
+  require an explicit project-controlled path parameter, scoped to a dedicated directory
+  such as the two WireMock subdirectories. Apply spec 06 containment rules. `files[]`
+  remains read-only. Reject duplicate or overlapping targets.
+- **`eula`** under `spec` contains required `id`, `url` and `text` strings when present.
+  Check acceptance before pulling or starting a gated image, including managed dependencies.
+- **`readiness`** accepts one probe kind or `allOf` with a nonempty list of single probes.
+  All must succeed for the same container generation within the shared timing budget.
+  Ignore lines from previous starts and reset probe results on restart. Probe kinds include
   - `exec: [cmd…]` — exit code 0 = ready;
   - `tcp: { port: <portName> }` — connect succeeds;
   - `http: { port: <portName>, path: /health, expectStatus: 200 }` — run from the host against the published port;
@@ -142,7 +151,8 @@ with its own tokenizer/parser; fully unit-tested.
   - `service.<svc>.host` / `service.<svc>.ports.<name>` — view-dependent:
     host view → `127.0.0.1` / allocated host port; internal view → `<instance>-<svc>` / container port.
   - `outputs.*` — other outputs of the same asset (DAG; cycles are a validation error).
-  - `seed.*` — paths provided by the instance's `seed:` block (host absolute paths).
+  - `requires.<alias>.service.<name>.host` and `.ports.<name>` — selected provider's internal endpoints.
+- `seed.*` — paths provided by the instance's `seed:` block (host absolute paths).
   - `instance.name`, `project.name`, `project.dir`, `lam.generatedDir`.
   - `assets.<instance>.outputs.*` — **only** in lam.yaml and in manifests' `requires` (see §4); always internal view when used inside containers.
   - `env.NAME` — host environment variable (lam.yaml only; never in manifests, to keep assets portable).
@@ -151,7 +161,7 @@ with its own tokenizer/parser; fully unit-tested.
 - `$${` escapes a literal `${`.
 - Templates in `files[].template` use **Handlebars** (logic-less, helpers whitelist: `each`,
   `if`, `unless`, `json`, `eq`) — interpolation `${}` is applied first, then Handlebars.
-  Record the Handlebars dependency in an ADR.
+  See ADR-009 for the Handlebars dependency.
 
 ## 3. Validation (`lam asset validate`)
 
@@ -159,7 +169,7 @@ Schema-level (zod) plus semantic checks:
 - every `${…}` reference resolves for default parameters;
 - port and volume names unique per service; service names unique;
 - `dependsOn` graph acyclic; outputs graph acyclic;
-- `secret: true` outputs never appear unmasked in `lam info`;
+- `secret: true` outputs and derived values are masked in `lam info` unless explicitly revealed;
 - images use explicit tags (no implicit `latest` unless `allowLatest: true` with a warning);
 - at least one readiness probe per service that exposes ports;
 - `files[].template` renders for default params.
@@ -198,8 +208,13 @@ export default function generate(ctx: GeneratorContext): GeneratorResult
 - Pure function contract: no I/O, no network, no process access. Run in a `node:vm` context
   with a timeout (100 ms) and no `require`. This is defence-in-depth, not a sandbox.
 - Allowed by default only for `builtin` and `npm` sources. `file`/`git` sources need
-  `--allow-generators` once; the approval is recorded in lam.lock (`generatorApproved: true`
-  + digest), so teammates are not re-prompted for the same content.
+  `--allow-generators` after review. Record the source and full content digest in the lock
+  and the user's consent in `LAM_HOME`. Require both to match. Changed generator bytes,
+  referenced inputs or source identity invalidate consent. A teammate opts in independently.
+  A built-in snapshot absent from the installed catalog requires independent verification
+  against a trusted distribution or explicit local approval before executing its code.
+  Never load untrusted modules to inspect them. The VM limits execution time only.
+  Validate generated paths and env keys as strictly as declarative ones.
 
 ## 6. Versioning rules
 
@@ -207,3 +222,29 @@ export default function generate(ctx: GeneratorContext): GeneratorResult
   → major bump. lam.lock records it.
 - `apiVersion: lam.dev/v1` is the manifest *format* version. Unknown apiVersion → error
   with "upgrade lam" hint.
+## 7. Data safety
+
+Track seed completion against the actual volume identity and content hash. Mark complete
+only after every action succeeds. A skipped seed stays pending. A replaced empty volume
+gets its initial seed even when old state remains. If data exists and completion is unknown
+or a seed failed partway, block automatic replay, report the failed step and offer explicit
+`seed --force` or confirmed reset. Never guess whether a non-idempotent script succeeded.
+
+Record the engine version and storage compatibility identifier for persistent services.
+A manifest may declare `data.compatibility` as a nonempty interpolated string (e.g. `postgres-${params.version}` for a major-version parameter). Default to
+the locked image identity when no compatibility rule exists. Before reattaching data to an
+incompatible engine, block startup and give backup, migration and reset instructions.
+Manifest version alone is insufficient. Never migrate or wipe user data implicitly.
+
+Use a consistent logical dump or quiesce writers and stop all services sharing volumes
+before archiving. Capture all volumes in one indexed set with hashes, versions, seed state,
+strategy and timestamp. Publish via temporary files and atomic rename only on success.
+`--all` uses one name across instances and reports partial failures. It makes no
+cross-database transactional guarantee. Explicitly identify stateless targets as skipped.
+
+Validate integrity, complete volume set, compatibility and space before modifying anything.
+`--force` may override manifest-major mismatch only. Restore into staging volumes or keep
+a verified rollback copy before replacement. Suppress auto-seed during restore. Verify
+the complete set before returning the service to users. On failure stop affected services,
+keep original data recoverable and report recovery steps. Journal reset/restore phases
+across interruption. Resume only with explicit confirmation for remaining destructive work.

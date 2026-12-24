@@ -5,7 +5,7 @@
 
 ## Deliverables
 1. `http-mock` asset (WireMock 3.x, pinned):
-   - mounts `<mappings>/mappings` and `<mappings>/__files` read-write;
+   - uses constrained read-write mounts for `mappings/` and `__files/`, redirecting raw recording output to private staging;
    - params `globalResponseTemplating`, `latency`, `strict`, `recordTarget`;
    - outputs `baseUrl` and `adminUrl`;
    - env default `<INSTANCE>_BASE_URL` (e.g. `PAYMENTS_API_BASE_URL`), plus a Spring form `lam.mocks.<instance>.base-url`, documented as something the user maps in their own config.
@@ -15,7 +15,7 @@
    - prints the base URL to point the app at, and that recording is active;
    - `mocks.<inst>.mode = record` in state.
 4. `lam mock replay <inst>`:
-   - stops recording, writes the returned stub mappings into the project folder;
+   - stops recording, stages the returned mappings and bodies privately, then publishes only sanitized files;
    - pretty-prints the JSON, sorts it deterministically, and names files by `method-path-hash.json`;
    - strips volatile headers (Date, Set-Cookie, request ids; the configurable list `mockRecord.stripHeaders`);
    - redacts values matching `mockRecord.redact` patterns (Authorization, api keys) to `{{redacted}}`;
@@ -23,6 +23,13 @@
 5. `lam mock requests <inst> [--unmatched] [--since]`: reads the request journal and the near-misses API. Shows the closest stub and a field-by-field diff for unmatched requests.
 6. `openapi-mock` asset (Prism): `spec` path (or URL → downloaded at install into `.lam/cache`, recorded in the lock for offline use), `dynamic`, `validateRequests`.
 7. Docs: a "Mocking third-party APIs" guide (record once, commit mappings, review for secrets).
+
+## Additional deliverables
+
+Use spec 04 writable mounts and the isolation and redaction requirements of spec 06.
+Gate recording before enabling an upstream proxy. Reconcile interrupted recordings to
+local-only replay. Cache URL specs and all remote references by digest for stage 09.
+Exercise full catalog conformance for both mock assets.
 
 ## Acceptance criteria
 - **AC-07.1** `@docker`: an `http-mock` instance with a fixture mapping returns the stubbed response at `baseUrl`.
@@ -33,3 +40,8 @@
 - **AC-07.6** `@docker`: `openapi-mock` with the petstore fixture returns a schema-valid example for `GET /pets`.
 - **AC-07.7** `openapi-mock` with a URL spec works after install with `--offline` (the cached spec is used).
 - **AC-07.8** `host.docker.internal` resolution works in rendered compose on all 3 OSes (snapshot shows `extra_hosts` on Linux only, via the platform-specific renderer branch).
+- **AC-07.9** `@docker` Record, replay, down with volume removal, recreate using only committed fixtures and repeat disconnected. Assert matching bodies, strict unmatched behavior and no upstream fallback.
+- **AC-07.10** Assert redaction across headers, query strings, JSON bodies, separate payload files, journal near-misses, diagnostics and custom patterns. Unsupported payloads fail safely without committed raw data.
+- **AC-07.11** Interrupt recording and restart offline. No proxy resumes, temporary data is cleaned and replay fixtures remain valid. Offline record fails before changing any mode.
+- **AC-07.12** A URL OpenAPI fixture with a nested reference validates offline after the source disappears. Changed locked bytes require explicit update. Verify latency, dynamic responses, request validation and templating.
+- **AC-07.13** Both mocks pass applicable conformance steps including cleanup. Verify `--since` and `--unmatched` together.

@@ -3,7 +3,7 @@
 ## 1. Language & tooling
 
 - TypeScript `strict: true`, `noUncheckedIndexedAccess: true`, ESM only, target Node 20 LTS
-  (CI also runs Node 22 and 24).
+  (CI also runs Node 22).
   > NOTE (ADR-100): CI runs Node 20 and 22, as §2 and stage 00 say.
 - pnpm workspaces; `pnpm verify` = `lint && typecheck && test:unit && test:integration`
   (integration auto-skips without Docker, printing a loud banner).
@@ -77,8 +77,7 @@ class LamError extends Error {
 - One `Reporter` abstraction in cli (human / json / quiet). Core emits typed events
   (`plan.created`, `service.healthy`, `hook.started`…); core never prints.
 - `--debug` writes NDJSON logs to `.lam/logs/lam-<ts>.log`, keeps the last 10.
-- Secrets (outputs or params marked `secret`) are masked as `••••` in human output and logs,
-  unless `--show-secrets`. Env files written to disk contain real values (that is their job)
+- Mask secrets as `••••` in human output by default and always in logs. Env files written to disk contain real values (that is their job)
   and are git-ignored by `init`.
 
 ## 5. Testing
@@ -97,7 +96,7 @@ class LamError extends Error {
   `dev.lam.test=true` that is older than 1 hour.
 - Timeouts: unit 5 s, integration 180 s per test, image pulls excluded via a global
   `pnpm test:prepare` that pre-pulls the images.
-- Coverage target: core ≥ 90% lines, cli ≥ 75%.
+- Enforce line coverage in CI (core ≥ 90%, CLI ≥ 75%). Fail on regression below either floor.
 - Every acceptance criterion `AC-NN.M` has a test whose name starts with that ID.
 
 ## 6. Security
@@ -106,9 +105,36 @@ class LamError extends Error {
   prints a warning on every `up`.
 - No telemetry in v1. (If it is ever added: opt-in, documented, ADR required.)
 - Manifests from `git`/`npm` sources are verified against lock digests.
-- Generators: see 04 §5.
+- Generators: see 04 §5. Inspect content before executing. Disable npm lifecycle scripts
+  during artifact fetching. Use an injected registry adapter with argument arrays and
+  NetworkGate. Keep process spawning out of core. Use a narrowly scoped adapter under
+  `cli/src/run` per ADR-101 and test that only permitted operations use it.
 - Never write outside the project dir, `.lam/`, `LAM_HOME`, or a path the user passed explicitly.
 - EULA-gated images (Microsoft emulators) require explicit, recorded acceptance.
+
+### Trust boundaries
+
+- Treat manifests, bundles, archives and generated paths as untrusted data. Canonicalize
+  against the permitted root, resolve existing ancestors and reject traversal, absolute
+  archive entries, drive/UNC escapes, escaping links, devices and overlapping destinations.
+  Validate before extraction or writes, including on Windows. Never permit arbitrary
+  host mounts, Docker socket access, host execution, privileged containers or host networking
+  through the asset schema. Limit HTTP hooks to declared local service endpoints.
+  Show image, mount and hook permissions during review. Untrusted validation never runs code.
+- Propagate sensitivity through interpolation, templates, filters, URLs and composed values.
+  Redact before formatting human, JSON, NDJSON, plan, diff, journal, debug and error output.
+  `--show-secrets` applies only to explicit supported displays, never to logs.
+  Env output, child injection and runtime configuration intentionally use real credentials.
+  Protect generated files with restrictive permissions and ignore them in Git. Raw child
+  output belongs to the child. Warn users that child processes may print credentials.
+- Strip volatile headers and sanitize Authorization, cookies, API keys, tokens, query
+  parameters and sensitive body fields, including separate `__files` payloads, before
+  publishing recordings. Never persist raw captures in the committed folder. Fail closed
+  on payloads that cannot be sanitized safely. Remove temporary captures on failure or
+  interruption. Apply the same masking to request journals and mismatch diagnostics.
+- The distributed CLI includes versioned JSON Schemas under `schema/`. Use its resolved
+  npm scope in scaffolded URLs. Verify these files in the packed artifact, independent
+  of publication of internal packages.
 
 ## 7. Docs
 
@@ -127,3 +153,12 @@ Keep these cheap now so a product is possible later:
   migration code paths from day one (even if v1 → v1 is a no-op).
 - Registry protocol abstracted behind `RegistrySource` so a future hosted registry is just
   another source type.
+## 9. Support evidence
+
+Maintain a release matrix by OS, CPU, shell and engine. Distinguish verified combinations
+(with version, date and evidence), expected-compatible but unverified combinations,
+known limitations and unsupported combinations. Include macOS Intel and Apple Silicon,
+Linux, native Windows PowerShell and cmd, WSL2, Docker Engine, Docker Desktop, OrbStack,
+Rancher Desktop and Colima where applicable. Record amd64 emulation separately. A simulated
+test does not count as a real-engine pass. Publish pending results honestly and block
+release until the mandatory smoke runs in stage 12 are recorded.

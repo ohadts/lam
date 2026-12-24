@@ -1,10 +1,10 @@
 # Stage 09 — Offline mode
 
-**Goal:** after one online preparation step, every LAM workflow works with no network, and this is proven by tests.
+**Goal:** after one online preparation step, every local workflow works without external connectivity, and this is proven by tests.
 **Depends on:** 08. **Read first:** specs/00 (goal 3), specs/02 (Offline), specs/01 §3 rules.
 
 ## Deliverables
-1. A network policy in core: every code path that may touch the network (resolver git/npm fetch, image pull, openapi spec download, record mode) goes through a `NetworkGate`. With `--offline` (or `settings.offline: true`, or `LAM_OFFLINE=1`) the gate throws `LAM_E_OFFLINE_REQUIRED` (exit 6) naming the missing thing.
+1. Extend the existing network policy in core: every code path that may touch the network (resolver git/npm fetch, image pull, openapi spec download, record mode) goes through a `NetworkGate`. With `--offline` (or `settings.offline: true`, or `LAM_OFFLINE=1`) the gate throws `LAM_E_OFFLINE_REQUIRED` (exit 6) naming the missing thing.
 2. Auto-offline: when an image or manifest is missing and the network is unreachable (a fast DNS/TCP probe, 1.5 s), fail with the same error and the hint `run lam pull while online`. Never hang on a pull.
 3. `lam pull`: resolves all manifests and pulls every image (including helper images: snapshot helper, managed dependencies), showing progress. `--all-platforms` pulls amd64+arm64 for building bundles for teammates.
 4. `lam cache save|load|ls|prune`:
@@ -16,20 +16,34 @@
    - runtime installed and running, compose v2;
    - Docker memory vs. the sum of the assets' `resources.memory`;
    - disk space;
-   - pinned ports free;
+   - pinned ports free or held by the intended service;
    - Windows excluded port ranges;
    - all images present locally (offline);
    - lock consistent with lam.yaml;
    - EULAs accepted;
    - clock skew (affects Azure SAS).
-   Exit 0 only if `up` would succeed.
+   Exit 0 only when no blocking check fails. Do not contact an external clock when offline.
 7. `up` in offline mode renders `pull_policy: never`.
+
+## Additional deliverables
+
+Complete the stage 02 gate and specs/03 §6. Separate tests for zero attempted external
+traffic from tests for successful disconnected operation. Exercise both automatic cached
+operation and explicit offline mode. Run tests with explicit license acceptance and without
+any remote update checks. Doctor must share the planner's port ownership and readiness
+preflight rules. Implement `doctor --fix` per specs/02.
 
 ## Acceptance criteria
 - **AC-09.1** Unit: every module that imports a network-capable client goes through `NetworkGate` (lint rule + test).
-- **AC-09.2** `@docker`: **network-blocked e2e** on Linux CI. Run `lam pull` online, then start the e2e in a network namespace or container with networking disabled for the lam process (e.g. `unshare -n` when available, or run lam inside a container with `--network none` talking to the Docker socket). `lam up` for `examples/` succeeds. Record the chosen technique in an ADR.
+- **AC-09.2** `@docker` On an isolated Linux CI host or VM run `pull`, then block external egress for the CLI, daemon and managed networks while preserving loopback, Docker control and local service traffic. `up` for the full example succeeds with and without `--offline` from stopped containers. Instrument DNS and outbound attempts for each actor. Require zero external attempts, verify instrumentation with controls and record the isolation technique in an ADR.
 - **AC-09.3** `--offline` with a missing image → exit 6 naming the image within 3 s.
 - **AC-09.4** Unreachable network and no `--offline` flag, missing image → exits 6 within 5 s (no hang).
 - **AC-09.5** `@docker`: `lam bundle` → `docker image rm` the project images → `lam bundle load` → `lam up --offline` succeeds.
 - **AC-09.6** `lam doctor --json` returns structured checks. A fake runtime with low memory produces a `warn` for Service Bus.
 - **AC-09.7** A tampered bundle (one byte flipped in an image tar) fails `bundle load` with `LAM_E_DIGEST_MISMATCH`.
+- **AC-09.8** `@docker` Load a bundle in a separate clean environment with matching checkout, empty LAM_HOME, no generated files, no Docker images or registry access and independent approvals. Start offline and verify real client connectivity.
+- **AC-09.9** `pull --all-platforms` and bundle round-trip both target inventories for supported images. Verify arch selection and explicit handling of unsupported platforms. Include helpers, generators, managed assets and nested OpenAPI inputs.
+- **AC-09.10** Test cache save/load/ls/prune across two known projects. Preserve shared artifacts, reject corruption before import and skip unreachable external probes under every offline override.
+- **AC-09.11** `doctor --fix` repairs stale process locks and missing generated files, refuses unsafe or unconfirmed changes, rechecks and reports remaining failures. An owned port passes. A foreign pin, missing acceptance and stale lock fail.
+- **AC-09.12** Run offline run/env, seed, reset, snapshot/restore, replay, status, logs and down using local services. Test recording and sync refusals with injected adapters until stage 10.
+- **AC-09.13** Before importing any content reject mismatched locks, invalid inventories, corrupt sidecars, missing references, path escapes and tampered images.

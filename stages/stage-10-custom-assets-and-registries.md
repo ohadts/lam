@@ -19,12 +19,42 @@
 6. A template repo under `templates/registry/` with a GitHub Actions workflow that runs `lam asset validate` and `lam asset test` for every asset on PR. This is what a team copies.
 7. `lam search` spans builtin + all registries, marking the source.
 
+## Additional deliverables
+
+Use the injected adapter in specs/06 §6 for Git/npm. Complete direct Git subpath/ref
+support, immutable remote lock checks, cache and portable bundle support for both sources.
+Run stage 09 again with both sources. Validate every catalog asset through the public CLI.
+Build the runnable orders service in specs/05 §4 and exercise the product acceptance flow
+below. The release stage repeats it from a clean packaged installation.
+
+### Product acceptance flow
+
+1. Start from a clean checkout with a fresh home, explicitly accepted licenses and a
+   provisioned JDK. Cache Maven wrapper, plugins and dependencies separately. Use native
+   wrapper commands on Windows. Time the first `lam up` and clone-to-green test separately.
+2. Run `lam run -- ./mvnw test`. Inspect the order, cached value, two mock interactions,
+   delivered message and stored invoice. Check the actual Spring profile and endpoints.
+3. Run `lam snapshot --all baseline`, mutate, `lam reset -y` and verify seed state.
+   Run `lam restore --all baseline -y` and assert restored persistent data. Report skipped
+   stateless assets. Confirm no accidental reseeding.
+4. Run `lam pull` once, create `lam bundle` for the clean recipient and run `lam down`. Apply the stage 09 egress controls. Run
+   `lam up --offline`, `lam run -- ./mvnw -o test` and `lam down`. Verify effects
+   again with new correlation IDs, identical locked inputs and no external requests.
+5. Repeat offline on a second clean checkout after `lam bundle load <file>` with the matching committed lock, sanitized mocks, prepared
+   build cache and independent approvals. Retain timing, version and network evidence.
+
 ## Acceptance criteria
 - **AC-10.1** `lam asset new foo` creates a manifest that `lam asset validate` accepts.
-- **AC-10.2** Git registry: a local bare repo fixture with two tagged versions → `lam install team/foo@^1` locks the 1.x version, and `lam update` to `^2` shows a diff.
+- **AC-10.2** Git registry: a local bare repo fixture with two tagged versions → `lam install team/foo@^1` locks the 1.x version, and `lam update` stays within `^1`. Explicitly editing the range to `^2` before update shows the major-version diff.
 - **AC-10.3** Git registry content changed upstream for the same tag (force-pushed) → `LAM_E_LOCK_MISMATCH` on a fresh clone.
 - **AC-10.4** npm registry: install from a local `verdaccio` (`@docker`) or a packed tarball fixture (no Docker) via `npm:` ref.
 - **AC-10.5** Offline: after one `lam install`, deleting network access → `lam install` (lock install) in a fresh clone of the project works from the cache.
 - **AC-10.6** The same name in two registries → `LAM_E_AMBIGUOUS_ASSET` listing both qualified names.
 - **AC-10.7** The registry template's CI workflow passes `actionlint`, and its sample asset passes `lam asset validate`.
 - **AC-10.8** `examples/lam/assets/legacy-crm.lam.yaml` passes `lam asset test` (`@docker`).
+- **AC-10.9** Install a direct Git URL with subpath and pinned ref and a scoped npm package. Exercise project/global precedence, builtin priority, ambiguity diagnostics and qualification.
+- **AC-10.10** Tamper separately with a remote generator, referenced file or package while leaving manifest text unchanged. Verify lock mismatch, explicit reviewed update and renewed consent where required.
+- **AC-10.11** Rerun AC-09.2 and AC-09.8 with Git, npm, generators, source directories and URL references. Remove registry access and original caches. Frozen install and local startup work from imported artifacts. Sync cannot fetch offline.
+- **AC-10.12** Validate all catalog manifests via the public command. Prove an untrusted generator and npm lifecycle scripts never run during inspection or fetch.
+- **AC-10.13** `@docker` Complete steps 1–3 of the product acceptance flow with no manual config edits. Verify the unmatched mock path and restored rows separately.
+- **AC-10.14** `@docker` Complete steps 4–5 disconnected. Preserve test evidence for all six dependencies and prove the lock and committed project configuration are unchanged.

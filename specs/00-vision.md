@@ -25,7 +25,7 @@ way npm treats code dependencies:
   connection strings in the formats the app already uses (dotenv, Spring properties, JSON).
 - **Stateful on purpose**: seed, reset, snapshot and restore data, so a developer can get
   back to a known state in seconds.
-- **Offline-first**: after one online `lam pull`, everything works with no network.
+- **Offline-first**: after one online `lam pull`, local workflows need no external network.
   Third-party APIs can be **recorded** once online and **replayed** forever offline.
 
 ## Goals (v1)
@@ -33,7 +33,7 @@ way npm treats code dependencies:
 1. Zero-to-running for a new team member: `git clone && lam up` in under 5 minutes
    (excluding image download time).
 2. Every catalog asset reaches "healthy" and exposes typed connection outputs.
-3. `lam up` performs no network access when images are cached (verified by test).
+3. A prepared `lam up` makes zero external requests, even without `--offline`. This covers LAM, Docker and catalog containers. Local probes and inter-service traffic remain available.
 4. Record/replay for HTTP APIs good enough to replace a shared sandbox for daily work.
 5. First-class Azure: Service Bus, Event Hubs, Storage (Azurite), Cosmos DB.
 6. Custom assets definable in a single YAML file without writing code.
@@ -73,3 +73,19 @@ way npm treats code dependencies:
   publish time; see DECISIONS.md ADR-010).
 - An **asset type** is a reusable definition (e.g. `postgres`). An **asset instance** is a
   named use of it in a project (e.g. `orders-db` using `postgres@16`).
+## v1 product acceptance
+
+The release test uses a real host-side Spring Boot orders service in `examples/`. A fresh
+checkout with the CLI, Docker, JDK and required license acceptance available must reach
+healthy in under five minutes excluding image downloads. Measure clone-to-green separately,
+including application build time. No manual connection edits or pre-existing `.lam/` state.
+
+Exercise the full workflow in [stage 10](../stages/stage-10-custom-assets-and-registries.md)
+and repeat against the packed CLI in [stage 12](../stages/stage-12-release.md).
+One request must exercise the seeded database, cache, recorded payments API, team CRM stub,
+message broker and blob store. Verify the effects, reset and restore, then repeat disconnected.
+
+`lam pull` prepares LAM dependencies. The application owner prepares its own build tools
+and dependencies, including Maven wrapper, plugins and JDK. Recording a new upstream response,
+synchronizing remote registries and fetching updates inherently require connectivity.
+User-supplied applications and arbitrary images are outside LAM's network enforcement boundary.

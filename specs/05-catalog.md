@@ -40,7 +40,7 @@ produce/consume from **both** views.
 
 | Asset | Image | Behaviour |
 |---|---|---|
-| `http-mock` | `wiremock/wiremock:3.x` | Mappings from a project folder (`mappings/`, `__files/`) mounted read-write. Params: `mappings` (path), `recordTarget` (url), `globalResponseTemplating` (bool), `latency` (ms, optional fixed delay), `strict` (unmatched → 404 with diff body). Outputs: `baseUrl`, `adminUrl`. UI: admin `/__admin`. |
+| `http-mock` | `wiremock/wiremock:3.x` | Mappings from a project folder (`mappings/`, `__files/`) mounted read-write via constrained `mounts[]`. Record into isolated staging, then publish sanitized fixtures. Params: `mappings` (path), `recordTarget` (url), `globalResponseTemplating` (bool), `latency` (ms, optional fixed delay), `strict` (unmatched → 404 with diff body). Outputs: `baseUrl`, `adminUrl`. UI: admin `/__admin`. |
 | `openapi-mock` | `stoplight/prism:5` | `spec` (path or URL cached at install), `dynamic` (bool, faker-generated responses), `validateRequests` (bool). Outputs: `baseUrl`. |
 
 ### Stage 08 — Azure (Azure-first is a v1 product goal)
@@ -48,7 +48,7 @@ produce/consume from **both** views.
 | Asset | Image | Notes |
 |---|---|---|
 | `azurite` | `mcr.microsoft.com/azure-storage/azurite` | Blob/Queue/Table. Params: `containers[]`, `queues[]`, `tables[]` (created in postStart via REST). Outputs: `connectionString` (well-known dev account), per-service endpoints. Spring: `spring.cloud.azure.storage.blob.connection-string`. |
-| `azure-service-bus` | `mcr.microsoft.com/azure-messaging/servicebus-emulator` + SQL dependency (see Microsoft's current compose: historically Azure SQL Edge, now check whether `mcr.microsoft.com/mssql/server` is the documented dependency) | Entities are **static**: defined in `Config.json` at startup. LAM generator builds `Config.json` from params `queues[]`, `topics[]{name, subscriptions[]{name, rules[]}}`. Changing entities → regenerate + restart emulator (not SQL). Requires `ACCEPT_EULA=Y`: LAM must ask the user once to accept (show license link), record acceptance in `~/.lam/config.yaml`, and refuse in `--yes` mode unless `LAM_ACCEPT_EULA=azure-service-bus` is set. Outputs: `connectionString` (`Endpoint=sb://localhost:<port>;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;`), `namespace`. Spring: `spring.cloud.azure.servicebus.connection-string`. Memory: doctor warns if Docker has < 4 GB. |
+| `azure-service-bus` | `mcr.microsoft.com/azure-messaging/servicebus-emulator` + SQL dependency (see Microsoft's current compose: historically Azure SQL Edge, now check whether `mcr.microsoft.com/mssql/server` is the documented dependency) | Entities are **static**: defined in `Config.json` at startup. LAM generator builds `Config.json` from params `queues[]`, `topics[]{name, subscriptions[]{name, rules[]}}`. Changing entities → regenerate + restart emulator (not SQL). Requires `ACCEPT_EULA=Y`: LAM must ask the user once to accept (show license link), record acceptance in `~/.lam/config.yaml`, and, without prior consent, refuse in `--yes` mode unless `LAM_ACCEPT_EULA=azure-service-bus` is set. Outputs: `connectionString` (`Endpoint=sb://localhost:<port>;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;`), `namespace`. Spring: `spring.cloud.azure.servicebus.connection-string`. Memory: doctor warns if Docker has < 4 GB. |
 | `azure-event-hubs` | `mcr.microsoft.com/azure-messaging/eventhubs-emulator` | Requires Azurite (use `requires` with autoInstall). Generator builds `Config.json` from `hubs[]{name, partitions, consumerGroups[]}`. Exposes AMQP and Kafka ports; outputs `connectionString`, `kafkaBootstrap`. Health: `/health` endpoint on its management port (emulator ≥ 2.1). Same EULA flow. |
 | `azure-cosmos` | `mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-latest` (GA June 2026 — verify tag) | Params: `protocol` (http default; https needs cert export for Java), `databases[]{name, containers[]{name, partitionKey}}` created via init scripts or postStart. Outputs: `endpoint`, `key` (well-known emulator key), `connectionString`. UI: Data Explorer :1234. For Java+https, LAM provides `lam outputs <inst> cert` and docs for importing the cert into a JDK truststore. |
 
@@ -67,6 +67,12 @@ with `SPRING_PROFILES_ACTIVE=lam` and nothing else.
 
 ## 3. Conformance test (every catalog asset)
 
+Use the shared semantic validator from stage 01 until stage 10 exposes `lam asset validate`.
+Repeat through the public command then. Stage 05 runs steps 1–4 and 7 for core assets.
+Stage 06 adds steps 5–6 and repeats all seven. Every subsequent catalog addition runs the
+full suite. For read-only mocks use a known request and asserted response in place of a
+write. Record why any data-specific step is inapplicable.
+
 `packages/catalog/assets/<name>/test.spec.ts` uses a shared harness from testkit:
 
 1. `lam asset validate` passes.
@@ -81,3 +87,17 @@ with `SPRING_PROFILES_ACTIVE=lam` and nothing else.
 7. `@docker`: teardown leaves no containers/volumes with the test's project label.
 
 Test clients are devDependencies of `@lam/catalog` only.
+## 4. Application integration
+
+Publish a runnable Spring Boot orders example alongside the six-instance project.
+Include Maven wrapper scripts for native Windows and POSIX, pinned dependency versions,
+the `lam` profile, endpoint configuration, fixture data and deterministic integration tests.
+Expose a single order operation with a unique correlation ID. Assert the stored order,
+cache entry, customer and payment responses, consumed Service Bus message and invoice
+blob contents using generated configuration. Test both success and unmatched mock requests.
+Make repeat runs independent of previous data and report failures per dependency.
+
+Use separate focused fixtures for Event Hubs (including Kafka), Cosmos HTTPS and optional
+catalog combinations. Test the Java truststore instructions with an isolated temporary
+truststore. Document emulator limitations, EULA setup, supported architectures and the
+offline application build preparation separately from LAM preparation.

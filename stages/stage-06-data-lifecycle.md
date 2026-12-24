@@ -8,23 +8,37 @@
    - resolves the instance `seed:` block against manifest `data.seed.accepts`;
    - normalises CRLF→LF for text seed files;
    - runs the actions;
-   - records `seededAt` and `seedHash` (a hash of the seed content) in state.
-   - First `up` auto-seeds; later `up`s do not. If the seed content hash changed, `up` prints a notice suggesting `lam reset <inst>` (it does not auto-reset).
+   - records `seededAt` and `seedHash` (a hash of the seed content associated with the volume identities) in state.
+   - First eligible `up` auto-seeds each new volume set. `--no-seed` leaves it pending. If the seed content hash changed, `up` prints a notice suggesting `lam reset <inst>` (it does not auto-reset).
 2. `lam seed [inst…] [--force]`.
 3. `lam reset [inst…]`: stop the instance → remove its volumes → up → seed. Confirmation required, showing exactly which volumes will be deleted.
 4. Snapshots:
    - strategy `exec` (logical dump, from the manifest) or `volume` (default: tar of each named volume via a helper container `busybox`/`alpine` with an image pinned in core);
-   - stored as `.lam/snapshots/<inst>/<name>.tar.gz` plus `index.json` (name, created, size, strategy, manifest version, LAM version);
+   - stored as `.lam/snapshots/<inst>/<name>.tar.gz` plus `index.json` (name, created, size, strategy, manifest and engine versions, LAM version, seed state, volume set and per-entry hashes);
    - restore refuses a snapshot from a different major manifest version unless `--force`.
-5. `lam snapshot`, `lam restore`, `lam snapshots`, all supporting `--all`.
+5. `lam snapshot`, `lam restore` (confirm replacement unless `-y`), `lam snapshots`, all supporting `--all`.
 6. A `restore` mid-way failure leaves the instance stopped with a clear message (never a half-restored running DB).
 
+## Additional deliverables
+
+Complete conformance steps 5 and 6 now for all applicable core assets. Use a reduced
+example with the real SQL seed directory until stage 08. Implement specs/04 §7, including
+`--no-seed`, interrupted-operation recovery, volume identity checks and the purge path.
+Preserve an original or verified rollback copy until the restored set passes validation.
+
 ## Acceptance criteria
-- **AC-06.1** `@docker`: `examples/` first `up` seeds postgres from `lam/db/init/*.sql`; a second `up` doesn't re-seed (row count unchanged).
+- **AC-06.1** `@docker`: reduced example first `up` seeds postgres from `lam/db/init/*.sql`; a second `up` doesn't re-seed (row count unchanged).
 - **AC-06.2** `@docker`: `lam reset db -y` → data back to the seed state.
-- **AC-06.3** `@docker`: for postgres (exec strategy) and redis (volume strategy): snapshot → mutate → restore → original data.
+- **AC-06.3** `@docker`: for postgres (exec strategy) and redis (volume strategy): snapshot → mutate → confirmed restore → original data.
 - **AC-06.4** `lam snapshots --json` lists entries with size and timestamp.
 - **AC-06.5** Seed files with CRLF line endings run correctly (fixture committed with CRLF via `.gitattributes` `-text`).
 - **AC-06.6** Changing a seed file and running `up` prints the "seed changed" notice and does not modify data.
 - **AC-06.7** `lam reset` without `-y` in a non-TTY exits 2 with a hint (it never silently deletes data).
 - **AC-06.8** Restoring a snapshot taken with manifest major N on major N+1 fails with `LAM_E_SNAPSHOT_INCOMPATIBLE`.
+- **AC-06.9** `@docker` All nine core assets pass conformance steps 1–7 with explicit reasons for inapplicable checks. Seed fixtures and snapshot/restore assertions must run for supported strategies.
+- **AC-06.10** `--no-seed` leaves the seed pending until the next eligible `up`. Replacing a volume invalidates stale completion. A failed second seed script blocks blind retries and offers explicit recovery.
+- **AC-06.11** Interrupt reset after each destructive boundary. Verify accurate recovery diagnostics, no false successful state and no unconfirmed additional deletion.
+- **AC-06.12** `@docker` Capture a consistent snapshot during writes. Verify multi-volume consistency, named `--all` set, partial-failure reporting and atomic publication.
+- **AC-06.13** Reject corrupt, truncated or incomplete snapshots before altering live data even with `--force`. Simulate mid-restore failure and prove the instance stops, original data remains recoverable and seed state is accurate on recovery.
+- **AC-06.14** An incompatible PostgreSQL major upgrade cannot attach old volumes. Verify migration guidance, preservation and explicit reset. Test manifest-major override separately.
+- **AC-06.15** Uninstall preserves snapshots and volumes. `--purge` previews exact targets, respects refusal and removes only the intended resources after consent.
