@@ -120,6 +120,18 @@ importers:
       commander:
         specifier: 'catalog:'
         version: 14.0.3
+      handlebars:
+        specifier: 'catalog:'
+        version: 4.7.10
+      semver:
+        specifier: 'catalog:'
+        version: 7.8.6
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@lam/catalog':
         specifier: workspace:*
@@ -130,6 +142,9 @@ importers:
       '@lam/runtime-docker':
         specifier: workspace:*
         version: link:../runtime-docker
+      '@lam/testkit':
+        specifier: workspace:*
+        version: link:../testkit
       '@types/node':
         specifier: 'catalog:'
         version: 20.19.43

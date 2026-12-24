@@ -1,0 +1,172 @@
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import {
+  type Environment,
+  type EffectiveSettings,
+  type ImageMetadataSource,
+  LamError,
+  type LoadedFile,
+  type LockFile,
+  ManifestCache,
+  NetworkGate,
+  type PortProbe,
+  type ProjectFile,
+  type RegistrySource,
+  type ReleaseIndex,
+  Resolver,
+  type StateFile,
+  StateStore,
+  type YamlFile,
+  canonicalPath,
+  identifyProject,
+  issuesToError,
+  lamHome,
+  loadGlobalConfig,
+  loadLockFile,
+  loadProjectFile,
+  loadProjectsRegistry,
+  pathKind,
+  resolveSettings,
+} from "@lam/core";
+import type { Reporter } from "./reporter.js";
+
+export interface GlobalFlags {
+  cwd?: string;
+  json?: boolean;
+  offline?: boolean;
+  profile?: string;
+  quiet?: boolean;
+  verbose?: boolean;
+  debug?: boolean;
+  color?: boolean;
+  yes?: boolean;
+}
+
+/** The outside world, replaced in tests. */
+export interface Services {
+  catalogDir: string;
+  releaseIndex?: ReleaseIndex;
+  registries?: readonly RegistrySource[];
+  images: ImageMetadataSource;
+  probe: PortProbe;
+  /** Platform containers run on, such as linux/amd64. */
+  platform: string;
+}
+
+export interface Context {
+  /** Absolute folder the command works in, after applying -C. */
+  cwd: string;
+  env: Environment;
+  flags: GlobalFlags;
+  reporter: Reporter;
+  services: Services;
+}
+
+/** Everything needed to resolve assets. */
+export interface Toolbox {
+  settings: EffectiveSettings;
+  gate: NetworkGate;
+  cache: ManifestCache;
+  resolver: Resolver;
+}
+
+export async function createToolbox(
+  { cwd, env, flags, services }: Context,
+  project?: Project,
+  { forceOffline = false } = {},
+): Promise<Toolbox> {
+  const settings = resolveSettings({
+    cli: flags.offline ? { offline: true } : {},
+    env,
+    project: project?.model.settings,
+    global: await loadGlobalConfig(lamHome(env)),
+  });
+  const gate = new NetworkGate({
+    offline: forceOffline || settings.offline,
+    ...(forceOffline ? { hint: "run lam install first" } : {}),
+  });
+  const cache = new ManifestCache(settings.cacheDir);
+  const { catalogDir, releaseIndex, registries } = services;
+  const projectDir = project?.dir ?? cwd;
+  const resolver = new Resolver({ projectDir, catalogDir, releaseIndex, registries, cache, gate });
+  return { settings, gate, cache, resolver };
+}
+
+export interface Project {
+  dir: string;
+  /** lam.yaml as it was read. */
+  doc: YamlFile;
+  model: ProjectFile;
+}
+
+export const lamYamlPath = (dir: string): string => join(dir, "lam.yaml");
+export const lockPath = (dir: string): string => join(dir, "lam.lock");
+
+/** The folder with lam.yaml, searching upwards like npm does. */
+export async function findProjectDir(cwd: string): Promise<string | undefined> {
+  for (let dir = cwd; ; dir = dirname(dir)) {
+    if ((await pathKind(lamYamlPath(dir))) === "file") return dir;
+    if (dirname(dir) === dir) return undefined;
+  }
+}
+
+export async function openProject(cwd: string): Promise<Project> {
+  const dir = await findProjectDir(cwd);
+  if (dir === undefined) {
+    throw new LamError("LAM_E_PROJECT_NOT_FOUND", `there is no lam.yaml in ${cwd} or above it`);
+  }
+  return readProject(dir);
+}
+
+export async function readProject(dir: string): Promise<Project> {
+  const { doc, model } = requireValid(await loadProjectFile(lamYamlPath(dir)));
+  return { dir, doc, model };
+}
+
+export function requireValid<Model>(file: LoadedFile<Model>): { doc: YamlFile; model: Model } {
+  const { doc, model, issues } = file;
+  if (model === undefined) throw issuesToError(issues, doc.path);
+  return { doc, model };
+}
+
+export function readLock(dir: string): Promise<LockFile | undefined> {
+  return loadLockFile(lockPath(dir));
+}
+
+/** The state as it would be used, without writing anything. A damaged file counts as missing. */
+export async function previewState(context: Context, project: Project): Promise<StateFile> {
+  const inspection = await new StateStore(project.dir).inspect();
+  const state = inspection.status === "ok" ? inspection.state : undefined;
+  return (await identify(context, project, state)).state;
+}
+
+/** Read and repair the state for a command that changes the project. Needs the project lock. */
+export async function recoverState(context: Context, project: Project): Promise<StateFile> {
+  const { state, notice } = await new StateStore(project.dir).recover();
+  if (notice) context.reporter.warn(notice);
+  const identified = await identify(context, project, state);
+  if (identified.notice) context.reporter.notice(identified.notice);
+  return identified.state;
+}
+
+async function identify({ env }: Context, { dir, model }: Project, state: StateFile | undefined) {
+  const registry = await loadProjectsRegistry(lamHome(env));
+  return identifyProject({ dir, name: model.name, state, registry });
+}
+
+/**
+ * Convert a file reference typed on the command line, which is relative to the current folder,
+ * into one relative to lam.yaml. Other references stay as they are.
+ */
+export async function toProjectRef(ref: string, cwd: string, projectDir: string): Promise<string> {
+  const isFile = /^\.{0,2}[\\/]/.test(ref) || /^[a-z]:[\\/]/i.test(ref);
+  if (!isFile || (sep === "/" && ref.includes("\\"))) return ref;
+  const root = await canonicalPath(projectDir);
+  const path = relative(root, await canonicalPath(resolve(cwd, ref)));
+  if (isAbsolute(path)) {
+    throw new LamError("LAM_E_REF_INVALID", `${ref} is on another drive than the project`, {
+      hint: "copy the asset into the project",
+    });
+  }
+  const portable = path.split(sep).join("/");
+  return portable.startsWith("../") ? portable : `./${portable}`;
+}

@@ -24,12 +24,17 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "commander": "catalog:"
+    "commander": "catalog:",
+    "handlebars": "catalog:",
+    "semver": "catalog:",
+    "yaml": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@lam/catalog": "workspace:*",
     "@lam/core": "workspace:*",
     "@lam/runtime-docker": "workspace:*",
+    "@lam/testkit": "workspace:*",
     "@types/node": "catalog:",
     "tsup": "catalog:",
     "typescript": "catalog:",

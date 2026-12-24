@@ -1,0 +1,117 @@
+import { LamError } from "@lam/core";
+
+export interface Output {
+  write(text: string): unknown;
+  isTTY?: boolean | undefined;
+}
+
+export interface ReporterOptions {
+  stdout: Output;
+  stderr: Output;
+  json: boolean;
+  quiet: boolean;
+  verbose: boolean;
+  /** Show stack traces. */
+  debug: boolean;
+  color: boolean;
+  unicode: boolean;
+}
+
+export type LogEntry = Record<string, unknown> & { event: string };
+
+/** The only place that prints (specs/06 §4). Results go to stdout, everything else to stderr. */
+export class Reporter {
+  readonly #options: ReporterOptions;
+  /** What happened, for the debug log. */
+  readonly entries: (LogEntry & { time: string })[] = [];
+
+  constructor(options: ReporterOptions) {
+    this.#options = options;
+  }
+
+  get json(): boolean {
+    return this.#options.json;
+  }
+
+  log(entry: LogEntry): void {
+    this.entries.push({ time: new Date().toISOString(), ...entry });
+  }
+
+  /** Print the result of a command: `data` with --json, otherwise `text`. Call it once. */
+  result(data: unknown, text: string): void {
+    const { stdout, json } = this.#options;
+    if (json) stdout.write(`${JSON.stringify(data, null, 2)}\n`);
+    else if (text !== "") stdout.write(`${text}\n`);
+  }
+
+  /** Confirm something a command did. Not shown with --quiet or --json. */
+  success(text: string): void {
+    this.log({ event: "success", text });
+    if (this.#options.json || this.#options.quiet) return;
+    this.#options.stdout.write(`${this.#paint(32, this.#options.unicode ? "✔" : "v")} ${text}\n`);
+  }
+
+  notice(text: string): void {
+    this.log({ event: "notice", text });
+    if (!this.#options.quiet) this.#options.stderr.write(`${text}\n`);
+  }
+
+  warn(text: string): void {
+    this.log({ event: "warning", text });
+    this.#options.stderr.write(`${this.#paint(33, "warning:")} ${text}\n`);
+  }
+
+  detail(text: string): void {
+    this.log({ event: "detail", text });
+    if (this.#options.verbose) this.#options.stderr.write(`${text}\n`);
+  }
+
+  /** Report the error a command fails with and return its exit code. */
+  fail(error: unknown): number {
+    const known =
+      error instanceof LamError
+        ? error
+        : new LamError("LAM_E_INTERNAL", error instanceof Error ? error.message : String(error));
+    const { code, message, hint, details, exitCode } = known;
+    const stack = error instanceof Error ? error.stack : undefined;
+    this.log({ event: "error", code, message, stack });
+    const { stdout, stderr, json, debug, unicode } = this.#options;
+    if (json) {
+      const body = { code, message, hint, ...(details === undefined ? {} : { details }) };
+      stdout.write(`${JSON.stringify({ error: body }, null, 2)}\n`);
+    } else {
+      stderr.write(`${this.#paint(31, unicode ? "✖" : "x")} ${code}: ${message}\n`);
+      stderr.write(`  ${this.#paint(2, "hint:")} ${hint}\n`);
+    }
+    if (debug && stack) stderr.write(`${stack}\n`);
+    return exitCode;
+  }
+
+  #paint(style: number, text: string): string {
+    return this.#options.color ? `\u001B[${style}m${text}\u001B[0m` : text;
+  }
+}
+
+/** Align rows in columns. */
+export function table(header: string[], rows: string[][]): string {
+  const widths = header.map((title, column) =>
+    Math.max(title.length, ...rows.map((row) => row[column]?.length ?? 0)),
+  );
+  return [header.map((title) => title.toUpperCase()), ...rows]
+    .map((row) =>
+      row
+        .map((cell, column) => cell.padEnd(widths[column]!))
+        .join("  ")
+        .trimEnd(),
+    )
+    .join("\n");
+}
+
+/** Whether the terminal can show ✔ and ✖. Legacy Windows consoles cannot (specs/06 §2). */
+export function supportsUnicode(
+  platform: NodeJS.Platform,
+  env: Readonly<Record<string, string | undefined>>,
+): boolean {
+  if (platform !== "win32") return env.TERM !== "linux";
+  return Boolean(env.WT_SESSION ?? env.TERM_PROGRAM ?? env.TERM ?? env.ConEmuTask);
+}
