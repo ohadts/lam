@@ -1,7 +1,7 @@
 # Stage 10 — Custom assets and team registries
 
 **Goal:** a tech lead publishes the team's internal assets once (e.g. `customer-profile` mock, `legacy-crm` stub), and every repo installs them by name.
-**Depends on:** 09. **Read first:** specs/00 (product acceptance), specs/03 §2–§3, specs/04 §5–§6, specs/05 §4, specs/06 §6, ADR-012.
+**Depends on:** 09. **Read first:** specs/00 (product acceptance), specs/03 §§2–3 and §6, specs/04 §§5–6, specs/05 §4, specs/06 §§5–6, ADR-012.
 
 ## Deliverables
 1. Authoring commands:
@@ -56,5 +56,7 @@ below. The release stage repeats it from a clean packaged installation.
 - **AC-10.10** Tamper separately with a remote generator, referenced file or package while leaving manifest text unchanged. Verify lock mismatch, explicit reviewed update and renewed consent where required.
 - **AC-10.11** `@docker` Rerun AC-09.2 and AC-09.8 with Git, npm, generators, source directories and URL references. Remove registry access and original caches. Frozen install and local startup work from imported artifacts. Sync cannot fetch offline.
 - **AC-10.12** Validate all catalog manifests via the public command. Prove an untrusted generator and npm lifecycle scripts never run during inspection or fetch. An npm-sourced generator needs `--allow-generators`, like a Git one.
-- **AC-10.13** `@docker` `@jdk` Complete steps 1–3 of the product acceptance flow with no manual config edits. Verify the unmatched mock path and restored rows separately.
-- **AC-10.14** `@docker` `@jdk` Complete steps 4–5 disconnected. Preserve test evidence for all six dependencies and prove the lock and committed project configuration are unchanged.
+- **AC-10.13** `@docker` `@jdk` `@maven` Complete steps 1–3 of the product acceptance flow with no manual config edits. Verify the unmatched mock path and restored rows separately.
+- **AC-10.14** `@docker` `@jdk` `@maven` Complete steps 4–5 disconnected. Preserve test evidence for all six dependencies and prove the lock and committed project configuration are unchanged.
+- **AC-10.15** A newer CLI retrieves an older built-in from an indexed release package fixture without running package scripts. Prepare once, then use the cached generator offline without requests, lock edits or approval prompts. An empty offline cache exits 6.
+- **AC-10.16** `lam update` on a built-in with a newer major lists removed or changed parameters and outputs and asks first. Invalid parameters or a refusal leave lam.yaml and the lock unchanged. An `@manifest:` pin is not crossed.

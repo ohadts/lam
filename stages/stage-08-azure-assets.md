@@ -1,7 +1,7 @@
 # Stage 08 — Azure assets
 
 **Goal:** a Spring Boot service using Service Bus, Event Hubs, Blob Storage and Cosmos DB runs fully locally.
-**Depends on:** 07. **Read first:** specs/05 (Stage 08 table), specs/04 §4–§5, ADR-005, ADR-013.
+**Depends on:** 07. **Read first:** specs/05 (Stage 08 table), specs/04 §4–§5, specs/06 §5 (Java prerequisites), ADR-005, ADR-013.
 
 > Before writing any manifest, **fetch the current Microsoft docs and installer repos** for each
 > emulator (Service Bus: github.com/Azure/azure-service-bus-emulator-installer; Event Hubs:
@@ -54,3 +54,4 @@ and run conformance for all four Azure assets.
 - **AC-08.11** `@docker` `@jdk` Export the Cosmos HTTPS certificate, import it into a disposable JDK truststore, connect from Java and verify HTTPS without disabling certificate validation.
 - **AC-08.12** Test memory thresholds and EULA checks before install, pull or up. Cover stored consent, multi-ID CI consent, refusal, `--yes` alone and missing consent for managed dependencies.
 - **AC-08.13** `@docker` The full example generates both env files, seeds once and omits excluded CRM and payment variables in `minimal`. Verify Azurite queue/table operations and full conformance for all four assets.
+- **AC-08.14** Repeat AC-05.17 with historical Service Bus and Event Hubs generator fixtures.

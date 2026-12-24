@@ -99,7 +99,7 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Consequences:** AC-01.14, AC-02.14, AC-05.12, AC-09.11, AC-11.6 and AC-11.11 were rewritten to match. No criterion was removed.
 
 ### ADR-104 — Built-in assets come from the installed CLI
-**Status:** provisional
+**Status:** superseded by ADR-109
 **Context:** Without embedded manifests, a CLI upgrade can ship a different built-in than the lock names.
 **Options:** Always fail on a difference; always re-lock; decide by manifest version.
 **Decision:** Re-lock with a notice within the same major version. Require `lam update` for a new major. Ask for a CLI upgrade when the CLI is older than the lock.
@@ -113,12 +113,12 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 ### ADR-106 — Running images restored with `docker load`
 **Status:** provisional
 **Context:** Docker fills in the registry digest only for images pulled by digest (moby/moby#22011). The containerd image store keeps it after a load, but it is the default only on fresh installs of Engine 29 and later.
-**Decision:** Verify a loaded image through its saved manifest, then run it by image ID or a LAM-owned local tag. The spike in stage 03 picks which one.
+**Decision:** Verify a loaded image through its saved manifest and config, then run it by image ID or a LAM-owned local tag. The spike in stage 03 picks which one and how to read the config, because the image ID is a config digest on the older store and a manifest digest on the containerd store (moby/moby#45948).
 
 ### ADR-107 — npm generators need approval
 **Status:** provisional
 **Context:** npm generators ran without approval while Git ones needed it, although `node:vm` is not a sandbox.
-**Decision:** Only generators shipped with the installed CLI are trusted by default.
+**Decision:** Only built-in generators are trusted by default: those shipped with the installed CLI, and earlier releases it recognises (ADR-109).
 
 ### ADR-108 — Behaviour added to close gaps in the spec review
 **Status:** provisional
@@ -130,3 +130,17 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 - **Escape hatches:** `down --force` for a failing `preStop`, and `seed --mark-seeded` for data that is already there.
 - **Exit code 8:** a hook or seed action failed.
 - **Permissions:** `.lam/` is owner-only, while files mounted into containers stay readable to other users.
+
+### ADR-109 — Built-in release index
+**Status:** accepted (product owner, 2026-12-24)
+**Context:** ADR-104 re-locked built-ins automatically after a CLI upgrade, which changed committed files and could change behaviour without a request.
+**Decision:** The CLI ships an index of the file digests of every released built-in. A locked built-in keeps running unchanged across CLI upgrades, without a trust prompt. Only `lam update` moves it.
+**Consequences:** Supersedes ADR-104. A released manifest version can never change its bytes. The CLI must keep supporting old built-in manifests.
+
+### ADR-110 — Details added around the release index and recording
+**Status:** provisional
+**Decision:**
+- **Cache:** locked built-in files are always cached, so a CLI upgrade does not break offline use.
+- **Updates:** `lam update` may move a built-in to a new manifest major, after listing the breaking changes and asking.
+- **Projects registry:** `projects.json` has its own lock, because all projects share it.
+- **Recorded headers:** `Authorization` and `X-Api-Key` are captured by default, and `mockRecord.captureHeaders` adds more. WireMock records no request headers unless told to.

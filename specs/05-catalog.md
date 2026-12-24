@@ -18,8 +18,9 @@ and in `spec.platforms`.
 
 Catalog containers must reach healthy and work with outbound traffic blocked. Turn off upstream
 telemetry and update checks wherever the image allows it. List any that cannot be turned off
-under "Gotchas" in the asset's README. Known case: the free SQL Server editions behind Service
-Bus always send usage data.
+under "Gotchas" in the asset's README. The [SQL Server Linux guidance](https://learn.microsoft.com/en-us/sql/linux/configure/usage-diagnostic-data-configuration)
+identifies editions that cannot disable usage reporting. Record blocked attempts separately
+from LAM and Docker traffic. A container passes the offline test by functioning while blocked.
 
 ## 1. Asset list
 

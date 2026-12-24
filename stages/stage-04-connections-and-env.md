@@ -1,7 +1,7 @@
 # Stage 04 — Connection outputs, env rendering, `lam run`
 
 **Goal:** the app gets wired up with zero copy-paste: `lam run -- mvn spring-boot:run` just works.
-**Depends on:** 03. **Read first:** specs/03 §1 (env), specs/04 (outputs, env), specs/06 §2 (shell/signals), ADR-004.
+**Depends on:** 03. **Read first:** specs/03 §1 (env), §5 (selection), specs/04 (outputs, env), specs/06 §2 (shell/signals), ADR-004.
 
 ## Deliverables
 1. Output evaluation (host and internal views) after apply, using the real allocated ports. `lam outputs <instance> [key] [--internal] [--show-secrets]`.
@@ -40,4 +40,4 @@ unchanged up. Ensure child and shell output semantics match specs/02.
 - **AC-04.12** Test scoped `run`, `env` and `run --no-up`. Omit variables pointing outside selection with a diagnostic. Verify signal forwarding, child stderr and actual connection after port reassignment.
 - **AC-04.13** Show that a secret-derived URL is masked in human, JSON, errors and debug logs while explicit env output and child injection receive the real value.
 - **AC-04.14** Installing into a running project and uninstalling refresh env files and remove stale endpoints. Canceled operations leave outputs intact.
-- **AC-04.15** With `db` and `cache` running, `lam up cache` and `lam restart cache` keep the `db` variables in every env file. `--profile` still narrows them.
+- **AC-04.15** With `db` and `cache` running, `lam up cache` and `lam restart cache` keep the `db` variables in every env file. `--profile` still narrows them. Verify the database ID and port stay unchanged and stopped peers stay stopped.

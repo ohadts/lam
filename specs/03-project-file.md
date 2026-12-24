@@ -73,6 +73,7 @@ settings:                          # optional; overrides of ~/.lam/config.yaml f
 mockRecord:
   stripHeaders: [X-Correlation-Id]  # additions to mandatory volatile headers
   redact: ['api[_-]?key', 'token'] # additional case-insensitive field patterns
+  captureHeaders: [X-Tenant-Token] # request headers to require on replay, besides Authorization and X-Api-Key
 ```
 
 ### Configuration and validation
@@ -142,27 +143,39 @@ Rules:
 - A `git`/`npm` source digest mismatch on fetch → `LAM_E_LOCK_MISMATCH` (supply-chain guard);
   `lam update <instance>` is the explicit way to accept new content.
 - Every service and helper image has a tag and a `digests` map by target platform.
-  Compose uses `ref@digest` for the selected platform. Never fall back to a mutable tag.
+  Prefer `ref@digest` for the selected platform. Never trust a tag alone.
   Resolve supported platforms at lock time and verify the local image identity before use.
   Cache immutable image metadata alongside archives. Reject an unsupported platform explicitly.
 - Images restored with `docker load` may have no registry digest (older Docker image store).
-  Save each platform's raw image manifest with the archive. After loading, check that the
-  manifest hashes to the locked digest and that the config digest it names matches the loaded
-  image. Then run the image by its image ID or a LAM-owned local tag, never the upstream tag.
+  Capture the original platform manifest bytes during online resolution. Carry them through
+  cache save/load and bundle export/import. Before import, verify the platform manifest
+  against the locked platform digest and the archived config against that manifest. Reject
+  missing or inconsistent metadata. After import, confirm that the loaded image has the
+  verified config. Its image ID equals the config digest only on the older store. The
+  containerd store reports a manifest digest instead, which may differ from the locked one
+  if the archive was saved on another store. The stage 03 spike settles how to read the
+  config on each store. If digest lookup fails, use the loaded image's own ID or a LAM-owned
+  tag, rechecked immediately before apply. Never use the upstream tag alone.
   The plan hash uses the locked digest, whichever reference is rendered. Exports keep `ref@digest`.
 - Lock entries include a canonical resolution-input hash (`inputDigest`), immutable source locator (Git commit
   or exact package version and integrity), manifest version and digest, and sorted relative
   paths and content hashes for generators, referenced files and cached URL specifications.
   Use `files[]` with `path` and `digest`. The lock holds hashes only, never file contents,
   host credentials, machine paths or user data. File assets use committed sources.
-- Built-in assets always run from the installed CLI. Compare the locked manifest version with
-  the one it ships:
-  - same version but a different digest → `LAM_E_LOCK_MISMATCH`;
-  - newer, same major → re-lock on `up` with a one-line notice. Keep image pins whose ref is unchanged;
-  - newer major → `LAM_E_LOCK_MISMATCH` with the hint `lam update <instance>`;
-  - older than the lock → `LAM_E_LOCK_MISMATCH` with an "upgrade lam" hint.
-  If a re-lock needs a new image that is not cached, the normal offline rules apply. Frozen
-  installs reject any difference, so CI should pin the CLI version.
+- Resolve locked built-ins by exact name, manifest version and digest. Use the installed
+  catalog first. For earlier releases use the installed release index (spec 04 §5) to verify
+  cached or bundled artifacts, including generators. This preserves image pins and allows
+  `up` and frozen installs across CLI upgrades without changing the lock or asking for trust.
+  A missing historical artifact can be fetched from the indexed release through NetworkGate
+  on a cache miss. Offline misses exit 6 with a `lam pull` hint. An older CLI that lacks the
+  requested release asks for an upgrade. Reject unknown identities or changed bytes with
+  `LAM_E_LOCK_MISMATCH`. Only explicit `update` selects a newer built-in version (ADR-109).
+- `install`, `pull` and `up` copy the locked built-in files into the cache, even when they
+  match the installed catalog. A prepared project then still starts offline after a CLI upgrade.
+- A built-in ref such as `postgres@16` sets a parameter, not a manifest range, so `update` may
+  cross a manifest major. List removed or changed parameters and outputs and confirm first.
+  Fail before writing if the instance's parameters are no longer valid. An `@manifest:` pin
+  is never crossed.
 - Fresh `up` with no lock resolves and writes it online or from complete verified cache.
   Compare inputs per instance, including transitive dependencies. Preserve unaffected pins
   byte-for-byte, even if upstream tags moved. Re-lock changed local content with a notice.
@@ -197,6 +210,7 @@ Git-ignored. Machine-local.
 {
   "stateVersion": 1,
   "projectId": "orders-service-3f9a2c",
+  "projectPath": "/work/orders-service",
   "runtime": "docker-compose",
   "ports": { "db.postgres": 5432, "payments-api.http": 20001 },
   "lastApplied": { "planHash": "sha256:…", "at": "2026-11-24T09:00:00Z" },
@@ -215,8 +229,18 @@ project path (`projectPath`). When the current path differs from the recorded on
 - the old path no longer holds this project → it was moved: keep the ID and update the path;
 - the old path still holds it → this is a copy: give the copy a new ID and fresh state, with a notice.
 
-If `.lam/` was deleted, the same path gives the same ID, so existing resources are found again
-by label. Read-only commands compute the ID without writing it.
+Record the current canonical path and project ID in `LAM_HOME/projects.json` on successful
+apply, updating the association after a move. When `.lam/` is missing, recover by that
+association and matching Docker labels before falling back to the original path-derived
+ID. If the original ID is positively associated with a moved live project, allocate a fresh
+ID to a new clone at its vacated path. Check labels before any reuse. On ambiguity,
+stop with a conflict before attaching or deleting resources. `clean` checks the current
+association before classifying an old path label as abandoned. Read-only commands inspect
+these records without writing them.
+
+All projects share `projects.json`, so the project lock does not protect it. Update it under
+its own short lock, re-reading before an atomic write. Back up a corrupt file and treat it as
+missing.
 
 ## 5. Selection and dependencies
 
@@ -236,7 +260,9 @@ dependencies after the last owner is removed. Never delete user-declared provide
 side effect. Refuse stopping or uninstalling providers with remaining active consumers
 (and uninstall with remaining declared consumers). Report the blocking consumer names.
 `restart`, `reset` and recreation of an in-use provider are allowed: stop its active consumers
-first, then start them again once the provider is ready. List them before acting. Their data is kept.
+first in reverse dependency order. After readiness and any requested seed succeed, restart
+only previously active consumers in dependency order. List them before acting. Retain their
+data. If provider recovery fails, report blocked consumers and leave them stopped.
 
 Validate references against the complete project first. For scoped env assembly, intersect
 `include` with selected enabled instances, exclude private dependencies unless requested,
@@ -244,7 +270,9 @@ and omit overrides referring to excluded instances with a diagnostic on stderr. 
 reuse stale endpoints. Thus `minimal` in the example exports DB/cache without CRM or
 payment URLs. Check collisions after filtering and prefixing, before explicit overrides.
 Explicit targets never narrow env output: treat instances already running in the project as
-selected too, so `lam up cache` keeps the variables of a running `db`. A profile does narrow it.
+selected too, so `lam up cache` keeps the variables of a running `db`. Use this union for
+env rendering only. Reuse observed bindings without starting or recreating unrelated assets.
+An explicit `--profile` still limits this union to its membership and required providers.
 
 ## 6. Offline and portable artifacts
 
@@ -261,7 +289,8 @@ manifest-relative file, generator and URL spec (including external references). 
 content digests and cache by identity. A bundle contains these inputs, platform inventory,
 lock and image archives with checksums. User project files, seed content and sanitized mocks
 travel in the matching checkout. Exclude credentials, runtime state and local approvals.
-Built-in manifests come from the recipient's CLI, so `bundle load` rejects a CLI whose catalog
-does not match the lock and names the version needed.
+`pull` caches the locked built-in files too. Include them in the bundle. The receiving CLI must independently
+recognize each release and verify its files. A newer installed catalog alone is no reason
+to reject a bundle. Never import trust records from a bundle.
 Validate paths, lock identity, platform and every digest before importing anything. Reject
 mismatch without modifying the project. A fresh recipient supplies their own approvals.

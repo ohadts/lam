@@ -113,13 +113,17 @@ spec:
           - -ec
           - |
             set -o pipefail
-            pg_dumpall -U "${params.user}" --roles-only | grep -vxF 'CREATE ROLE ${params.user};'
-            psql -U "${params.user}" -d template1 -Atc "SELECT datname FROM pg_database WHERE NOT datistemplate" |
-              while read -r db; do pg_dump -U "${params.user}" --clean --if-exists --create "$db"; done
+            bootstrap=$(printf '%s' "$POSTGRES_USER" | sed 's/"/""/g')
+            pg_dumpall -U "$POSTGRES_USER" --roles-only --quote-all-identifiers |
+              grep -vxF "CREATE ROLE \"$bootstrap\";"
+            psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d template1 -Atc "SELECT datname FROM pg_database WHERE NOT datistemplate" |
+              while IFS= read -r db; do
+                pg_dump -U "$POSTGRES_USER" --clean --if-exists --create -- "$db" || exit 1
+              done
         stdoutTo: dump.sql
       restore:                       # must exit non-zero on any error; runs against a fresh volume (§7)
         service: main
-        command: ["psql", "-v", "ON_ERROR_STOP=1", "-U", "${params.user}", "-d", "template1"]
+        command: ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "${params.user}", "-d", "template1"]
         stdinFrom: dump.sql
 
   hooks:
@@ -224,9 +228,25 @@ export default function generate(ctx: GeneratorContext): GeneratorResult
   `--allow-generators` after review. Record the source and full content digest in the lock
   and the user's consent in `LAM_HOME`. Require both to match. Changed generator bytes,
   referenced inputs or source identity invalidate consent. A teammate opts in independently.
-  `builtin` means shipped with the installed CLI. A lock entry cannot claim that trust.
+  Only the installed CLI can grant built-in trust. A lock entry cannot claim it.
   Never load untrusted modules to inspect them. The VM limits execution time only.
   Validate generated paths and env keys as strictly as declarative ones.
+
+### Built-in release index
+
+Ship a cumulative digest index with the CLI, generated from the current catalog and verified
+prior release artifacts. Key entries by asset name and manifest version. Bind the canonical
+manifest digest, generator digest, every referenced file path and digest, and the release
+package name and exact version together. A package cannot contain its own checksum, so the
+index holds none; trust rests on the per-file digests. Fail the release if an existing
+identity changes bytes.
+Keep the current and historical entries independent of project files and bundle metadata.
+
+Resolve an older locked definition from the verified cache, bundle or indexed package.
+Extract only declared data files, with lifecycle scripts disabled. Check the entire set
+before loading any generator. Refuse missing, extra or changed executable inputs. Only a
+built-in reference resolved through this index receives implicit trust. A matching filename,
+copied digest or identical generator in a file, Git or npm asset never bypasses approval.
 
 ## 6. Versioning rules
 
@@ -237,6 +257,12 @@ export default function generate(ctx: GeneratorContext): GeneratorResult
 
 ## 7. Data safety
 
+For the PostgreSQL example, initialize staging with the same bootstrap role and suppress
+project init scripts and seeds. Skip only that role's creation statement. Preserve grants
+and attributes. Run the restore from `template1` so the dump can replace `postgres`.
+Discard partial dumps on any failed subprocess. A SQL error must keep staging out of service.
+Verify these commands on the pinned image in stage 06 before accepting the example.
+
 Track seed completion against the actual volume identity and content hash. Mark complete
 only after every action succeeds. A skipped seed stays pending. A replaced empty volume
 gets its initial seed even when old state remains. Never guess whether a non-idempotent
@@ -245,6 +271,10 @@ script succeeded:
   seed, and warn. Offer `seed --mark-seeded`, `seed --force` or a confirmed reset.
 - A seed failed partway: do not replay it. Report the failed step and exit with
   `LAM_E_SEED_INCOMPLETE` until one of the same three commands resolves it.
+
+`seed --mark-seeded` records the observed volume identities and current seed hash as a
+manual acknowledgment. Execute no hooks, scripts or data changes. Reject `--force` with
+`--mark-seeded` and refuse to acknowledge missing or ambiguous volumes.
 
 Record the engine version and storage compatibility identifier for persistent services.
 A manifest may declare `data.compatibility` as a nonempty interpolated string (e.g. `postgres-${params.version}` for a major-version parameter). Default to

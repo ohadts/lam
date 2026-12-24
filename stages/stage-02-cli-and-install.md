@@ -31,7 +31,9 @@ Starting containers, env output, remote Git/npm sources, `requires` and managed 
 Complete a second pass for resolution and reproducibility before stage 03. Implement
 specs/03 §§2–4 and the target, profile and `enabled` rules of §5, with injected registry,
 image metadata and network adapters. Use fixture digests until stage 03 supplies the Docker
-adapter. Never fabricate production pins.
+adapter. Inject the built-in release index (specs/04 §5) here. Stage 05 verifies generator
+trust, stage 10 implements historical package retrieval and stage 12 ships the index.
+Never fabricate production pins.
 Wire `NetworkGate` now, including the offline precedence of §6 and a zero-call cache-hit path.
 Implement selection first, then interpolation and collision checks. Model the resource
 diff as pure data for stage 03. Apply template validation and secret propagation to plans.
@@ -51,7 +53,7 @@ Separate read-only inspection from state recovery and writes.
 - **AC-02.11** All commands work from a subdirectory of the project, and with `-C`.
 - **AC-02.12** Fake-e2e: the built binary runs init → install → list on Linux, macOS and Windows CI.
 - **AC-02.13** Identical inputs give byte-identical sorted locks. Change one local manifest or referenced file and verify the notice and re-lock affect only changed inputs.
-- **AC-02.14** Built-in version rules (specs/03 §2): a newer same-major manifest re-locks with a notice and keeps image pins whose ref is unchanged; a newer major needs `lam update`; a CLI older than the lock fails with an upgrade hint; the same version with a different digest is rejected. The lock contains no file contents.
+- **AC-02.14** Use injected current and historical release fixtures. A newer CLI resolves the exact locked built-in across minor and major catalog changes without rewriting the lock. Frozen install preserves the same pins. A project installed with the older CLI resolves from the cache after the upgrade with zero network calls. Reject changed content or unknown identities and give an upgrade hint for a newer lock. No file contents enter the lock.
 - **AC-02.15** Resolve amd64 and arm64 pins from injected metadata. Reject unsupported targets and retain existing pins when a mutable tag changes.
 - **AC-02.16** `install --frozen-lockfile` succeeds with an exact lock. Missing, incomplete or stale locks, local drift and editing flags fail before fetching, writing or applying.
 - **AC-02.17** Test CLI, environment, project and global precedence, `LAM_HOME` isolation, offline overrides and zero network calls on cache hits.

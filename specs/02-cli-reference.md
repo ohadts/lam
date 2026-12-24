@@ -52,7 +52,7 @@ Codes added for recovery and safety checks:
 | `lam install <ref…> [--as <instance>] [--with k=v…] [--port name=hostPort…] [--no-up]` | Add assets. `<ref>` forms: `postgres`, `postgres@16`, `./path/x.lam.yaml`, `git+https://…#path@ref`, `npm:@team/lam-asset-foo@^1`, `<registry>/<name>`. Resolves, validates, updates lam.yaml (preserving comments) and lam.lock, pre-pulls images unless `--offline`. If the project is running, starts only the new instance unless `--no-up`. No args → install everything in lam.yaml/lam.lock (like `npm install`). |
 | `lam install --frozen-lockfile` | No refs or editing flags. Require an exact, complete lock for this platform. Missing lock, drift or changed local inputs fail before writes or runtime changes (exit 3, `LAM_E_LOCK_MISMATCH`). Verified missing artifacts may be fetched online. |
 | `lam uninstall <instance…> [--purge]` | Stop and remove owned containers, update YAML and lock, retain data. `--purge` lists and confirms deletion of owned volumes and snapshots (`-y` allowed). Refuse removal of shared dependencies still in use. |
-| `lam update [instance…]` | Re-resolve to newest manifest versions allowed by the ref range; show diff; update lock. |
+| `lam update [instance…]` | Re-resolve to newest manifest versions allowed by the ref range; show diff; update lock. Built-ins may move to a new manifest major: list the breaking changes and confirm first (unless `-y`). |
 | `lam list` (`ls`) | Instances in project: name, type@version, source, state, host ports. |
 | `lam info <asset-ref\|instance>` | Manifest details: description, parameters (with defaults), outputs, services, images. |
 | `lam search [query]` | Search builtin catalog + configured registries. |
@@ -64,7 +64,7 @@ Codes added for recovery and safety checks:
 | `lam diff [instance…]` | Preview additions, service changes with reasons, removals, retained or affected volumes, port and env changes. JSON uses stable sorted arrays and masks secrets. Exit 0 for a successful comparison even with changes. |
 | `lam up --dry-run [instance…]` | Same diff plus preflight checks for config, dependencies, ports, artifacts, trust and licenses. Print unresolved work and fail with the corresponding exit code if blocked. No prompts, pulls, writes, hooks or starts. |
 | `lam up [instance…] [--wait-timeout 120s] [--recreate] [--no-seed]` | Plan → apply → wait healthy → run `postStart` hooks → first-time `seed` unless `--no-seed` (leave pending for the next eligible `up`) → render env files. Prints status table + where env files were written. |
-| `lam down [instance…] [--volumes] [--force]` | Stop and remove containers. Volumes kept unless `--volumes` (confirm unless `-y`). `--force` stops even if a `preStop` hook fails. |
+| `lam down [instance…] [--volumes] [--force]` | Stop and remove containers. Volumes kept unless `--volumes` (confirm unless `-y`). Skip `preStop` on stopped containers. `--force` overrides hook failure only. Volume deletion still requires `--volumes` and confirmation. |
 | `lam restart [instance…]` | down + up for the given instances, volumes kept. Restarts active consumers of a shared provider too (see 03-project-file §5). |
 | `lam status` (`ps`) | Per service: state, health, host ports, uptime. `--watch` live view (stage 11). |
 | `lam logs [instance[/service]…] [-f] [--since 10m] [--tail 200]` | Multiplexed, colour-prefixed logs. |
@@ -84,7 +84,7 @@ Codes added for recovery and safety checks:
 
 | Command | Description |
 |---|---|
-| `lam seed [instance…] [--force \| --mark-seeded]` | Run seed hooks. Default: only instances never seeded; `--force` re-runs; `--mark-seeded` records existing data as seeded without running anything. |
+| `lam seed [instance…] [--force \| --mark-seeded]` | Run seed hooks. Default: only instances never seeded; `--force` re-runs; `--mark-seeded` acknowledges existing volume data without running scripts. Mutually exclusive with `--force`. |
 | `lam reset [instance…]` | Wipe data (remove volumes), re-create, re-seed. Confirm unless `-y`. Restarts active consumers and names them in the confirmation. |
 | `lam snapshot <instance\|--all> [name]` | Save current data (volume export or asset-defined dump) to `.lam/snapshots`. Name defaults to timestamp. |
 | `lam restore <instance\|--all> <name> [--force]` | Preflight and confirm replacement. `--force` only overrides manifest-major incompatibility. |

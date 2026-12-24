@@ -81,8 +81,9 @@ Never silently change a spec. Never delete an acceptance criterion.
     clear message. You may close a stage whose only unmet criteria are `@docker` tests,
     but mark it `done (docker-pending)` in PROGRESS.md. The first session that has Docker
     must run all `docker-pending` suites before doing anything else.
-- **A JDK may not be available** either. The same rule applies to criteria tagged `@jdk`,
-  with the status `done (jdk-pending)`.
+- **A JDK or the Maven distribution may not be available** either. The same rule applies to
+  criteria tagged `@jdk` or `@maven`, with the status `done (jdk-pending)` for both. See
+  specs/06 §5 for what counts as unavailable and what counts as a failure.
 - **Some criteria need a person** (AC-12.6). When such a criterion is the only one open, close
   the stage as `done (human-pending)` and list it under "Human-required items" in PROGRESS.md.
   Never mark the criterion itself as passed. Publishing stays blocked until it is.

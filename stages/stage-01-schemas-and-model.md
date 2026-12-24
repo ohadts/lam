@@ -10,6 +10,8 @@
    - `StateFileSchema`
    - `AssetManifestSchema` (apiVersion lam.dev/v1)
    - `GlobalConfigSchema` (~/.lam/config.yaml)
+   - `ProjectsRegistrySchema` (~/.lam/projects.json)
+   - `ReleaseIndexSchema` (built-in release index, specs/04 §5)
 2. JSON Schema generation script → `packages/core/schema/*.v1.json`, committed. A test ensures the committed files match the generated output.
 3. `loadProjectFile(path)` returns `{ doc, model, issues[] }`. Issues carry `file:line:col` from yaml node ranges. Reports **all** issues, not just the first.
 4. `editProjectFile(doc, ops)` covers add instance, remove instance, set param, set port pin. It preserves comments and ordering.

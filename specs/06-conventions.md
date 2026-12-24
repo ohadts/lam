@@ -99,6 +99,18 @@ class LamError extends Error {
 - Enforce line coverage in CI (core ≥ 90%, CLI ≥ 75%). Fail on regression below either floor.
 - Every acceptance criterion `AC-NN.M` has a test whose name starts with that ID.
 
+### Java and Maven prerequisites
+
+For `@jdk` checks, probe the required JDK tools first. Checks also tagged `@maven` use
+the committed Maven wrapper (`mvnw.cmd` on Windows). A system Maven installation is
+optional. Prepare the pinned distribution, plugins and dependencies online before isolation.
+If the toolchain or its distribution is unavailable on the runner, write the test, report
+the missing prerequisite by AC ID and use the `done (jdk-pending)` deferral in CLAUDE.md §5
+for either tag. Record missing Docker independently when both are unavailable. Rerun each
+pending check as soon as prerequisites are present. A broken wrapper, compilation failure,
+missing dependency after successful preparation or failed assertion is a failure. CI must
+provision these tools and the release gate must reject unresolved deferrals.
+
 ## 6. Security
 
 - Bind published ports to `127.0.0.1` only. `settings.bindAddress: 0.0.0.0` is allowed but
@@ -127,8 +139,9 @@ class LamError extends Error {
   Env output, child injection and runtime configuration intentionally use real credentials.
   Ignore generated files in Git. On Linux and macOS, make `.lam/` owner-only (0700) and env
   output files 0600. Files mounted into containers stay world-readable inside `.lam/`, because
-  containers often run as another user. Raw child
-  output belongs to the child. Warn users that child processes may print credentials.
+  containers often run as another user. Bind only the required file or subdirectory
+  read-only. Use 0644 for mounted config and 0755 for directories inside the mount.
+  Keep the parent `.lam/` private and never mount it wholesale. Raw child output belongs to the child. Warn users that child processes may print credentials.
 - Strip volatile headers and sanitize Authorization, cookies, API keys, tokens, query
   parameters and sensitive body fields, including separate `__files` payloads, before
   publishing recordings. Never persist raw captures in the committed folder. Fail closed
@@ -138,7 +151,12 @@ class LamError extends Error {
   parameter or body field with a "present, any value" match, and record URLs as path plus
   separate query parameters rather than one exact URL. In responses, use the plain marker
   `__LAM_REDACTED__`, which no template engine interprets, and keep the JSON type of
-  non-string values. Warn when redaction makes two stubs identical, naming both.
+  non-string values. Remove secret literals from every overlapping matcher, including
+  full-body equality comparisons. Require the sensitive field to exist and preserve
+  all non-sensitive predicates. A missing field or changed public field must not match.
+  For headers this covers only captured ones: `Authorization`, `X-Api-Key` and any named in
+  `mockRecord.captureHeaders`. WireMock ignores other request headers when matching.
+  Warn when redaction makes two stubs identical, naming both.
 - The distributed CLI includes versioned JSON Schemas under `schema/`. Use its resolved
   npm scope in scaffolded URLs. Verify these files in the packed artifact, independent
   of publication of internal packages.

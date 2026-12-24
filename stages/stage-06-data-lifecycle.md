@@ -1,7 +1,7 @@
 # Stage 06 — Data lifecycle: seed, reset, snapshot, restore
 
 **Goal:** get to a known data state in seconds, and back again.
-**Depends on:** 05. **Read first:** specs/04 (`data` block, §7), specs/02 (Data commands), specs/03 §4 (state), specs/01 §10.
+**Depends on:** 05. **Read first:** specs/04 (`data` block, §7), specs/02 (Data commands), specs/03 §§4–5 (state and shared providers), specs/01 §10, specs/06 §6.
 
 ## Deliverables
 1. Seed engine:
@@ -42,8 +42,8 @@ against real containers first and correct the spec if needed.
 - **AC-06.11** Interrupt reset after each destructive boundary. Verify accurate recovery diagnostics, no false successful state and no unconfirmed additional deletion.
 - **AC-06.12** `@docker` Capture a consistent snapshot during writes. Verify multi-volume consistency, named `--all` set, partial-failure reporting and atomic publication.
 - **AC-06.13** Reject corrupt, truncated or incomplete snapshots before altering live data even with `--force`. Simulate mid-restore failure and prove the instance stops, original data remains recoverable and seed state is accurate on recovery.
-- **AC-06.14** An incompatible PostgreSQL major upgrade cannot attach old volumes. Verify migration guidance, preservation and explicit reset. Test manifest-major override separately.
+- **AC-06.14** An incompatible PostgreSQL major upgrade exits 7 with `LAM_E_VOLUME_INCOMPATIBLE` before attaching old volumes. Verify migration guidance, preservation and explicit reset. Test manifest-major override separately.
 - **AC-06.15** Uninstall preserves snapshots and volumes. `--purge` previews exact targets, respects refusal and removes only the intended resources after consent.
-- **AC-06.16** `@docker` Delete `.lam/` while seeded volumes exist: `up` starts normally, does not seed and warns. `seed --mark-seeded` clears the warning without running anything.
-- **AC-06.17** A restore command that hits an SQL error fails the restore. A failed seed exits 8 with `LAM_E_SEED_FAILED`, and the next `up` exits 8 with `LAM_E_SEED_INCOMPLETE`.
-- **AC-06.18** `reset` of an in-use provider names its consumers in the confirmation, restarts them and keeps their data.
+- **AC-06.16** `@docker` Delete `.lam/` while seeded volumes exist: `up` starts normally, does not seed and warns. `seed --mark-seeded` clears the warning and records the volume identities and seed hash without changing data. Reject conflicting flags and missing volumes.
+- **AC-06.17** `@docker` Inject an SQL error before a valid trailing statement. `psql` exits nonzero, staging stays offline and original volumes remain recoverable. Repeat with a quoted bootstrap role and verify a failed dump never publishes a snapshot. A failed seed exits 8 with `LAM_E_SEED_FAILED`, and the next `up` exits 8 with `LAM_E_SEED_INCOMPLETE`.
+- **AC-06.18** `reset` of an in-use provider names its consumers in the confirmation, restarts only previously active consumers and keeps their data. A failed provider seed leaves consumers stopped with recovery instructions.

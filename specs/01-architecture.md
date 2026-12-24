@@ -100,8 +100,8 @@ configurable number of polls, exec returns scripted results, images are a Set.
 - Healthchecks: prefer compose-native `healthcheck`; LAM also performs its own readiness
   probe (TCP / HTTP / exec) defined by the manifest, because some images ship none.
 - Resolve and pull missing images explicitly before apply. Set `pull_policy: never` on every managed service, even online. Standalone exports may pull missing locked images.
-- Support both Docker image stores. The older one drops registry digests on `docker load`,
-  so loaded images need the local reference described in 03-project-file §2.
+- Support both Docker image stores. After `docker load`, check whether Docker can resolve the
+  locked digest locally. If it cannot, use the verified fallback in 03-project-file §2.
 
 ## 5. Networking model
 
@@ -132,7 +132,8 @@ configurable number of polls, exec returns scripted results, images are a Set.
     logs/                lam's own debug logs
 ~/.lam/                  user-global
   config.yaml            global settings (default registry list, telemetry=off, cache dir)
-  cache/manifests/       fetched manifests by source+digest
+  projects.json          known projects: ID and current path (see 03-project-file §4)
+  cache/manifests/       locked asset files by source+digest, including built-ins
   cache/images/          saved image tarballs (offline cache)
   registries/<name>/     cloned git registries
 ```
@@ -141,7 +142,7 @@ configurable number of polls, exec returns scripted results, images are a Set.
 
 1. **Asset manifests** (declarative YAML) — the main extension point, no code.
 2. **Generators** — optional JS module referenced by a manifest to produce complex config
-   files from parameters (e.g. Service Bus `Config.json`). Only generators shipped with the installed CLI are trusted by default. File, Git and npm generators follow spec 04 §5.
+   files from parameters (e.g. Service Bus `Config.json`). The installed CLI authenticates current and historical built-in generators using the release index in spec 04 §5. File, Git and npm generators follow spec 04 §5.
 3. **Env formats** — renderers registered in core: `dotenv`, `shell`, `json`,
    `spring-properties`, `spring-yaml`, `dotnet-json`. New ones are a single function.
 4. **Runtime drivers** — the `Runtime` interface; only docker-compose ships in v1.

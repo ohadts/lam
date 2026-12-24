@@ -38,3 +38,4 @@ Turn off upstream telemetry and update checks where possible (specs/05).
 - **AC-05.14** `restart` and recreation of an in-use provider stop its consumers first, start them again afterwards, name them up front and keep their data. Re-locking a provider re-plans its dependents only.
 - **AC-05.15** `requires.<alias>.outputs.*` gives a consumer the provider's internal-view outputs. A secret output stays masked in plans and logs.
 - **AC-05.16** Each README lists telemetry or update checks that cannot be turned off, or states that there are none (lint test).
+- **AC-05.17** Test historical RabbitMQ generator fixtures with an empty approval store (AC-08.14 covers the Azure generators). A verified built-in runs without prompting. Substituting the manifest, generator or adjacent file, even with matching edits to the lock, blocks execution. Verify identical third-party code still requires approval.
