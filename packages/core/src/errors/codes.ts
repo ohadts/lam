@@ -32,6 +32,21 @@ export const ERROR_CODES = {
     description: "An unexpected error inside LAM.",
     hint: "run again with --debug and report the output as a bug",
   },
+  LAM_E_FETCH_FAILED: {
+    exitCode: EXIT.generic,
+    description: "An artifact could not be downloaded or is not available for download.",
+    hint: "check the network connection and try again",
+  },
+  LAM_E_USAGE: {
+    exitCode: EXIT.usage,
+    description: "The command line is not valid.",
+    hint: "run the command with --help",
+  },
+  LAM_E_SELECTION_INVALID: {
+    exitCode: EXIT.usage,
+    description: "A command names an instance or profile that cannot be selected.",
+    hint: "run lam list to see the instances of the project",
+  },
   LAM_E_FILE_UNREADABLE: {
     exitCode: EXIT.validation,
     description: "A file LAM needs does not exist or cannot be read.",
@@ -133,6 +148,11 @@ export const ERROR_CODES = {
     description: "Outputs refer to each other in a circle.",
     hint: "remove one of the references in the cycle",
   },
+  LAM_E_TEMPLATE_INVALID: {
+    exitCode: EXIT.validation,
+    description: "A file template is malformed or uses something that has no value.",
+    hint: "available helpers: each, if, unless, json, eq; write \\{{ for a literal {{",
+  },
   LAM_E_PARAM_UNKNOWN: {
     exitCode: EXIT.validation,
     description: "A parameter is not declared by the asset.",
@@ -194,6 +214,16 @@ export const ERROR_CODES = {
     description: "Several registries offer an asset with this name.",
     hint: "use the qualified form <registry>/<name>",
   },
+  LAM_E_ASSET_NOT_FOUND: {
+    exitCode: EXIT.validation,
+    description: "No catalog or registry offers the requested asset.",
+    hint: "run lam search to list the available assets",
+  },
+  LAM_E_PLATFORM_UNSUPPORTED: {
+    exitCode: EXIT.validation,
+    description: "An image does not exist for the platform containers run on.",
+    hint: "choose an asset or version that supports the platform",
+  },
   LAM_E_EULA_REQUIRED: {
     exitCode: EXIT.validation,
     description: "An image requires accepting a license first.",
@@ -214,6 +244,11 @@ export const ERROR_CODES = {
     description: "A recorded payload cannot be sanitized.",
     hint: "exclude the request from the recording, or write its mapping by hand",
   },
+  LAM_E_RUNTIME_UNAVAILABLE: {
+    exitCode: EXIT.runtimeUnavailable,
+    description: "The container runtime is missing, stopped or cannot do what is needed.",
+    hint: "check that Docker is installed and running",
+  },
   LAM_E_OFFLINE_REQUIRED: {
     exitCode: EXIT.offline,
     description: "Something must be fetched, but LAM is offline.",
@@ -223,6 +258,11 @@ export const ERROR_CODES = {
     exitCode: EXIT.conflict,
     description: "The project already has an instance with this name.",
     hint: "choose another name with --as <instance>",
+  },
+  LAM_E_PROJECT_EXISTS: {
+    exitCode: EXIT.conflict,
+    description: "The folder already contains a lam.yaml.",
+    hint: "use --force to replace it",
   },
   LAM_E_LOCKED: {
     exitCode: EXIT.conflict,

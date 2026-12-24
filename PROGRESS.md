@@ -13,7 +13,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 |---|---|---|---|---|
 | 00 | Bootstrap | done | e7604c8 | All ACs pass; `@docker` test passed on 2026-12-24 |
 | 01 | Schemas & model | done | 7e10938 | All ACs pass; none needs Docker |
-| 02 | CLI shell & install | todo | | |
+| 02 | CLI shell & install | in-progress | | |
 | 03 | Runtime engine | todo | | |
 | 04 | Connections & env | todo | | |
 | 05 | Core catalog | todo | | |
@@ -89,6 +89,17 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - `evaluate` and `evaluateOutputs` return `{ value, secret }`. Keep the flag when building plans.
 - `editProjectFile` does not validate its result. After removing an instance, `env.vars` may still refer to it, so parse again before writing.
 - `@lam/cli` does not ship `packages/core/schema` yet; the release stage needs it (specs/06 §6).
+
+## Stage 02 — CLI shell, resolver, planner, install
+**Plan:**
+- [ ] Hashing, atomic writes, NetworkGate, settings precedence
+- [ ] State store, project lock, project identity
+- [ ] Resolver (built-in, file, registry interface), release index, manifest cache, lockfile
+- [ ] Template renderer; default render in manifest validation
+- [ ] Selection, port allocation, planner, env collisions, plan hash, resource diff, redaction
+- [ ] Placeholder catalog: postgres, redis
+- [ ] CLI: reporter, error handling, discovery; init, install, uninstall, list, info, search, version, plan
+- [ ] Output schemas in testkit, fake e2e, docs, ADRs
 
 <!-- Copy this block for each stage as you start it -->
 

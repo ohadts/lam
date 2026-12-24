@@ -25,7 +25,8 @@
   "private": true,
   "dependencies": {
     "@lam/core": "workspace:*",
-    "execa": "catalog:"
+    "execa": "catalog:",
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "vitest": "catalog:"

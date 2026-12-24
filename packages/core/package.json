@@ -26,6 +26,7 @@
     "generate": "tsx scripts/generate.ts"
   },
   "dependencies": {
+    "handlebars": "catalog:",
     "semver": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"

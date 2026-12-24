@@ -15,8 +15,7 @@ import { checkManifestDefaults, evaluateDefaults } from "./defaults.js";
 import { checkManifestReferences } from "./references.js";
 
 /**
- * Semantic checks on a manifest that passed its schema (specs/04 §3). Runs no generator and
- * renders no Handlebars: the template renderer adds that check in stage 02.
+ * Semantic checks on a manifest that passed its schema (specs/04 §3). Runs no generator.
  *
  * `raw` is the data as written. Pass it when `manifest` is what remained of an invalid file.
  */

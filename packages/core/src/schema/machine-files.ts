@@ -106,6 +106,10 @@ const InstanceState = z.looseObject({
 
 const ServiceState = z.looseObject({
   fingerprint: Digest,
+  /** Digest of each part of the configuration, to tell what changed. */
+  parts: z.record(z.string(), Digest).optional(),
+  /** Name of the asset the service belongs to. */
+  asset: AssetName.optional(),
   containerId: NonEmpty.optional(),
   /** Number of postStart steps that succeeded for this container. */
   completedHooks: z.int().min(0).default(0),

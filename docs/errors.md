@@ -7,6 +7,9 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | Code | Exit | Meaning | What to do |
 | --- | --- | --- | --- |
 | `LAM_E_INTERNAL` | 1 | An unexpected error inside LAM. | run again with --debug and report the output as a bug |
+| `LAM_E_FETCH_FAILED` | 1 | An artifact could not be downloaded or is not available for download. | check the network connection and try again |
+| `LAM_E_USAGE` | 2 | The command line is not valid. | run the command with --help |
+| `LAM_E_SELECTION_INVALID` | 2 | A command names an instance or profile that cannot be selected. | run lam list to see the instances of the project |
 | `LAM_E_FILE_UNREADABLE` | 3 | A file LAM needs does not exist or cannot be read. | check that the path exists and that you may read it |
 | `LAM_E_PROJECT_NOT_FOUND` | 3 | There is no lam.yaml at the given location. | run lam init to create one, or use -C &lt;dir> to select another project |
 | `LAM_E_YAML_SYNTAX` | 3 | A YAML file cannot be parsed. | fix the YAML syntax at the reported position |
@@ -27,6 +30,7 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | `LAM_E_INTERPOLATION_UNRESOLVED` | 3 | A `${…}` expression points at something that has no value. | correct the path or add a default, e.g. ${params.name ?? "value"} |
 | `LAM_E_INTERPOLATION_FILTER` | 3 | An interpolation filter is unknown or cannot process its input. | available filters: upper, lower, json, base64, urlencode, join(",") |
 | `LAM_E_INTERPOLATION_CYCLE` | 3 | Outputs refer to each other in a circle. | remove one of the references in the cycle |
+| `LAM_E_TEMPLATE_INVALID` | 3 | A file template is malformed or uses something that has no value. | available helpers: each, if, unless, json, eq; write \{{ for a literal {{ |
 | `LAM_E_PARAM_UNKNOWN` | 3 | A parameter is not declared by the asset. | run lam info &lt;asset> to list its parameters |
 | `LAM_E_PARAM_INVALID` | 3 | A parameter value does not satisfy the asset's rules for it. | run lam info &lt;asset> to see the accepted values |
 | `LAM_E_PARAM_REQUIRED` | 3 | A parameter without a default was not given a value. | set the parameter under with: in lam.yaml |
@@ -39,12 +43,16 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | `LAM_E_DIGEST_MISMATCH` | 3 | An artifact does not match its recorded digest. | fetch the artifact again; do not use the current copy |
 | `LAM_E_LOCK_MISMATCH` | 3 | lam.lock is missing, out of date, or disagrees with the content of an asset. | run lam install, or lam update &lt;instance> to accept new content |
 | `LAM_E_AMBIGUOUS_ASSET` | 3 | Several registries offer an asset with this name. | use the qualified form &lt;registry>/&lt;name> |
+| `LAM_E_ASSET_NOT_FOUND` | 3 | No catalog or registry offers the requested asset. | run lam search to list the available assets |
+| `LAM_E_PLATFORM_UNSUPPORTED` | 3 | An image does not exist for the platform containers run on. | choose an asset or version that supports the platform |
 | `LAM_E_EULA_REQUIRED` | 3 | An image requires accepting a license first. | run the command interactively, or set LAM_ACCEPT_EULA=&lt;id> after reading the license |
 | `LAM_E_GENERATOR_UNTRUSTED` | 3 | An asset wants to run generator code you have not approved. | review the generator, then pass --allow-generators |
 | `LAM_E_GENERATOR_TIMEOUT` | 3 | A generator did not finish in time. | generators must be small pure functions; check it for endless loops |
 | `LAM_E_RECORDING_UNSAFE` | 3 | A recorded payload cannot be sanitized. | exclude the request from the recording, or write its mapping by hand |
+| `LAM_E_RUNTIME_UNAVAILABLE` | 4 | The container runtime is missing, stopped or cannot do what is needed. | check that Docker is installed and running |
 | `LAM_E_OFFLINE_REQUIRED` | 6 | Something must be fetched, but LAM is offline. | run lam pull while online |
 | `LAM_E_INSTANCE_EXISTS` | 7 | The project already has an instance with this name. | choose another name with --as &lt;instance> |
+| `LAM_E_PROJECT_EXISTS` | 7 | The folder already contains a lam.yaml. | use --force to replace it |
 | `LAM_E_LOCKED` | 7 | Another lam process is changing this project. | wait for it to finish and try again |
 | `LAM_E_PORT_IN_USE` | 7 | A pinned host port is in use by something else. | pin another port under ports: in lam.yaml |
 | `LAM_E_VOLUME_INCOMPATIBLE` | 7 | Existing data does not match the engine version. | go back to the previous version and take a snapshot, or run lam reset to discard the data |

@@ -141,6 +141,20 @@
             "type": "string",
             "pattern": "^sha256:[0-9a-f]{64}$"
           },
+          "parts": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          },
+          "asset": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
           "containerId": {
             "type": "string",
             "minLength": 1

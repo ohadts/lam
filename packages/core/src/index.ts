@@ -1,6 +1,9 @@
 /** npm scope of every LAM package. Kept in one place so a rename stays trivial (ADR-010). */
 export const NPM_SCOPE = "@lam";
 
+/** Version of this package. A test keeps it equal to package.json. */
+export const CORE_VERSION = "0.0.0";
+
 export { ERROR_CODES, EXIT, type ExitCode, type LamErrorCode } from "./errors/codes.js";
 export { LamError, type LamErrorOptions } from "./errors/lam-error.js";
 export { renderErrorDocs } from "./errors/render-docs.js";
@@ -17,11 +20,83 @@ export {
 export { type FileKind, FILE_KINDS, migrate } from "./migrate/migrate.js";
 export { YamlFile } from "./yaml/yaml-file.js";
 
+export { secretOutputs } from "./manifest/defaults.js";
 export { checkManifest } from "./manifest/check.js";
 export { checkProject, checkProjectAssets } from "./project/check.js";
 export { type EditOperation, editProjectFile } from "./project/edit.js";
 
 export { type AssetRef, type Selector, formatAssetRef, parseAssetRef } from "./refs/asset-ref.js";
+export { NetworkGate } from "./net/gate.js";
+export {
+  type EffectiveSettings,
+  type Environment,
+  lamHome,
+  loadGlobalConfig,
+  resolveSettings,
+} from "./config/settings.js";
+export { type IdentifiedProject, identifyProject, loadProjectsRegistry } from "./state/identity.js";
+export {
+  type ProjectLockOptions,
+  isProcessRunning,
+  releaseHeldLocks,
+  withProjectLock,
+} from "./state/project-lock.js";
+export {
+  STATE_DIR,
+  type StateInspection,
+  StateStore,
+  ensureStateDir,
+} from "./state/state-store.js";
+export { removeUnfinished, writeFileAtomic } from "./util/atomic.js";
+export { canonicalJson, digestBytes, digestData } from "./util/digest.js";
+export { canonicalPath, pathKind, readTextIfExists } from "./util/files.js";
+export { closest, suggestionHint } from "./util/suggest.js";
+
+export { type LockEntry, type ResolvedAsset, loadAsset, matchesLock } from "./resolve/asset.js";
+export { type AssetFiles, DiskTree, type FileTree, MemoryTree } from "./resolve/file-tree.js";
+export {
+  type LockInput,
+  type LockResult,
+  type ResolvedInstance,
+  type ResolvedInstances,
+  cacheAssets,
+  loadLockFile,
+  lockProject,
+  renderLock,
+  verifyLock,
+} from "./resolve/lock.js";
+export { applyVersionShortcut, imageReferences, instanceParameters } from "./resolve/instance.js";
+export { ManifestCache } from "./resolve/manifest-cache.js";
+export { Resolver, type ResolverOptions } from "./resolve/resolver.js";
+export type {
+  AssetSummary,
+  ImageMetadataSource,
+  RegistrySource,
+  ReleaseSource,
+  RemoteAsset,
+} from "./resolve/sources.js";
+export { renderTemplate } from "./template/render.js";
+
+export {
+  type PlanChanges,
+  type ServiceChange,
+  type VolumeChange,
+  compareWithApplied,
+  serviceRecords,
+} from "./plan/changes.js";
+export {
+  MASK,
+  type Plan,
+  type PlannedEnv,
+  type PlannedInstance,
+  type PlannedService,
+  redact,
+} from "./plan/plan.js";
+export { type PlanInput, type PlanResult, createPlan } from "./plan/planner.js";
+export { type PortInterval, type PortProbe, SocketPortProbe } from "./plan/port-probe.js";
+export { portKey } from "./plan/ports.js";
+export { type Selection, selectInstances } from "./plan/selection.js";
+
 export { type RegistryLocator, parseRegistryLocator } from "./refs/registry.js";
 
 export {

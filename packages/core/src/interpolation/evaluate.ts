@@ -32,7 +32,7 @@ export function dataScope(
   };
 }
 
-function evaluateExpression(expression: Expression, scope: Scope): Evaluated {
+export function evaluateExpression(expression: Expression, scope: Scope): Evaluated {
   // Report the first alternative: later ones are only fallbacks.
   let missing: readonly PathSegment[] | undefined;
   for (const operand of expression.alternatives) {

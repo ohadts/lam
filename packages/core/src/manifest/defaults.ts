@@ -1,18 +1,21 @@
+import { assetScope, containerPorts } from "../interpolation/asset-scope.js";
 import { type Evaluated, type Scope, evaluate } from "../interpolation/evaluate.js";
 import { outputGraph, outputsScope } from "../interpolation/outputs.js";
 import type { PathSegment } from "../interpolation/parser.js";
 import { referencesIn } from "../interpolation/references.js";
 import type { Issue } from "../issues.js";
-import { isSecretParameter, validateParameters } from "../params/parameters.js";
-import type { AssetSpec } from "../schema/asset-manifest.js";
+import { validateParameters } from "../params/parameters.js";
+import { type AssetSpec, normalizeOutput } from "../schema/asset-manifest.js";
+import { LamError } from "../errors/lam-error.js";
 import { issueFrom } from "../schema/parse.js";
+import { renderTemplate } from "../template/render.js";
 import {
   containerPathProblem,
   pathsOverlap,
   relativePathProblem,
   samePath,
 } from "../util/paths.js";
-import { type DataPath, formatPath, getIn } from "../util/data.js";
+import { type DataPath, formatPath } from "../util/data.js";
 import { findCycles } from "../util/graph.js";
 import { interpolatedStrings } from "./references.js";
 
@@ -20,32 +23,55 @@ const PLACEHOLDER_HOST = "127.0.0.1";
 
 /** Values for everything a manifest can refer to that is known before any project exists. */
 function placeholderScope(spec: AssetSpec, params: Record<string, unknown>): Scope {
-  const service: Record<string, { host: string; ports: Record<string, number> }> = {};
-  const ports: Record<string, number> = {};
-  for (const [name, definition] of Object.entries(spec.services)) {
-    const own = definition.ports.map((port) => [port.name, port.container] as const);
-    service[name] = { host: PLACEHOLDER_HOST, ports: Object.fromEntries(own) };
-    Object.assign(ports, Object.fromEntries(own));
-  }
+  const service = Object.fromEntries(
+    Object.entries(spec.services).map(([name, definition]) => {
+      const ports = definition.ports.map((port) => [port.name, port.container] as const);
+      return [name, { host: PLACEHOLDER_HOST, ports: Object.fromEntries(ports) }];
+    }),
+  );
   const seed = Object.fromEntries(
     Object.keys(spec.data.seed?.accepts ?? {}).map((name) => [name, `/seed/${name}`]),
   );
-  const data: Record<string, unknown> = {
+  return assetScope(spec, {
     params,
-    ports,
+    ports: containerPorts(spec),
     service,
     seed,
     instance: { name: "example" },
     project: { name: "example", dir: "/project" },
     lam: { generatedDir: "/project/.lam/generated/example" },
-  };
+  });
+}
+
+/** Whether each output is secret, by declaration or because a secret goes into it. */
+export function secretOutputs(
+  spec: AssetSpec,
+  params: Record<string, unknown>,
+): Record<string, boolean> {
+  const scope = outputsScope(spec.outputs, placeholderScope(spec, params));
+  return Object.fromEntries(
+    Object.entries(spec.outputs).map(([name, output]) => {
+      try {
+        return [name, scope.lookup(["outputs", name])!.secret];
+      } catch (error) {
+        // Without a value for a required parameter only the declaration is known.
+        if (!(error instanceof LamError)) throw error;
+        return [name, normalizeOutput(output).secret];
+      }
+    }),
+  );
+}
+
+const UNKNOWN_INPUT = Symbol("unknown input");
+
+/** Stop rendering at a parameter without a default: what comes after it cannot be judged. */
+function withoutUnknown(scope: Scope, unknownParams: ReadonlySet<string>): Scope {
   return {
-    roots: [...Object.keys(data), "requires"],
+    roots: scope.roots,
     lookup(path) {
-      const value = getIn(data, path);
-      if (value === undefined) return undefined;
-      const secret = path[0] === "params" && isSecretParameter(spec.parameters, path.slice(1));
-      return { value, secret };
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- control flow, not an error
+      if (path[0] === "params" && unknownParams.has(String(path[1]))) throw UNKNOWN_INPUT;
+      return scope.lookup(path);
     },
   };
 }
@@ -117,6 +143,17 @@ export function evaluateDefaults(
     }
   };
   for (const [path, text] of interpolatedStrings(spec)) evaluateAt(path, text);
+  for (const [name, service] of Object.entries(spec.services)) {
+    service.files.forEach(({ template }, index) => {
+      const path = ["spec", "services", name, "files", index, "template"];
+      if (template === undefined || failed.has(formatPath(path))) return;
+      try {
+        renderTemplate(template, withoutUnknown(scope, unknownParams));
+      } catch (error) {
+        if (error !== UNKNOWN_INPUT) issues.push(issueFrom(error, path));
+      }
+    });
+  }
   return evaluation;
 }
 

@@ -1,0 +1,116 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: postgres
+  version: 0.1.0
+  title: PostgreSQL
+  description: Relational database.
+  tags: [database, sql]
+  homepage: https://www.postgresql.org
+  license: PostgreSQL
+  maintainers: [lam-core]
+
+spec:
+  versionParam: version
+  platforms: [linux/amd64, linux/arm64]
+
+  parameters:
+    version: { type: string, default: "16", enum: ["14", "15", "16", "17"] }
+    user: { type: string, default: lam }
+    password: { type: string, default: lam, secret: true }
+    databases:
+      { type: array, items: { type: string, pattern: "^[a-zA-Z_][a-zA-Z0-9_]*$" }, default: [app] }
+    extensions: { type: array, items: { type: string }, default: [] }
+
+  services:
+    main:
+      image: "postgres:${params.version}-alpine"
+      env:
+        POSTGRES_USER: "${params.user}"
+        POSTGRES_PASSWORD: "${params.password}"
+        POSTGRES_DB: "${params.databases[0]}"
+      ports:
+        - name: postgres
+          container: 5432
+          preferredHost: 5432
+          protocol: tcp
+      volumes:
+        - name: data
+          path: /var/lib/postgresql/data
+      files:
+        - target: /docker-entrypoint-initdb.d/00-lam-databases.sql
+          template: |
+            {{#each params.databases}}{{#unless @first}}CREATE DATABASE "{{this}}";{{/unless}}{{/each}}
+            {{#each params.extensions}}CREATE EXTENSION IF NOT EXISTS "{{this}}";{{/each}}
+      readiness:
+        exec: ["pg_isready", "-U", "${params.user}", "-d", "${params.databases[0]}"]
+        interval: 1s
+        timeout: 3s
+        retries: 60
+      resources:
+        memory: 256Mi
+
+  outputs:
+    host: "${service.main.host}"
+    port: "${service.main.ports.postgres}"
+    user: "${params.user}"
+    password: { value: "${params.password}", secret: true }
+    database: "${params.databases[0]}"
+    url: "postgresql://${params.user | urlencode}:${params.password | urlencode}@${outputs.host}:${outputs.port}/${outputs.database}"
+    jdbcUrl: "jdbc:postgresql://${outputs.host}:${outputs.port}/${outputs.database}"
+
+  env:
+    common:
+      DATABASE_URL: "${outputs.url}"
+      PGHOST: "${outputs.host}"
+      PGPORT: "${outputs.port}"
+      PGUSER: "${outputs.user}"
+      PGPASSWORD: "${outputs.password}"
+      PGDATABASE: "${outputs.database}"
+    spring:
+      spring.datasource.url: "${outputs.jdbcUrl}"
+      spring.datasource.username: "${outputs.user}"
+      spring.datasource.password: "${outputs.password}"
+    dotnet:
+      ConnectionStrings:Default: "Host=${outputs.host};Port=${outputs.port};Database=${outputs.database};Username=${outputs.user};Password=${outputs.password}"
+
+  shell:
+    service: main
+    command: ["psql", "-U", "${params.user}", "-d", "${params.databases[0]}"]
+
+  data:
+    compatibility: "postgres-${params.version}"
+    seed:
+      accepts:
+        sql: { kind: directory, glob: "*.sql" }
+      run:
+        - copyTo: { service: main, from: "${seed.sql}", to: /tmp/lam-seed }
+        - exec:
+            service: main
+            command:
+              [
+                "sh",
+                "-c",
+                'for f in /tmp/lam-seed/*.sql; do psql -v ON_ERROR_STOP=1 -U ${params.user} -d ${params.databases[0]} -f "$f" || exit 1; done',
+              ]
+    snapshot:
+      strategy: exec
+      dump:
+        service: main
+        command:
+          - sh
+          - -ec
+          - |
+            set -o pipefail
+            bootstrap=$(printf '%s' "$POSTGRES_USER" | sed 's/"/""/g')
+            pg_dumpall -U "$POSTGRES_USER" --roles-only --quote-all-identifiers |
+              grep -vxF "CREATE ROLE \"$bootstrap\";"
+            psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d template1 -Atc "SELECT datname FROM pg_database WHERE NOT datistemplate" |
+              while IFS= read -r db; do
+                pg_dump -U "$POSTGRES_USER" --clean --if-exists --create -- "$db" || exit 1
+              done
+        stdoutTo: dump.sql
+      restore:
+        service: main
+        command: ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "${params.user}", "-d", "template1"]
+        stdinFrom: dump.sql
