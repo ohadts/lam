@@ -11,7 +11,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 
 | # | Stage | Status | Closing commit | Notes |
 |---|---|---|---|---|
-| 00 | Bootstrap | done (docker-pending) | e7604c8 | All ACs pass; one `@docker` test not yet run |
+| 00 | Bootstrap | done | e7604c8 | All ACs pass; `@docker` test passed on 2026-12-24 |
 | 01 | Schemas & model | done | 7e10938 | All ACs pass; none needs Docker |
 | 02 | CLI shell & install | todo | | |
 | 03 | Runtime engine | todo | | |
@@ -27,7 +27,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 
 ## Docker-pending items
 <!-- e.g. AC-03.4, AC-03.5 — written but not yet run against real Docker -->
-- Stage 00: `packages/runtime-docker/src/docker.integration.test.ts` (compose v2 plugin present). No AC depends on it.
+- None. The stage 00 `@docker` test passed on 2026-12-24 (Docker 28.4.0, compose 2.39.2).
 
 ## Human-required items
 - AC-12.6: macOS + Windows smoke runs (docs/smoke-results/1.0.0.md)
@@ -97,3 +97,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 |---|---|---|---|
 | 2026-12-21 | no (daemon not running) | 00 | Bootstrapped the monorepo; `pnpm verify` green from a clean clone |
 | 2026-12-24 | no (daemon not running) | 01 | Schemas, validation, interpolation and lam.yaml editing in core; all `pnpm verify` steps and e2e green |
+| 2026-12-24 | yes (28.4.0) | 00 | Ran the pending `@docker` test; `pnpm verify` green with `LAM_TEST_DOCKER=required` |
