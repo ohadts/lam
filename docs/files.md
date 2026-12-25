@@ -28,6 +28,27 @@ Use `project.v1.json` for `lam.yaml` and `asset.v1.json` for manifests.
 | `settings`   | `offline`, `waitTimeout`, `bindAddress` and `portRange`                          |
 | `mockRecord` | `stripHeaders`, `redact` and `captureHeaders`, on top of the built-in protection |
 
+### Variables of the application
+
+```yaml
+env:
+  outputs:
+    - { format: dotenv, path: .env.lam }
+  include: [db, reports] # default: every enabled instance
+  prefix: { reports: REPORTS_ }
+  vars:
+    REPORTS_PORT_TEXT: "port ${assets.reports.outputs.port}"
+```
+
+- Every asset brings variables of its own, such as `DATABASE_URL`. Some have special ones for Spring
+  or .NET. When two instances produce the same name, give one of them a `prefix`. Names that differ
+  only in case count as the same on every operating system.
+- `include` limits these automatic variables. `vars` adds to them or replaces them, in every format.
+- An entry of `vars` that refers to an instance outside the selection is left out, with a notice.
+- `outputs` lists the files [`lam up`](cli.md) writes. Do not edit them.
+
+### Instances
+
 An instance has `use` (required), `with` (parameters), `ports` (host port pins by port name),
 `seed` and `enabled`.
 

@@ -275,3 +275,38 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** provisional
 **Context:** specs/02 says that `install` prefetches required images even with `--no-up`. This ends the interim state of ADR-121; the fake image file remains for tests.
 **Decision:** `install`, also with `--frozen-lockfile`, asks Docker for its platform and images and exits 4 when it does not run. `uninstall` works without Docker when the state knows no containers or data of the instance. `export compose` never needs it.
+
+### ADR-128 — Env formats
+**Status:** provisional
+**Decision:**
+- **dotenv** quotes only values that need it, because Spring reads such files as properties and `docker --env-file` knows no quotes. Single quotes come first, then double quotes. For the rest (`'` together with `"`, `$` or `\` in a value that needs quotes) npm dotenv and Docker Compose contradict each other; LAM follows Compose.
+- **shell** leaves out names that shells cannot export. In `env.outputs` the file extension selects the shell, so that the file does not depend on who runs `lam up`.
+- **spring-yaml** quotes every string, because Spring reads YAML 1.1. When `a` and `a.b` both have values, `a.b` stays one key. **dotnet-json** does the same with `:`.
+- `lam run` injects the `dotenv` variables.
+
+### ADR-129 — Who owns an env file
+**Status:** provisional
+**Context:** specs/03 §1 forbids overwriting tracked or unowned files without consent.
+**Decision:**
+- A file belongs to LAM when it starts with LAM's header or has the digest recorded in `state.json` (`envFiles`). JSON has no comments, so it relies on the digest.
+- Replacing any other file, or one that Git tracks, needs a yes or `--yes`. This is checked before containers change.
+- LAM adds a line to the project's `.gitignore` when Git does not ignore the file already. It asks `git` when it is installed.
+- `uninstall` only updates files that exist and belong to LAM. `down` leaves them alone, because ports stay the same.
+- Outputs cannot point at `lam.yaml`, `lam.lock`, `.lam/`, `.git/`, `.gitignore` or `.gitattributes`.
+
+### ADR-130 — Which instances the variables describe
+**Status:** provisional
+**Decision:**
+- After `up`, `restart` and `install`: the selected instances and all others that run, limited to the members of a `--profile` given explicitly.
+- `env`, `outputs` and `run --no-up` also describe selected instances that are stopped, with their pinned or last ports and a notice. Without Docker the state file is enough. Instances that never ran are left out.
+- After `uninstall`: the instances that run, or all that ever ran when none does.
+
+### ADR-131 — How `lam run` starts programs and passes on signals
+**Status:** spec-deviation
+**Context:** specs/06 §2 asks for `shell: true` for `.cmd` files. Node does not escape arguments then, so `a&b` would run `b`.
+**Decision:**
+- execa finds `.cmd` files and runs them through `cmd.exe` with escaped arguments, without `shell: true`.
+- When LAM is connected to a terminal, Ctrl-C reaches the program directly. LAM does not send it again, because many programs quit at once on the second one. Without a terminal LAM forwards it. Other signals are always forwarded.
+- Windows has no signals to forward, so there LAM ends the process tree with `taskkill /T /F`.
+- LAM waits for the program however long it takes.
+- `pg` is a development dependency, for the test that connects to PostgreSQL.

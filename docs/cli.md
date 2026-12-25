@@ -93,6 +93,14 @@ are replaced. Running `lam up` again when nothing changed does nothing.
 - `--wait-timeout` limits the wait for each service, for example `90s`.
 - `--dry-run` shows what would happen and checks ports and images, without changing anything.
 
+Finally LAM writes the files listed under `env.outputs` in `lam.yaml` and prints their paths. They
+contain the variables of the selected instances and of those that were already running. An explicit
+`--profile` limits them to its members. Missing files are written again, without touching containers.
+
+LAM adds each file to `.gitignore`. It asks before it replaces a file that it did not write or that
+is under version control. Without a terminal it stops before anything changes, unless you pass
+`--yes`.
+
 When something fails, everything that works keeps running, and the next `lam up` continues from
 there. After Ctrl-C, LAM names the containers that remain.
 
@@ -112,7 +120,8 @@ Shows the state, health, host ports and uptime of every service.
 
 ### `lam diff [instances…]`
 
-Shows what `lam up` would change, and why, without changing anything.
+Shows what `lam up` would change, and why, without changing anything. This includes the files under
+`env.outputs`, but not the values in them.
 
 ### `lam logs [targets…] [-f] [--since <time>] [--tail <lines>]`
 
@@ -126,6 +135,61 @@ Runs a command in a container and returns its exit code:
 ```bash
 lam exec db -- psql -U lam -c "select 1"
 ```
+
+### `lam env [--format <format>] [--shell <name>] [--write]`
+
+Prints the variables your application needs, with real credentials. Nothing is started. For
+instances that do not run, LAM uses the ports of the last time and says so.
+
+| Format              | For                                                                   |
+| ------------------- | --------------------------------------------------------------------- |
+| `dotenv`            | `.env` files (the default)                                            |
+| `shell`             | bash, zsh, fish and PowerShell                                        |
+| `json`              | Scripts                                                               |
+| `spring-properties` | Spring Boot, `application-<profile>.properties`                       |
+| `spring-yaml`       | Spring Boot, `application-<profile>.yml` ([guide](spring-boot.md))    |
+| `dotnet-json`       | .NET, `appsettings.<environment>.json`; `A:B` becomes a nested object |
+
+To set the variables in your current shell:
+
+```sh
+eval "$(lam env --format shell)"            # bash, zsh
+lam env --format shell | source             # fish
+lam env --shell pwsh | Invoke-Expression    # PowerShell
+```
+
+LAM recognizes the shell from the environment. `--shell` selects one of `bash`, `zsh`, `fish` and
+`pwsh`. In `env.outputs` the file extension decides: `.ps1`, `.fish`, or bash for everything else.
+
+`--write` writes the files under `env.outputs`, as `lam up` does.
+
+In `dotenv` files, quotes are only used where they are needed, because Spring and
+`docker run --env-file` do not understand them. Values that combine `'` with `"`, `$` or `\` and
+need quotes follow the rules of Docker Compose, which npm `dotenv` reads differently. Use `lam run`
+for such values.
+
+### `lam run [--no-up] -- <command…>`
+
+Starts the project like `lam up`, then runs a command with the `dotenv` variables:
+
+```sh
+lam run -- npm start
+```
+
+- The command gets your environment too. Variables of LAM win, and LAM names the ones it replaces.
+- It uses your terminal directly. LAM prints its own messages to stderr only.
+- `lam run` ends with the exit code of the command, or 128 plus the number of the signal that ended
+  it. Ctrl-C and other signals go to the command, which decides what to do.
+- `--no-up` starts nothing and uses what `lam env` would print.
+- The containers keep running afterwards.
+
+The program can print the credentials it receives. LAM does not filter its output.
+
+### `lam outputs <instance> [key] [--internal] [--show-secrets]`
+
+Prints how to reach an instance, or one value for use in scripts. `--internal` shows the addresses
+other containers of the project use. Secrets, and everything that contains one, appear as `••••`
+unless you pass `--show-secrets`.
 
 ### `lam shell <instance>` and `lam open <instance>`
 
@@ -161,6 +225,8 @@ Shows the versions of the CLI and its core, and the runtime. `lam --version` pri
 | 7    | Conflict, such as a port in use or a locked project |
 | 8    | A hook of an asset failed                           |
 | 130  | Interrupted                                         |
+
+`lam run` and `lam exec` return the exit code of the program they run.
 
 [Error codes](errors.md) lists the reasons behind them.
 

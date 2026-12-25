@@ -15,7 +15,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 01 | Schemas & model | done | 7e10938 | All ACs pass; none needs Docker |
 | 02 | CLI shell & install | done | e251f2a | All ACs pass; none needs Docker. Image digests come from fixtures until stage 03 (ADR-121) |
 | 03 | Runtime engine | done | 8effb72 | All ACs pass with Docker 28.4.0 on Windows and 28.5 on Linux; the Compose snapshot on macOS and Linux runs in CI |
-| 04 | Connections & env | in-progress | | |
+| 04 | Connections & env | done (docker-pending) | 7517a87 | All ACs pass, the `@docker` ones too. Four stage 03 suites must run again, see below; macOS signals run in CI |
 | 05 | Core catalog | todo | | |
 | 06 | Data lifecycle | todo | | |
 | 07 | HTTP mocks | todo | | |
@@ -27,7 +27,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 
 ## Docker-pending items
 <!-- e.g. AC-03.4, AC-03.5 — written but not yet run against real Docker -->
-- None. The stage 00 `@docker` test passed on 2026-12-24 (Docker 28.4.0, compose 2.39.2).
+- Regression run of the stage 03 suites with the code of stage 04: `lifecycle`, `recovery`, `projects` and `containers.integration.test.ts` in `packages/cli/src`. Docker Desktop was shut down on 2026-12-25 before the closing run. Then set stage 04 to `done`.
 
 ## Human-required items
 - AC-12.6: macOS + Windows smoke runs (docs/smoke-results/1.0.0.md)
@@ -159,10 +159,27 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 **Plan:**
 - [x] Env renderers, shell detection, child environment and file comparison in core
 - [x] Variables of running instances in scoped operations
-- [ ] Env files: ownership, Git, repair, `up`, `restart`, `install`, `uninstall`, `diff`
-- [ ] Commands `env`, `run` and `outputs`
-- [ ] Reduced example, tests with `FakeRuntime` and real Docker
-- [ ] Docs with a Spring Boot page, ADRs
+- [x] Env files: ownership, Git, repair, `up`, `restart`, `install`, `uninstall`, `diff`
+- [x] Commands `env`, `run` and `outputs`
+- [x] Reduced example, tests with `FakeRuntime` and real Docker
+- [x] Docs with a Spring Boot page, ADRs
+
+**Acceptance criteria** (tests in `packages/cli/src` unless a package is named):
+- [x] AC-04.1, AC-04.2 — `core: env/env.test.ts`; real shells in `run/child.test.ts`
+- [x] AC-04.3 — `env.integration.test.ts`
+- [x] AC-04.4, AC-04.6 — `env.test.ts`, and with the built binary in `e2e/src/cli.test.ts`
+- [x] AC-04.5 — `run/child.test.ts`; the whole program on Linux, with and without a terminal, in `stores.integration.test.ts`. macOS runs in CI
+- [x] AC-04.7, AC-04.8, AC-04.13, AC-04.14 — `env.test.ts`
+- [x] AC-04.9, AC-04.12, AC-04.15 — `env.test.ts`, `env.integration.test.ts`
+- [x] AC-04.10 — `env.test.ts`, `core: env/env.test.ts`
+- [x] AC-04.11 — `env.test.ts`, `core: env/env.test.ts`
+
+**Notes for next stage:**
+- `readConnections` (`cli: connections.ts`) tells how to reach instances without starting anything. `instanceOutputs` and `applicationEnv` in core evaluate them.
+- New catalog assets need `env.common`, and `spring` or `dotnet` blocks where those frameworks use other names. Without a block, `common` applies.
+- `applyPlan` writes env files last (`writeOutputs`). Seeds of stage 06 belong before that.
+- Assets with `requires` are still refused in the planner. When they come, `runningPeers` must add the providers of a profile (specs/03 §5).
+- `examples/spring-minimal` is the reduced example; stage 08 exercises `examples/lam.yaml`.
 
 <!-- Copy this block for each stage as you start it -->
 
@@ -174,3 +191,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-24 | yes (28.4.0) | 00 | Ran the pending `@docker` test; `pnpm verify` green with `LAM_TEST_DOCKER=required` |
 | 2026-12-24 | yes (28.4.0) | 02 | Resolver, lockfile, planner, state store and the first CLI commands; all `pnpm verify` steps and e2e green with `LAM_TEST_DOCKER=required` |
 | 2026-12-24 | yes (28.4.0) | 03 | Docker driver, apply engine and lifecycle commands; fixed a race in the project lock; all `pnpm verify` steps and e2e green with `LAM_TEST_DOCKER=required` |
+| 2026-12-25 | yes (28.4.0), shut down before the closing run | 04 | Env formats and files, `lam env`, `lam run`, `lam outputs`; lint, typecheck, unit, repo and e2e green, unit tests also in a Linux container; new Docker tests and the image store suite green; four older Docker suites pending |
