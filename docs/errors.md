@@ -8,6 +8,7 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | --- | --- | --- | --- |
 | `LAM_E_INTERNAL` | 1 | An unexpected error inside LAM. | run again with --debug and report the output as a bug |
 | `LAM_E_FETCH_FAILED` | 1 | An artifact could not be downloaded or is not available for download. | check the network connection and try again |
+| `LAM_E_COMMAND_FAILED` | 1 | The program given to lam run cannot be started. | check its name, and that it is installed and on the PATH |
 | `LAM_E_USAGE` | 2 | The command line is not valid. | run the command with --help |
 | `LAM_E_CONFIRMATION_REQUIRED` | 2 | The command needs a confirmation it did not get. | run it in a terminal and answer yes, or pass --yes |
 | `LAM_E_SELECTION_INVALID` | 2 | A command names an instance or profile that cannot be selected. | run lam list to see the instances of the project |

@@ -24,6 +24,7 @@ export class Reporter {
   readonly #options: ReporterOptions;
   /** What happened, for the debug log. */
   readonly entries: (LogEntry & { time: string })[] = [];
+  #stdoutReserved = false;
 
   constructor(options: ReporterOptions) {
     this.#options = options;
@@ -31,6 +32,11 @@ export class Reporter {
 
   get json(): boolean {
     return this.#options.json;
+  }
+
+  /** From now on, leave standard output to the program that this command runs. */
+  reserveStdout(): void {
+    this.#stdoutReserved = true;
   }
 
   log(entry: LogEntry): void {
@@ -53,7 +59,8 @@ export class Reporter {
   success(text: string): void {
     this.log({ event: "success", text });
     if (this.#options.json || this.#options.quiet) return;
-    this.#options.stdout.write(`${this.paint(32, this.#options.unicode ? "✔" : "v")} ${text}\n`);
+    const output = this.#stdoutReserved ? this.#options.stderr : this.#options.stdout;
+    output.write(`${this.paint(32, this.#options.unicode ? "✔" : "v")} ${text}\n`);
   }
 
   notice(text: string): void {

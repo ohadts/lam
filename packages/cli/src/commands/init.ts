@@ -1,7 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { LamError, parseProjectFile, pathKind, readTextIfExists, writeFileAtomic } from "@lam/core";
+import { LamError, parseProjectFile, pathKind, writeFileAtomic } from "@lam/core";
 import { type Context, lamYamlPath, requireValid } from "../context.js";
+import { appendLines } from "../env-files.js";
 
 const IGNORED = [".lam/", ".env.lam"];
 const ATTRIBUTES = ["lam/** text eol=lf"];
@@ -47,16 +48,4 @@ env:
     { project: { name, dir: cwd } },
     "Add your first asset with  lam install postgres",
   );
-}
-
-/** Add lines a file does not have yet, keeping its content and line endings. */
-async function appendLines(path: string, lines: readonly string[]): Promise<void> {
-  const text = (await readTextIfExists(path)) ?? "";
-  const normalize = (line: string): string => line.trim().replace(/^\/|\/$/g, "");
-  const present = new Set(text.split("\n").map(normalize));
-  const missing = lines.filter((line) => !present.has(normalize(line)));
-  if (missing.length === 0) return;
-  const eol = text.includes("\r\n") ? "\r\n" : "\n";
-  const separator = text === "" || text.endsWith("\n") ? "" : eol;
-  await writeFileAtomic(path, text + separator + missing.map((line) => line + eol).join(""));
 }

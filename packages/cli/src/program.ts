@@ -1,8 +1,10 @@
+import { ENV_FORMATS, SHELL_NAMES } from "@lam/core";
 import { Command } from "commander";
 import type { Context, GlobalFlags } from "./context.js";
 import { info, list, plan, search, version } from "./commands/inspect.js";
 import { clean } from "./commands/clean.js";
 import { exec, logs, open, shell } from "./commands/containers.js";
+import { type EnvOptions, env, outputs, run } from "./commands/env.js";
 import { exportToCompose } from "./commands/export.js";
 import { init } from "./commands/init.js";
 import { type InstallOptions, install, uninstall } from "./commands/install.js";
@@ -24,7 +26,7 @@ export type Action = (context: Context) => Promise<number | void> | void;
 export type Runner = (flags: GlobalFlags, command: string, action: Action) => Promise<void>;
 
 /** Define the command line. Without a runner it only describes itself, as for the help text. */
-export function createProgram(run: Runner = () => Promise.resolve()): Command {
+export function createProgram(runner: Runner = () => Promise.resolve()): Command {
   const program = new Command();
   program
     .name("lam")
@@ -46,7 +48,7 @@ export function createProgram(run: Runner = () => Promise.resolve()): Command {
     .exitOverride();
 
   const start = (command: Command, action: Action) =>
-    run(program.opts<GlobalFlags>(), command.name(), action);
+    runner(program.opts<GlobalFlags>(), command.name(), action);
 
   program
     .command("init")
@@ -162,6 +164,41 @@ export function createProgram(run: Runner = () => Promise.resolve()): Command {
     .argument("<instance>")
     .action((target: string, _options: unknown, command: Command) =>
       start(command, (context) => open(context, target)),
+    );
+
+  program
+    .command("env")
+    .description("print the variables your application needs, or write its env files")
+    .option("--format <format>", `one of ${ENV_FORMATS.join(", ")}; default: dotenv`)
+    .option("--shell <name>", `syntax for the shell format: ${SHELL_NAMES.join(", ")}`)
+    .option("--write", "write the files listed under env.outputs in lam.yaml")
+    .action((options: EnvOptions, command: Command) =>
+      start(command, (context) => env(context, options)),
+    );
+
+  program
+    .command("run")
+    .description("start the project, then run a command with its variables: lam run -- npm start")
+    .argument("<command...>")
+    .option("--no-up", "do not start anything first")
+    .action((words: string[], options: { up?: boolean }, command: Command) =>
+      start(command, (context) => run(context, words, options)),
+    );
+
+  program
+    .command("outputs")
+    .description("print how to reach an instance, or a single value")
+    .argument("<instance>")
+    .argument("[key]")
+    .option("--internal", "as other containers of the project reach it")
+    .option("--show-secrets", "show secret values")
+    .action(
+      (
+        name: string,
+        key: string | undefined,
+        options: { internal?: boolean; showSecrets?: boolean },
+        command: Command,
+      ) => start(command, (context) => outputs(context, name, key, options)),
     );
 
   program

@@ -22,6 +22,8 @@ import {
 } from "@lam/core";
 import { type Context, type Project, createToolbox, openProject, readProject } from "../context.js";
 import { confirm } from "../confirm.js";
+import { noteOmitted } from "../connections.js";
+import { describeEnvFiles, envFileConflict, writeEnvFiles } from "../env-files.js";
 import type { Reporter } from "../reporter.js";
 import { table } from "../reporter.js";
 import { type Session, inspectProject, prepareSession, stateWriter } from "../session.js";
@@ -98,9 +100,7 @@ export async function applySession(
       `services are reachable from other machines, because settings.bindAddress is ${plan.bindAddress}`,
     );
   }
-  for (const { variable, instances } of plan.env.omitted) {
-    reporter.notice(`${variable} is left out: it refers to ${instances.join(", ")}`);
-  }
+  noteOmitted(context, plan.env);
   for (const { from, to } of changes.renames) {
     reporter.warn(
       `${from} looks renamed to ${to}. ${to} starts with empty storage; the data of ${from} is kept`,
@@ -125,6 +125,13 @@ export async function applySession(
       waitTimeoutMs:
         waitTimeout === undefined ? toolbox.settings.waitTimeoutMs : parseTimeout(waitTimeout),
       ports,
+      writeOutputs: () =>
+        writeEnvFiles(
+          context,
+          project,
+          session.envFiles.map(({ file }) => file),
+          state,
+        ),
       emit: eventPrinter(reporter),
       signal,
     }));
@@ -253,7 +260,7 @@ function uptime(milliseconds: number): string {
 /** Status after `up`: everything planned is ready, so nothing needs another probe. */
 async function printStatus(
   context: Context,
-  { runtime, plan, observed }: Session,
+  { runtime, plan, observed, envFiles }: Session,
   changed: boolean,
 ): Promise<void> {
   const { services } = changed ? await runtime.observe(plan.project.id) : observed;
@@ -276,7 +283,13 @@ async function printStatus(
       };
     });
   const { id, name, dir } = plan.project;
-  context.reporter.result({ project: { id, name, dir }, services: rows }, renderStatus(rows));
+  const paths = envFiles.map(({ file }) => file.path);
+  context.reporter.result(
+    { project: { id, name, dir }, services: rows, envFiles: describeEnvFiles(envFiles) },
+    [renderStatus(rows), ...(paths.length > 0 ? [`Variables: ${paths.join(", ")}`] : [])].join(
+      "\n\n",
+    ),
+  );
 }
 
 export async function status(context: Context): Promise<void> {
@@ -444,7 +457,8 @@ export async function restart(context: Context, targets: readonly string[]): Pro
   await withProjectLock(dir, async () => {
     const project = await readProject(dir);
     // Check the plan first, so that a mistake in lam.yaml does not take running services down.
-    const before = await prepareSession(context, project, { targets });
+    const approved = new Set<string>();
+    const before = await prepareSession(context, project, { targets, approved });
     const names =
       targets.length === 0 ? before.selection.instances : withConsumers(targets, before.state);
     await ensureImages(
@@ -452,7 +466,7 @@ export async function restart(context: Context, targets: readonly string[]): Pro
       plannedServices(before.plan).filter(({ key }) => names.includes(instanceOfKey(key))),
     );
     await stopInstances(context, project, names, { kind: "restart" });
-    const session = await prepareSession(context, project, { targets: names });
+    const session = await prepareSession(context, project, { targets: names, approved });
     await printStatus(context, session, await applySession(context, session, {}, "restart"));
   });
 }
@@ -490,14 +504,23 @@ export async function diff(context: Context, targets: readonly string[]): Promis
   const session = await prepareSession(context, project, { targets, preview: true });
   const ports = portChanges(session);
   const { changes } = session;
-  context.reporter.result({ changes, ports }, describeChanges(changes, ports));
+  const envFiles = describeEnvFiles(session.envFiles);
+  noteOmitted(context, session.plan.env);
+  context.reporter.result({ changes, ports, envFiles }, describeChanges(session, ports));
 }
 
-function describeChanges(changes: PlanChanges, ports: ReturnType<typeof portChanges>): string {
+function describeChanges(
+  { changes, envFiles }: Session,
+  ports: ReturnType<typeof portChanges>,
+): string {
+  const files = envFiles.filter(({ action }) => action !== "unchanged");
   return [
     changesTable(changes),
     ...(ports.length > 0
       ? [ports.map(({ port, from, to }) => `port ${port}: ${from ?? "new"} -> ${to}`).join("\n")]
+      : []),
+    ...(files.length > 0
+      ? [files.map(({ file, action }) => `${file.path}: ${action}`).join("\n")]
       : []),
     ...changes.renames.map(({ from, to }) => `${from} looks renamed to ${to}; its data stays`),
   ].join("\n\n");
@@ -537,8 +560,15 @@ async function dryRun(
       problems.push({ code, message, hint });
     }
   }
+  for (const change of context.flags.yes ? [] : session.envFiles) {
+    const conflict = envFileConflict(change);
+    if (!conflict) continue;
+    const { code, message, hint } = conflict;
+    problems.push({ code, message, hint });
+  }
   const ports = portChanges(session);
-  const data = { changes, ports, downloads, problems };
+  const envFiles = describeEnvFiles(session.envFiles);
+  const data = { changes, ports, envFiles, downloads, problems };
   const [first] = problems;
   if (first) {
     throw new LamError(first.code, problems.map(({ message }) => message).join("\n"), {
@@ -547,5 +577,5 @@ async function dryRun(
     });
   }
   const pulls = downloads.map((ref) => `lam up will download ${ref}`);
-  context.reporter.result(data, [describeChanges(changes, ports), ...pulls].join("\n"));
+  context.reporter.result(data, [describeChanges(session, ports), ...pulls].join("\n"));
 }

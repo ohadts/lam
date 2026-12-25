@@ -1,7 +1,6 @@
 import {
   type LockResult,
   type Observation,
-  type ObservedService,
   type Plan,
   type PlanChanges,
   type Runtime,
@@ -16,9 +15,9 @@ import {
   findDamagedFiles,
   instanceOfKey,
   lockProject,
-  portKey,
   reconcile,
   renderLock,
+  runningPeers,
   selectInstances,
   writeFileAtomic,
 } from "@lam/core";
@@ -32,6 +31,9 @@ import {
   readLock,
 } from "./context.js";
 
+import { hasPorts, observedPorts, runningInstances } from "./connections.js";
+import { type EnvFileChange, approveEnvFiles, planEnvFiles } from "./env-files.js";
+
 export interface RunOptions {
   targets?: readonly string[];
   /** Overrides the global flag. */
@@ -39,6 +41,8 @@ export interface RunOptions {
   recreate?: boolean;
   /** Change nothing at all: no files, no downloads (specs/01 §10). */
   preview?: boolean;
+  /** Env files the user agreed to replace. Collects further answers. */
+  approved?: Set<string>;
 }
 
 /** Everything known about a project before containers are touched. */
@@ -55,6 +59,7 @@ export interface Session {
   ports: Record<string, number>;
   volumes: ReturnType<typeof bindVolumes>;
   changes: PlanChanges;
+  envFiles: EnvFileChange[];
 }
 
 /** State and resources of a project. With `preview`, a damaged state file stays where it is. */
@@ -89,7 +94,13 @@ export async function inspectProject(
 export async function prepareSession(
   context: Context,
   project: Project,
-  { targets = [], profile = context.flags.profile, recreate = false, preview = false }: RunOptions,
+  {
+    targets = [],
+    profile = context.flags.profile,
+    recreate = false,
+    preview = false,
+    approved,
+  }: RunOptions,
 ): Promise<Session> {
   const { reporter, services, env } = context;
   const toolbox = await createToolbox(context, project, { forceOffline: preview });
@@ -125,20 +136,32 @@ export async function prepareSession(
     const obsolete = !selection.scoped && !(assets[instance]?.enabled ?? false);
     return status === "running" && (selection.instances.includes(instance) || obsolete);
   });
+  const inUse = observedPorts(locked, observed.services);
+  const running = runningInstances(observed.services);
+  const peers = runningPeers(project.model, selection.instances, running, profile).filter(
+    (name) => {
+      const known = hasPorts(locked, name, inUse);
+      if (!known) reporter.notice(`the variables of ${name} are left out: its ports have changed`);
+      return known;
+    },
+  );
   const { plan, statePatch } = await createPlan({
     project: project.model,
     projectDir: project.dir,
     projectId: state.projectId,
     instances: locked.instances,
     selection,
-    allocatedPorts: { ...state.ports, ...observedPorts(locked, observed.services) },
+    allocatedPorts: { ...state.ports, ...inUse },
     heldPorts: new Set(held.flatMap(({ ports }) => ports.map(({ host }) => host))),
     settings,
     platform: info.platform,
     hostEnv: env,
     probe: services.probe,
+    peers: { names: peers, ports: inUse },
   });
   await checkMounts(plan);
+  const envFiles = await planEnvFiles(project, plan.env, state);
+  if (!preview) await approveEnvFiles(context, envFiles, approved);
   const damagedFiles = await findDamagedFiles(plan);
   return {
     project,
@@ -161,28 +184,8 @@ export async function prepareSession(
       damagedFiles,
       recreate,
     }),
+    envFiles,
   };
-}
-
-/** Ports running containers use, by the names their manifests give them. */
-function observedPorts(
-  { instances }: LockResult,
-  services: readonly ObservedService[],
-): Record<string, number> {
-  const result: Record<string, number> = {};
-  for (const { key, status, ports } of services) {
-    const instance = instanceOfKey(key);
-    const asset = instances.get(instance)?.asset;
-    const service = asset?.manifest.spec.services[key.slice(instance.length + 1)];
-    if (status !== "running" || !service) continue;
-    for (const { name, container, protocol } of service.ports) {
-      const bound = ports.find(
-        (port) => port.container === container && port.protocol === protocol,
-      );
-      if (bound) result[portKey(instance, name)] = bound.host;
-    }
-  }
-  return result;
 }
 
 export const stateWriter = (project: Project) => (state: StateFile) =>

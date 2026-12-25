@@ -10,6 +10,7 @@ import { fakeImageRuntime } from "./fake-images.js";
 import { createProgram } from "./program.js";
 import { type Output, Reporter, supportsUnicode } from "./reporter.js";
 import { readExcludedPorts } from "./run/excluded-ports.js";
+import { type InterceptSignals, runChild } from "./run/child.js";
 import { openUrl } from "./run/open-url.js";
 
 export interface MainOptions {
@@ -25,6 +26,8 @@ export interface MainOptions {
   stdin?: NodeJS.ReadStream;
   /** Cancels the command. */
   signal?: AbortSignal;
+  /** Hands signals to a program that runs in the foreground. */
+  intercept?: InterceptSignals;
   /** Replaces parts of the outside world in tests. */
   services?: Partial<Services>;
 }
@@ -69,9 +72,18 @@ export async function main(options: MainOptions): Promise<number> {
       ask: stdin && terminalPrompt(stdin, stderr, signal),
       tty: Boolean(stdin?.isTTY && stdout.isTTY),
       openUrl: (url) => openUrl(platform, url),
+      runChild: (child) =>
+        runChild({
+          ...child,
+          platform,
+          interactive: Boolean(stdin?.isTTY || stdout.isTTY || stderr.isTTY),
+          intercept: options.intercept ?? (() => () => undefined),
+        }),
       ...options.services,
     };
-    exitCode = (await action({ cwd, env, flags: globalFlags, reporter, services, signal })) ?? 0;
+    exitCode =
+      (await action({ cwd, env, os: platform, flags: globalFlags, reporter, services, signal })) ??
+      0;
   });
   for (const command of allCommands(program)) {
     command.configureOutput({

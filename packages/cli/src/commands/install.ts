@@ -40,6 +40,7 @@ import {
 
 import { type Session, inspectProject, prepareSession } from "../session.js";
 import { applySession, eventPrinter, stopInstances } from "./lifecycle.js";
+import { refreshEnvFiles } from "./env.js";
 
 export interface InstallOptions {
   as?: string;
@@ -218,6 +219,7 @@ async function lock(
 /** Problems the user solves by editing lam.yaml afterwards. They must not undo the installation. */
 const SOLVED_LATER: readonly LamErrorCode[] = [
   "LAM_E_ENV_COLLISION",
+  "LAM_E_CONFIRMATION_REQUIRED",
   "LAM_E_INTERPOLATION_UNRESOLVED",
   "LAM_E_PORT_IN_USE",
 ];
@@ -373,6 +375,7 @@ export async function uninstall(
       ([key]) => !unique.includes(key.split(".")[0]!),
     );
     await new StateStore(dir).write({ ...state, ports: Object.fromEntries(ports) });
+    await refreshEnvFiles(context, { dir, doc, model: parsed.model });
     const deleted = removed?.volumes ?? [];
     for (const name of unique) {
       const purged = deleted.some((key) => instanceOfKey(key) === name);

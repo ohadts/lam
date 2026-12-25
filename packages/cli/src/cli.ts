@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import { EXIT, releaseHeldLocks, removeUnfinished } from "@lam/core";
 import { main } from "./main.js";
+import type { ForwardedSignal } from "./run/child.js";
 
 /** How long a cancelled command may take to say what is left. */
 const GRACE_MS = 10_000;
 
 const cancel = new AbortController();
+let receiver: ((signal: ForwardedSignal) => void) | undefined;
 
 function exitNow(): void {
   removeUnfinished();
@@ -17,6 +19,7 @@ function exitNow(): void {
 
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
   process.on(signal, () => {
+    if (receiver) return receiver(signal);
     if (cancel.signal.aborted) exitNow();
     cancel.abort();
     setTimeout(exitNow, GRACE_MS).unref();
@@ -34,4 +37,8 @@ process.exitCode = await main({
   stderr: process.stderr,
   stdin: process.stdin,
   signal: cancel.signal,
+  intercept: (handler) => {
+    receiver = handler;
+    return () => (receiver = undefined);
+  },
 });

@@ -37,6 +37,11 @@ export const ERROR_CODES = {
     description: "An artifact could not be downloaded or is not available for download.",
     hint: "check the network connection and try again",
   },
+  LAM_E_COMMAND_FAILED: {
+    exitCode: EXIT.generic,
+    description: "The program given to lam run cannot be started.",
+    hint: "check its name, and that it is installed and on the PATH",
+  },
   LAM_E_USAGE: {
     exitCode: EXIT.usage,
     description: "The command line is not valid.",

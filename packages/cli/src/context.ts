@@ -28,6 +28,7 @@ import {
   resolveSettings,
 } from "@lam/core";
 import type { Reporter } from "./reporter.js";
+import type { ChildOptions } from "./run/child.js";
 
 export interface GlobalFlags {
   cwd?: string;
@@ -62,12 +63,16 @@ export interface Services {
   tty: boolean;
   /** Resolves to false when no browser could be opened. */
   openUrl: (url: string) => Promise<boolean>;
+  /** Run a program on this machine and return its exit code. */
+  runChild: (options: Pick<ChildOptions, "command" | "args" | "cwd" | "env">) => Promise<number>;
 }
 
 export interface Context {
   /** Absolute folder the command works in, after applying -C. */
   cwd: string;
   env: Environment;
+  /** Operating system of this machine. */
+  os: NodeJS.Platform;
   flags: GlobalFlags;
   reporter: Reporter;
   services: Services;

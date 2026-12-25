@@ -40,6 +40,16 @@ export const StatusOutputSchema = z.strictObject({
       containerId: z.string().nullable(),
     }),
   ),
+  /** Only after commands that write them. */
+  envFiles: z
+    .array(
+      z.strictObject({
+        path: z.string(),
+        format: z.string(),
+        action: z.enum(["create", "update", "unchanged"]),
+      }),
+    )
+    .optional(),
 });
 
 export const InfoOutputSchema = z.strictObject({
