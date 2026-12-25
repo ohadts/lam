@@ -62,6 +62,8 @@ export interface ConformanceOptions {
   readyWithinMs?: number;
   /** Step 4: write something with a real client and read it back. */
   use: (started: Started) => Promise<void>;
+  /** Further tests by name, after step 4. */
+  checks?: Record<string, (started: Started) => Promise<void>>;
   /** For assets that keep data: what `use` wrote is still there in new containers. */
   persists?: (started: Started) => Promise<void>;
 }
@@ -114,7 +116,15 @@ function describeStatic(folder: string, name: string): void {
 }
 
 function describeRunning(folder: string, name: string, options: ConformanceOptions): void {
-  const { params = {}, others = {}, files = {}, readyWithinMs = 60_000, use, persists } = options;
+  const {
+    params = {},
+    others = {},
+    files = {},
+    readyWithinMs = 60_000,
+    use,
+    checks = {},
+    persists,
+  } = options;
   let project: Project;
   let runtime: Runtime;
   let started: Started | undefined;
@@ -154,6 +164,10 @@ function describeRunning(folder: string, name: string, options: ConformanceOptio
   it("AC-05.2: step 4, a real client can write and read", async () => {
     await use(running());
   });
+
+  for (const [title, check] of Object.entries(checks)) {
+    it(title, () => check(running()));
+  }
 
   if (persists) {
     it("keeps its data when the containers are replaced", { timeout: 300_000 }, async () => {

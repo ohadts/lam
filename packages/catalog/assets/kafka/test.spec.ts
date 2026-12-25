@@ -56,26 +56,27 @@ describeAsset(import.meta.url, {
       ["orders", 3],
     ]);
 
-    // AC-05.3: from this machine …
     const producer = clientOf(started).producer();
     await producer.connect();
     await producer.send({ topic: "orders", messages: [{ value: "from the host" }] });
     await producer.disconnect();
     await expectMessage(started, "from the host");
-
-    // … and from another container, each reading what the other wrote.
-    const { bootstrapServers } = started.internal;
-    expect(bootstrapServers).toBe("it-main:9092");
-    await inOtherContainer(
-      started,
-      `echo "from a container" | ./kafka-console-producer.sh --bootstrap-server ${bootstrapServers} --topic orders`,
-    );
-    const seen = await inOtherContainer(
-      started,
-      `./kafka-console-consumer.sh --bootstrap-server ${bootstrapServers} --topic orders --from-beginning --max-messages 2 --timeout-ms 20000`,
-    );
-    expect(seen).toContain("from the host");
-    await expectMessage(started, "from a container");
+  },
+  checks: {
+    async "AC-05.3: this machine and another container read what the other wrote"(started) {
+      const { bootstrapServers } = started.internal;
+      expect(bootstrapServers).toBe("it-main:9092");
+      await inOtherContainer(
+        started,
+        `echo "from a container" | ./kafka-console-producer.sh --bootstrap-server ${bootstrapServers} --topic orders`,
+      );
+      const seen = await inOtherContainer(
+        started,
+        `./kafka-console-consumer.sh --bootstrap-server ${bootstrapServers} --topic orders --from-beginning --max-messages 2 --timeout-ms 20000`,
+      );
+      expect(seen).toContain("from the host");
+      await expectMessage(started, "from a container");
+    },
   },
   persists: (started) => expectMessage(started, "from a container"),
 });

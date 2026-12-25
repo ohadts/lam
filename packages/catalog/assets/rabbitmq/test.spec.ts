@@ -44,36 +44,6 @@ describeAsset(import.meta.url, {
   },
   readyWithinMs: 120_000,
   async use(started) {
-    // AC-05.4: queues, exchanges and bindings come from the parameters.
-    await eventually(async () => {
-      expect(await readTopology(started, "queues")).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ name: "orders", durable: true }),
-          expect.objectContaining({
-            name: "audit",
-            durable: false,
-            arguments: { "x-max-length": 10 },
-          }),
-        ]),
-      );
-      expect(await readTopology(started, "exchanges")).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ name: "direct-one", type: "direct" }),
-          expect.objectContaining({ name: "events", type: "topic" }),
-        ]),
-      );
-      expect(await readTopology(started, "bindings")).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            source: "events",
-            destination: "orders",
-            routing_key: "order.*",
-          }),
-          expect.objectContaining({ destination: "direct-one", destination_type: "exchange" }),
-        ]),
-      );
-    });
-
     await withChannel(started, async (channel) => {
       for (const text of ["first", "kept"]) {
         channel.publish("events", "order.created", Buffer.from(text), { persistent: true });
@@ -81,6 +51,38 @@ describeAsset(import.meta.url, {
       await channel.waitForConfirms();
     });
     await receive(started, "orders", "first");
+  },
+  checks: {
+    async "AC-05.4: queues, exchanges and bindings come from the parameters"(started) {
+      await eventually(async () => {
+        expect(await readTopology(started, "queues")).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ name: "orders", durable: true }),
+            expect.objectContaining({
+              name: "audit",
+              durable: false,
+              arguments: { "x-max-length": 10 },
+            }),
+          ]),
+        );
+        expect(await readTopology(started, "exchanges")).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ name: "direct-one", type: "direct" }),
+            expect.objectContaining({ name: "events", type: "topic" }),
+          ]),
+        );
+        expect(await readTopology(started, "bindings")).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              source: "events",
+              destination: "orders",
+              routing_key: "order.*",
+            }),
+            expect.objectContaining({ destination: "direct-one", destination_type: "exchange" }),
+          ]),
+        );
+      });
+    },
   },
   persists: (started) => receive(started, "orders", "kept"),
 });
