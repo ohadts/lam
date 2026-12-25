@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
+import { fakeImage } from "./fake-images.js";
 
 /** What `--json` promises to scripts. Strict, so that a new field is a deliberate change. */
 export const ListOutputSchema = z.strictObject({
@@ -92,12 +92,14 @@ export const InfoOutputSchema = z.strictObject({
 
 /** Digests for image references, for the file named by LAM_FAKE_IMAGES. */
 export function fixtureDigests(refs: readonly string[]): Record<string, Record<string, string>> {
-  const digest = (text: string) => `sha256:${createHash("sha256").update(text).digest("hex")}`;
   return Object.fromEntries(
     refs.map((ref) => [
       ref,
       Object.fromEntries(
-        ["linux/amd64", "linux/arm64"].map((platform) => [platform, digest(ref + platform)]),
+        ["linux/amd64", "linux/arm64"].map((platform) => [
+          platform,
+          fakeImage(ref, platform).digest,
+        ]),
       ),
     ]),
   );

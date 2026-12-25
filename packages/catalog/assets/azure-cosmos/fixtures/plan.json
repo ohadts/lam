@@ -22,8 +22,8 @@
           "hostname": "it-main",
           "image": {
             "ref": "mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-EN20261123",
-            "digest": "sha256:7b995d009384f9c97da1aa357bbf3644ea4e42c31461a6e4ee858f8e6bc1cbee",
-            "reference": "mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-EN20261123@sha256:7b995d009384f9c97da1aa357bbf3644ea4e42c31461a6e4ee858f8e6bc1cbee"
+            "digest": "sha256:c9dc6d920bb5b902043d4dd7c493a24e225612abdd910f9e470454ad5a38022c",
+            "reference": "mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-EN20261123@sha256:c9dc6d920bb5b902043d4dd7c493a24e225612abdd910f9e470454ad5a38022c"
           },
           "env": {
             "PROTOCOL": "http",
@@ -91,7 +91,7 @@
           "memory": "2Gi",
           "dependsOn": [],
           "parts": {
-            "image": "sha256:e7790534045f0b7a695529a46806c8b300975a133bcf1add461989401cc64a52",
+            "image": "sha256:45363540cca9e86cb8b713844f951b2cdeffd1a25f1caccc183c08d1bc0941c6",
             "env": "sha256:1fecb73c49576b3b5efae2fd34242dec0e9c87023de4c11e0be5e0500e21b4d3",
             "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "ports": "sha256:a60b3917d90416e4fe764a26920f1a38e5e6e36cf1c0b6a129dad30dfb01e1b4",
@@ -100,7 +100,7 @@
             "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "resources": "sha256:7b555ab52d556b9f4207a7a79dbf584303e5aaed3a6303e57450787ef5c1d54a"
           },
-          "fingerprint": "sha256:d700efae799811925ebd831fac8e6678eeae38e033931c09e78ad9ad6fdc07cf"
+          "fingerprint": "sha256:b76fe1975cab8fd75be38c78fb2030d627224c348f2dec4db27efd10697bb374"
         }
       ],
       "outputs": {
@@ -152,5 +152,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:a48b6f0268a3da394610da039aeae12752a690f9bd9e40ff0e2fe6e8462c47e4"
+  "hash": "sha256:2c851c2421567d38ab7b6db9a4b261706acf367d4851ff24e78729726b6fa32d"
 }

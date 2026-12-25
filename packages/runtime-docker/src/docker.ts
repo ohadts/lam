@@ -59,6 +59,12 @@ export class Docker {
     return this.#options.platform;
   }
 
+  /** Options for `spawn` that also end the command with `signal`. */
+  cancelledBy(signal: AbortSignal | undefined): { cancelSignal?: AbortSignal } {
+    const signals = [this.#options.signal, signal].filter((item) => item !== undefined);
+    return signals.length > 0 ? { cancelSignal: AbortSignal.any(signals) } : {};
+  }
+
   /** Start a command. The caller handles its result. */
   spawn<const Extra extends Options>(args: readonly string[], options?: Extra) {
     const { env, signal } = this.#options;
@@ -76,12 +82,11 @@ export class Docker {
   async try(args: readonly string[], options: TryOptions = {}): Promise<DockerResult> {
     const { signal, timeout, env, stdin = "ignore", stdout: output } = options;
     const own = this.#options.signal;
-    const signals = [own, signal].filter((item) => item !== undefined);
     const run = () =>
       this.spawn(args, {
         stdin,
         ...(output === undefined ? {} : { stdout: output }),
-        ...(signals.length > 0 ? { cancelSignal: AbortSignal.any(signals) } : {}),
+        ...this.cancelledBy(signal),
         ...(timeout === undefined ? {} : { timeout }),
         ...(env ? { env: { ...this.#options.env, ...env } } : {}),
       } as Options); // The types only know descriptor 0, but any open one works.

@@ -22,8 +22,8 @@
           "hostname": "it-main",
           "image": {
             "ref": "wiremock/wiremock:3.13.3",
-            "digest": "sha256:08ae36eced90635d89205efb3a36e24c0876b854227900037a2bc51952795d97",
-            "reference": "wiremock/wiremock:3.13.3@sha256:08ae36eced90635d89205efb3a36e24c0876b854227900037a2bc51952795d97"
+            "digest": "sha256:3fd1b62ef96e208a39c97e6ffc735af775a2a5f2abbed85e34e1085116768d63",
+            "reference": "wiremock/wiremock:3.13.3@sha256:3fd1b62ef96e208a39c97e6ffc735af775a2a5f2abbed85e34e1085116768d63"
           },
           "env": {
             "JAVA_OPTS": "-XX:MaxRAMPercentage=70",
@@ -89,7 +89,7 @@
           "memory": "512Mi",
           "dependsOn": [],
           "parts": {
-            "image": "sha256:645c567d3bc11216e6f9b95448b9e16d31a3aa0e7cc1f549243206201c748501",
+            "image": "sha256:bdaaba75ffe30f403750d1a650eb79d886a518a67d46150ebfea9a148beb71b4",
             "env": "sha256:e43010afda3901fbe13418019c4ddff7d0c32a7316bab03f035840c8511a57d9",
             "command": "sha256:555cd7856e020126b75bba7b25bfa876ad220bc9566eab9c3a97e150bd9474ed",
             "ports": "sha256:69f0bc48c2f7c045cfb044d67e09ceb1069146d551a08be2e2ffbbc6969dd319",
@@ -98,7 +98,7 @@
             "mounts": "sha256:1bf62c0a3e286db8e32c1f11827da261201a9b4e26a2124ff603c2e211568681",
             "resources": "sha256:ca59077d6440bd5dc90ee9c004074062d92f88e9274e9f3dcde58892a9c038f0"
           },
-          "fingerprint": "sha256:0f2621d7b687033d8b753e0179b09db9bbefbd2b21f8a9c86c4f98c8f736bec7"
+          "fingerprint": "sha256:627c9adaed00b97eacfa650ceb37073649d524f707da435194b72f73c70b8a0d"
         }
       ],
       "outputs": {
@@ -148,5 +148,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:9dc78f9cf3c9ab28c002a6b361291cdc61f7ffe1ab19047ad7b5cb0139adea71"
+  "hash": "sha256:c5338c1c87b6ce9838abcd46253528dbd880456beead24fd6a3c8dfbea8883f3"
 }

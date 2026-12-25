@@ -8,6 +8,8 @@ export interface RuntimeInfo {
   /** Platform of the engine, such as linux/amd64. */
   platform: string;
   memoryBytes: number;
+  /** How far the clock of the engine is ahead of this machine's. Left out when unknown. */
+  clockSkewMs?: number;
 }
 
 export type ContainerStatus = "created" | "running" | "paused" | "restarting" | "exited" | "dead";
@@ -100,7 +102,25 @@ export interface ImageOps extends ImageMetadataSource {
   /** Find the locked image locally. Throws when an image that claims to be it has other content. */
   locate(ref: string, digest: string): Promise<LocatedImage>;
   /** Download exactly the locked image. Only call this through the NetworkGate. */
-  pull(ref: string, digest: string, onProgress?: (text: string) => void): Promise<void>;
+  pull(
+    ref: string,
+    digest: string,
+    onProgress?: (text: string) => void,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  /**
+   * The bytes of the platform manifest with this digest, as the registry stores them. Undefined
+   * when they are not cached and `fetch` is not set, which needs the NetworkGate.
+   */
+  manifest(
+    ref: string,
+    digest: string,
+    options?: { fetch?: boolean; signal?: AbortSignal },
+  ): Promise<Uint8Array | undefined>;
+  /** Remember a manifest from elsewhere, so that `locate` recognises its image. */
+  storeManifest(digest: string, manifest: Uint8Array): Promise<void>;
+  /** The only name an archive gives its image. */
+  archiveName(ref: string, digest: string): string;
   /** Write an archive that `load` accepts on every kind of image store. */
   save(ref: string, digest: string, path: string): Promise<void>;
   load(path: string): Promise<void>;

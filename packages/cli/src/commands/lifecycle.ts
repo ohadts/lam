@@ -228,7 +228,8 @@ async function interrupted(context: Context, { plan, project }: Session): Promis
   return new LamError("LAM_E_INTERRUPTED", `interrupted${names}`);
 }
 
-async function rememberProject(context: Context, state: StateFile): Promise<void> {
+/** List the project in `~/.lam/projects.json`, which says whose cached images are in use. */
+export async function rememberProject(context: Context, state: StateFile): Promise<void> {
   const home = lamHome(context.env);
   const { projectId, projectPath: path, lastApplied } = state;
   const known = (await loadProjectsRegistry(home)).projects[projectId];
@@ -701,7 +702,7 @@ async function dryRun(
       problems.push({
         code: "LAM_E_OFFLINE_REQUIRED",
         message: `the image ${image.ref} is not available locally`,
-        hint: "run lam up once while online",
+        hint: "run lam pull while online",
       });
     } catch (error) {
       if (!(error instanceof LamError)) throw error;

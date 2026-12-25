@@ -22,8 +22,8 @@
           "hostname": "it-main",
           "image": {
             "ref": "postgres:16-alpine",
-            "digest": "sha256:4a022c07005f0f654d527cd28c63dcff8f39c1a31013f70ba58ed81f836059c3",
-            "reference": "postgres:16-alpine@sha256:4a022c07005f0f654d527cd28c63dcff8f39c1a31013f70ba58ed81f836059c3"
+            "digest": "sha256:a51e5099a7a30340aea61a888ccab4be48a626fd067835c64731f25eb7f211a5",
+            "reference": "postgres:16-alpine@sha256:a51e5099a7a30340aea61a888ccab4be48a626fd067835c64731f25eb7f211a5"
           },
           "env": {
             "POSTGRES_USER": "lam",
@@ -84,7 +84,7 @@
           "memory": "256Mi",
           "dependsOn": [],
           "parts": {
-            "image": "sha256:306b29367782037ae94ffd4912bbc77441163f68e334736e720377f24f75d19b",
+            "image": "sha256:62bc0c505542e100abb1087ba93e3746cd7ba16af20fd776e41557712a98d018",
             "env": "sha256:5c95b5087062697f6cbe395191af651035c2990c925a52fc0961b91eb4a1a989",
             "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "ports": "sha256:46209a35b0c2d98b4615a14e34786f6662b397e567228c3736479c0ae4919d78",
@@ -93,7 +93,7 @@
             "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "resources": "sha256:8d6de49f5e12451c83ab797ab95626c10724e420ccb5fb8a9a7a8e7e73a126b1"
           },
-          "fingerprint": "sha256:a13a20d36535ec495f1f80edc141a987ad0687c408a30cf829466ea6e972458f"
+          "fingerprint": "sha256:7808187380df3b1b1e0461f38a50c2103640ec4691f1679295408aca9bb0a2a6"
         }
       ],
       "outputs": {
@@ -175,5 +175,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:5ad258dcef5045e6baaa8e5e6e3a4f6c8c0a1e29e540be4cc542b244b0a7dcac"
+  "hash": "sha256:fce3e5a99f3e757121aca0e5314a2983f8b6764a46ee44e31c1863d263dbf208"
 }

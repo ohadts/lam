@@ -151,7 +151,7 @@ async function requestedApprovals(
 }
 
 /** New instances and what they need, or all enabled ones. */
-function selectAll(
+export function selectAll(
   { assets }: LockResult["project"],
   instances: LockResult["instances"],
   added: readonly string[],
@@ -237,7 +237,7 @@ async function startAdded(
   return true;
 }
 
-async function lock(
+export async function lock(
   context: Context,
   project: Project,
   { gate, resolver, runtime }: Toolbox,

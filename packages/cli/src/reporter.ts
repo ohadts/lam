@@ -67,6 +67,13 @@ export class Reporter {
     output.write(`${this.paint(32, this.#options.unicode ? "✔" : "v")} ${text}\n`);
   }
 
+  /** Symbol for the result of a check. */
+  mark(status: "pass" | "warn" | "fail"): string {
+    const { unicode } = this.#options;
+    if (status === "pass") return this.paint(32, unicode ? "✔" : "v");
+    return status === "warn" ? this.paint(33, "!") : this.paint(31, unicode ? "✖" : "x");
+  }
+
   notice(text: string): void {
     this.log({ event: "notice", text });
     if (!this.#options.quiet) this.#options.stderr.write(`${text}\n`);

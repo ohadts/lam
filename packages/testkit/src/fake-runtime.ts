@@ -17,6 +17,7 @@ import {
   plannedServices,
 } from "@lam/core";
 import { fixtureDigests } from "./cli-output.js";
+import { fakeImage, saveFakeImage } from "./fake-images.js";
 
 async function filesBelow(path: string): Promise<Record<string, string>> {
   if (!(await stat(path)).isDirectory()) return { "": await readFile(path, "utf8") };
@@ -44,6 +45,13 @@ export class FakeRuntime implements Runtime {
   readonly logLines = new Map<string, LogLine[]>();
   /** Images available locally, as `<ref>@<digest>`. */
   readonly localImages = new Set<string>();
+  /** Digests of the manifests LAM has cached. */
+  readonly manifests = new Set<string>();
+  /** Names given by loaded archives. */
+  readonly loadedNames = new Set<string>();
+  clockSkewMs = 0;
+  /** Called before a download. May throw or wait. */
+  onPull: (ref: string, signal?: AbortSignal) => void | Promise<void> = () => undefined;
   /** Thrown by every call when set. */
   unavailable?: LamError;
   /** Result of a command. By default everything succeeds. */
@@ -71,6 +79,13 @@ export class FakeRuntime implements Runtime {
     this.signal?.throwIfAborted();
   }
 
+  #image(ref: string, digest: string) {
+    const images = ["linux/amd64", "linux/arm64"].map((platform) => fakeImage(ref, platform));
+    const found = images.find((image) => image.digest === digest);
+    if (!found) throw new Error(`there is no image ${ref} with the digest ${digest}`);
+    return found;
+  }
+
   #startedAt(): string {
     return new Date(1_700_000_000_000 + ++this.#counter * 1000).toISOString();
   }
@@ -86,7 +101,12 @@ export class FakeRuntime implements Runtime {
   /* eslint-disable @typescript-eslint/require-await */
   async detect(): Promise<RuntimeInfo> {
     this.#check();
-    return { version: "fake", platform: this.platform, memoryBytes: this.memoryBytes };
+    return {
+      version: "fake",
+      platform: this.platform,
+      memoryBytes: this.memoryBytes,
+      clockSkewMs: this.clockSkewMs,
+    };
   }
 
   async observe(projectId?: string): Promise<Observation> {
@@ -261,17 +281,39 @@ export class FakeRuntime implements Runtime {
     locate: async (ref, digest) => {
       this.#check();
       const reference = `${ref}@${digest}`;
-      return this.localImages.has(reference)
+      const loaded =
+        this.manifests.has(digest) && this.loadedNames.has(this.images.archiveName(ref, digest));
+      return loaded || this.localImages.has(reference)
         ? { status: "present", reference }
         : { status: "missing" };
     },
-    pull: async (ref, digest) => {
+    pull: async (ref, digest, _onProgress, signal) => {
       this.#check();
       this.calls.push(`pull ${ref}`);
+      await this.onPull(ref, signal);
       this.localImages.add(`${ref}@${digest}`);
     },
-    save: async () => undefined,
-    load: async () => undefined,
+    manifest: async (ref, digest, { fetch = false } = {}) => {
+      this.#check();
+      if (!fetch && !this.manifests.has(digest)) return undefined;
+      if (fetch) this.calls.push(`manifest ${ref}`);
+      this.manifests.add(digest);
+      return Buffer.from(this.#image(ref, digest).manifest);
+    },
+    storeManifest: async (digest) => void this.manifests.add(digest),
+    archiveName: (ref, digest) =>
+      `lam.local/${ref.replaceAll(":", "-")}:${digest.slice("sha256:".length)}`,
+    save: async (ref, digest, path) => {
+      this.#check();
+      this.calls.push(`save ${ref}`);
+      await saveFakeImage(path, this.#image(ref, digest), this.images.archiveName(ref, digest));
+    },
+    load: async (path) => {
+      this.#check();
+      const names = /"RepoTags":\["([^"]+)"/.exec(await readFile(path, "latin1"))!;
+      this.calls.push(`load ${names[1]!.replace(/:.*/, "")}`);
+      this.loadedNames.add(names[1]!);
+    },
   };
   /* eslint-enable @typescript-eslint/require-await */
 }

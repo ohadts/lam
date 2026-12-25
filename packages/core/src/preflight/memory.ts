@@ -29,6 +29,18 @@ export function memoryShortages(
   });
 }
 
+/**
+ * Memory the services of some instances are expected to use together. Services without
+ * `resources.memory` do not count, so this is a lower limit.
+ */
+export function expectedMemory(instances: ResolvedInstances, names: Iterable<string>): number {
+  return [...names].reduce((sum, name) => {
+    const services = instances.get(name)?.asset.manifest.spec.services ?? {};
+    const sizes = Object.values(services).map(({ resources }) => resources?.memory);
+    return sizes.reduce((all, size) => all + (size === undefined ? 0 : memoryBytes(size)), sum);
+  }, 0);
+}
+
 export function describeShortage({ instance, needed, availableBytes }: MemoryShortage): string {
   const gigabytes = (availableBytes / UNITS.Gi).toFixed(1);
   return `${instance} needs Docker to have ${needed.replace("Gi", " GiB").replace("Mi", " MiB")} of memory, but it has ${gigabytes} GiB; it may fail to start`;

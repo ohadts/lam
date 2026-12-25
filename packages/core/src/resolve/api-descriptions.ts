@@ -1,10 +1,9 @@
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
-import { get as httpGet } from "node:http";
-import { get as httpsGet } from "node:https";
 import { isAbsolute, join, posix, relative } from "node:path";
 import { parseDocument } from "yaml";
 import { LamError } from "../errors/lam-error.js";
+import { download } from "../net/download.js";
 import type { NetworkGate } from "../net/gate.js";
 import { STATE_DIR } from "../state/state-store.js";
 import { writeFileAtomic } from "../util/atomic.js";
@@ -18,8 +17,6 @@ const MAIN = "openapi.json";
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 const MAX_DOCUMENTS = 200;
 const MAX_BYTES = 20 * 1024 * 1024;
-const MAX_REDIRECTS = 5;
-const DOWNLOAD_TIMEOUT_MS = 60_000;
 
 /** A document from the internet, as recorded in lam.lock. */
 export interface LockedSpec {
@@ -49,16 +46,32 @@ export const isUrl = (source: string): boolean => /^[a-z][a-z0-9+.-]+:\/\//i.tes
 /** A URL for messages: queries may contain credentials. */
 const shown = (url: string): string => url.replace(/\?.*$/s, "?…");
 
+export interface ApiDescriptionOptions {
+  projectDir: string;
+  /** Folder of downloaded documents. */
+  specsDir?: string | undefined;
+  gate: NetworkGate;
+}
+
+export const specsDirOf = (projectDir: string): string =>
+  join(projectDir, STATE_DIR, "cache", "specs");
+
+/** Where a downloaded document is kept. */
+export const specFile = (specsDir: string, digest: string): string =>
+  join(specsDir, digest.slice("sha256:".length));
+
 /**
  * Reads OpenAPI descriptions from the project or the internet (specs/05, `openapi-mock`).
  * Downloads are kept in `.lam/cache/specs` by digest, so everything works offline afterwards.
  */
 export class ApiDescriptions {
   readonly #projectDir: string;
+  readonly #specsDir: string;
   readonly #gate: NetworkGate;
 
-  constructor({ projectDir, gate }: { projectDir: string; gate: NetworkGate }) {
+  constructor({ projectDir, specsDir = specsDirOf(projectDir), gate }: ApiDescriptionOptions) {
     this.#projectDir = projectDir;
+    this.#specsDir = specsDir;
     this.#gate = gate;
   }
 
@@ -135,23 +148,22 @@ export class ApiDescriptions {
       throw new LamError("LAM_E_LOCK_MISMATCH", `${shown(url)} is not in lam.lock`);
     }
     if (locked) {
-      const cached = await readFile(this.#cachePath(locked.digest)).catch(() => undefined);
+      const cached = await readFile(specFile(this.#specsDir, locked.digest)).catch(() => undefined);
       if (cached && digestBytes(cached) === locked.digest) return cached;
     }
-    const bytes = await this.#gate.request(`download ${shown(url)}`, () => download(url));
+    const bytes = await download(this.#gate, url, {
+      name: shown(url),
+      maxBytes: MAX_BYTES,
+      check: (next) => checkedUrl(next, url),
+    });
     const digest = digestBytes(bytes);
     if (locked && digest !== locked.digest) {
       throw new LamError("LAM_E_DIGEST_MISMATCH", `${shown(url)} has changed since it was locked`, {
         hint: "review the change, then run lam update <instance> to accept it",
       });
     }
-    await writeFileAtomic(this.#cachePath(digest), bytes);
+    await writeFileAtomic(specFile(this.#specsDir, digest), bytes);
     return bytes;
-  }
-
-  #cachePath(digest: string): string {
-    const name = digest.slice("sha256:".length);
-    return join(this.#projectDir, STATE_DIR, "cache", "specs", name);
   }
 }
 
@@ -262,46 +274,4 @@ function withoutRequestChecks(node: unknown): unknown {
         return [key, withoutRequestChecks(Object.fromEntries(operation))];
       }),
   );
-}
-
-/** Only call this through the NetworkGate. */
-function download(url: string, redirects = MAX_REDIRECTS): Promise<Buffer> {
-  const failed = (reason: string, cause?: unknown): LamError =>
-    new LamError("LAM_E_FETCH_FAILED", `cannot download ${shown(url)}: ${reason}`, { cause });
-  return new Promise((resolve, reject) => {
-    const get = url.startsWith("https:") ? httpsGet : httpGet;
-    const options = {
-      agent: false,
-      headers: { accept: "application/json, application/yaml, */*" },
-      signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
-    };
-    const call = get(url, options, (response) => {
-      const { statusCode = 0, headers } = response;
-      if (statusCode >= 300 && statusCode < 400 && headers.location !== undefined) {
-        response.resume();
-        if (redirects === 0) return reject(failed("too many redirects"));
-        try {
-          const target = checkedUrl(new URL(headers.location, url).href, url);
-          resolve(download(target, redirects - 1));
-        } catch (error) {
-          reject(error instanceof Error ? error : failed(String(error)));
-        }
-        return;
-      }
-      if (statusCode !== 200) {
-        response.resume();
-        return reject(failed(`the server answered with status ${statusCode}`));
-      }
-      const chunks: Buffer[] = [];
-      let size = 0;
-      response.on("data", (chunk: Buffer) => {
-        size += chunk.length;
-        if (size > MAX_BYTES) call.destroy(new Error("it is too large"));
-        else chunks.push(chunk);
-      });
-      response.on("end", () => resolve(Buffer.concat(chunks)));
-      response.on("error", (error) => reject(failed(error.message, error)));
-    });
-    call.on("error", (error) => reject(failed(error.message, error)));
-  });
 }

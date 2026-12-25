@@ -22,8 +22,8 @@
           "hostname": "it-main",
           "image": {
             "ref": "apache/kafka:3.9.2",
-            "digest": "sha256:945208d2ea80b1ce75cf0d622e3ae5c8920a9dc762cfebbe237ff653e401609b",
-            "reference": "apache/kafka:3.9.2@sha256:945208d2ea80b1ce75cf0d622e3ae5c8920a9dc762cfebbe237ff653e401609b"
+            "digest": "sha256:4fc49d431ef920079fa87de306fc7a5439e8b249eed8ae7d2857ef8d7ccc158b",
+            "reference": "apache/kafka:3.9.2@sha256:4fc49d431ef920079fa87de306fc7a5439e8b249eed8ae7d2857ef8d7ccc158b"
           },
           "env": {
             "KAFKA_NODE_ID": 1,
@@ -88,7 +88,7 @@
           "memory": "1Gi",
           "dependsOn": [],
           "parts": {
-            "image": "sha256:0eeee696475c50e5d3befb69b275a70daebecf51d5fa7f389dab332ed72a61d8",
+            "image": "sha256:f23d55e9307d77385fc68532c1ef705c26f4cf76f342dce7a653cdb74635224a",
             "env": "sha256:5ad5f1df68a58810b6e1f8dbe94b83248674542f942884b8cfb059ffd4dfbcaf",
             "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "ports": "sha256:1e990d208a92786ca0cbeb323785d5a4413fd766c3f1832bff5d273b9e5fee2c",
@@ -97,7 +97,7 @@
             "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "resources": "sha256:e3011aa0bfa33bc017412af0792114086560e6ef2f3ba9b60bbaf82ad004617f"
           },
-          "fingerprint": "sha256:421e9370ac40fa7a08a8e2144997f4f6dba72a737a8d587ff9919c400d26d19a"
+          "fingerprint": "sha256:232b183d7a92504a1b328698d32897b6ebe303f7d36fcba53604f74963150c5c"
         }
       ],
       "outputs": {
@@ -151,5 +151,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:eedcbe55548cbc8f19eaef8b72fcf54eee37f3938e0e2a046cedd87762a4f65c"
+  "hash": "sha256:b82159a6edc3c204e48c6b839800219801a99fe76eb7fc5ce2f8e15755efd32b"
 }

@@ -22,8 +22,8 @@
           "hostname": "it-main",
           "image": {
             "ref": "rabbitmq:3.13-management-alpine",
-            "digest": "sha256:7ccb3664377de5d2a77e728e98f5d6f824cc9e8e165d243f7e9481377952771e",
-            "reference": "rabbitmq:3.13-management-alpine@sha256:7ccb3664377de5d2a77e728e98f5d6f824cc9e8e165d243f7e9481377952771e"
+            "digest": "sha256:042a810715319508e06646b25e74ee04a2690401e7d6d6d59528e68ab8be2a1f",
+            "reference": "rabbitmq:3.13-management-alpine@sha256:042a810715319508e06646b25e74ee04a2690401e7d6d6d59528e68ab8be2a1f"
           },
           "env": {
             "RABBITMQ_NODENAME": "rabbit@localhost"
@@ -95,7 +95,7 @@
           "memory": "512Mi",
           "dependsOn": [],
           "parts": {
-            "image": "sha256:f311c7917582ab252aa459dd7b03ab421e340afdf2a558da6ff83a7366b94365",
+            "image": "sha256:99d836d47bfbb28906eea17bf731e98debcfb268cbd3b5f3c99be6b31819be47",
             "env": "sha256:28aecb1a7780fcbfeddef70886d2fc73ab98a3c13a569f03cefe82c1b64dab1c",
             "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "ports": "sha256:7815712527b635491beaa60da67c55658b7ada0b92dcb7add6c0a4d4170fc3f3",
@@ -104,7 +104,7 @@
             "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "resources": "sha256:ca59077d6440bd5dc90ee9c004074062d92f88e9274e9f3dcde58892a9c038f0"
           },
-          "fingerprint": "sha256:5127d6128a61f1b56740d361709e7abca458c3d8878c66f5bfe910f538ec0673"
+          "fingerprint": "sha256:36717a344f72f2cb4cce09e57d2122091d8ab9cec5f72f52f2e9b8c365867321"
         }
       ],
       "outputs": {
@@ -165,5 +165,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:856f8f8d70cb53e2c8ea6d68f55bf03b97c86fa2f29d5460799baee9b6aa7f0d"
+  "hash": "sha256:67ad4516cf5c758efe8be9d810bb9c2457e0e2e084d6c6c7782a3b12c62d631d"
 }

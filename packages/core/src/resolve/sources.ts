@@ -39,7 +39,8 @@ export interface RegistrySource {
 
 /** Digests by platform for an image reference, as the image registry reports them now. */
 export interface ImageMetadataSource {
-  resolve(ref: string): Promise<Readonly<Record<string, string>>>;
+  /** Only call this through the NetworkGate, as everything that takes a signal. */
+  resolve(ref: string, signal?: AbortSignal): Promise<Readonly<Record<string, string>>>;
 }
 
 /** Downloads the files of an earlier release of a built-in, named by the release index. */

@@ -22,8 +22,8 @@
           "hostname": "it-main",
           "image": {
             "ref": "axllent/mailpit:v1.35.1",
-            "digest": "sha256:9ab08646675d395c80cc4d00bf3eb9cdd0dc9f869bf8571e1109225c61ff7255",
-            "reference": "axllent/mailpit:v1.35.1@sha256:9ab08646675d395c80cc4d00bf3eb9cdd0dc9f869bf8571e1109225c61ff7255"
+            "digest": "sha256:2e1d369cdbe093335d135aff3241db84e28d3b86b3fcff8798ee20aef69c9f02",
+            "reference": "axllent/mailpit:v1.35.1@sha256:2e1d369cdbe093335d135aff3241db84e28d3b86b3fcff8798ee20aef69c9f02"
           },
           "env": {
             "MP_SMTP_AUTH_ACCEPT_ANY": true,
@@ -67,7 +67,7 @@
           "memory": "128Mi",
           "dependsOn": [],
           "parts": {
-            "image": "sha256:a50dae2ab4694f2f2178c6b3b456dc94c7838f0d4b9e23357cb918e540fedad4",
+            "image": "sha256:eb44d59794560040b2b050f80657986b0a38883a680f2a0d98116657ed8fac73",
             "env": "sha256:9a1c3b1db517ade2326a02faa0ee83e3c368634d9e78b03556f27e9c802b6aab",
             "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "ports": "sha256:50860e85a31ca9a0a7b5507d19d2c6cd6e7cbeab0270cd6ce9a707a70d96fd5e",
@@ -76,7 +76,7 @@
             "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "resources": "sha256:a2d2054afaab6364c875ad13f715819130c88ec13ce31538745aafd81b222a4f"
           },
-          "fingerprint": "sha256:f6d75cf14aaa2551601032c1f14f6c164944b347baa113ab073450a2cead546a"
+          "fingerprint": "sha256:b9f93215f9300e465318aed11b5397c7220071eee0fa8414b7c0497e7ffcdb7c"
         }
       ],
       "outputs": {
@@ -114,5 +114,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:91c41dee10a5b6a89dcd340d935c27b39ca7d35ab975c512cbe3654673088c79"
+  "hash": "sha256:0d73bed869510257a64d0691a7cec9d256c1c6d119c633284818936d6a35f50e"
 }

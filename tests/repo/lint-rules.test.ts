@@ -80,3 +80,49 @@ describe("AC-00.4: only the runtime may spawn processes", () => {
     expect(await bansExeca("packages/cli/src/program.ts")).toBe(true);
   });
 });
+
+describe("AC-09.1: only the NetworkGate leads to the outside", () => {
+  const CLI = "packages/cli/src/program.ts";
+  const RESOLVER = "packages/core/src/resolve/resolver.ts";
+
+  it.each([
+    [CORE, `import "node:https";`],
+    [CORE, `import "node:dns/promises";`],
+    [CORE, `import "undici";`],
+    [RESOLVER, `import { connect } from "node:net"; void connect;`],
+    [CLI, `import "node:http";`],
+    ["packages/cli/src/run/child.ts", `import "node:https";`],
+    ["packages/runtime-docker/src/images.ts", `import "node:https";`],
+    ["packages/catalog/src/index.ts", `import "node:https";`],
+  ])("%s rejects: %s", async (file, code) => {
+    expect(await lint(file, code)).toContain(RULE);
+  });
+
+  it.each([
+    [CORE, `await import("node:https");`],
+    [CORE, `await import("node:dns/promises");`],
+    [CLI, `await fetch("https://example.com");`],
+    [CLI, `new WebSocket("wss://example.com");`],
+    ["packages/runtime-docker/src/images.ts", `await fetch("https://example.com");`],
+    [CLI, `declare const images: { pull(): void }; images.pull();`],
+    [CLI, `declare const runtime: { images: { pull(): void } }; runtime.images.pull();`],
+    [RESOLVER, `declare const releases: { fetch(): void }; releases.fetch();`],
+    [RESOLVER, `declare const source: { fetch(): void }; source.fetch();`],
+  ])("%s rejects the call: %s", async (file, code) => {
+    expect(await lint(file, `${code} export {};`)).toContain("no-restricted-syntax");
+  });
+
+  it.each([
+    [
+      CLI,
+      `declare const gate: { request(run: () => void): void }; declare const images: { pull(): void };
+       gate.request(() => images.pull());`,
+    ],
+    ["packages/core/src/net/download.ts", `import { get } from "node:https"; void get;`],
+    ["packages/core/src/engine/probes.ts", `import { connect } from "node:net"; void connect;`],
+  ])("%s allows: %s", async (file, code) => {
+    const rules = await lint(file, `${code} export {};`);
+    expect(rules).not.toContain(RULE);
+    expect(rules).not.toContain("no-restricted-syntax");
+  });
+});

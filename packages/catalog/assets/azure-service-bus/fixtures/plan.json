@@ -22,8 +22,8 @@
           "hostname": "it-sql",
           "image": {
             "ref": "mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04",
-            "digest": "sha256:2111c9d9ce63d111212b82db9f58293038c461a606ffdf3ed53ba7b49a346736",
-            "reference": "mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:2111c9d9ce63d111212b82db9f58293038c461a606ffdf3ed53ba7b49a346736"
+            "digest": "sha256:f42058c8a37014437941957e33cdcde5fef8c1d41a8ea95a99ae43c0b3ec8ca6",
+            "reference": "mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:f42058c8a37014437941957e33cdcde5fef8c1d41a8ea95a99ae43c0b3ec8ca6"
           },
           "env": {
             "ACCEPT_EULA": "Y",
@@ -54,7 +54,7 @@
           "memory": "2Gi",
           "dependsOn": [],
           "parts": {
-            "image": "sha256:987442aa8471b306df48f9865e1f177c106a0b386e21522ab92b14434197ad40",
+            "image": "sha256:44dea48a63b9e5444935a7229728cbfa736b52c68bbee5e1a7ef0bbe52bce119",
             "env": "sha256:9ca90dfec32e14a06cf2857df21791d57e45f9438e5d85473f548a769528a0f5",
             "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "ports": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -63,15 +63,15 @@
             "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "resources": "sha256:7b555ab52d556b9f4207a7a79dbf584303e5aaed3a6303e57450787ef5c1d54a"
           },
-          "fingerprint": "sha256:df0a74577b33eb6b897c1d15bba647b2e0722f054f7bf1e4d9815e7bb4ec06dd"
+          "fingerprint": "sha256:9ad5bf876f009781c85ddd1eb5c2ced05af76615ffba794b006938266d880acb"
         },
         {
           "key": "it/main",
           "hostname": "it-main",
           "image": {
             "ref": "mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1",
-            "digest": "sha256:dfb3a4a4dfbb1524317bd5dd419568035d743fc63509e3595f5e83d344bdc192",
-            "reference": "mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1@sha256:dfb3a4a4dfbb1524317bd5dd419568035d743fc63509e3595f5e83d344bdc192"
+            "digest": "sha256:5e6a1d11247ce4e0e97d0964abc8f6a974595ae3d03be1ce7907789410b4af8a",
+            "reference": "mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1@sha256:5e6a1d11247ce4e0e97d0964abc8f6a974595ae3d03be1ce7907789410b4af8a"
           },
           "env": {
             "ACCEPT_EULA": "Y",
@@ -136,7 +136,7 @@
             "it/sql"
           ],
           "parts": {
-            "image": "sha256:632b388940375408668e57ffae5acdadf304f086dcd8e5ef96560592890fc645",
+            "image": "sha256:574ed7169e161d3101ae136d6ec77d885045aab2ed7c24be92ad8deb94b78a91",
             "env": "sha256:28b23531dc5b43fb06ac2045994eed4a78c2d34358f1cf5bf4aec2acde7e1732",
             "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "ports": "sha256:6246d7fa0c220cb84e37b6d0d665d2261dae6c29b367e9ba4382e10c6ea6dc2e",
@@ -145,7 +145,7 @@
             "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "resources": "sha256:e3011aa0bfa33bc017412af0792114086560e6ef2f3ba9b60bbaf82ad004617f"
           },
-          "fingerprint": "sha256:0675608e7eec5cf54439daf3d6a1a0661095d1f9e641754844fe8f49609bb0f9"
+          "fingerprint": "sha256:83afef491118efca8e7e2729cd2276f0e4a6a1add90f5491fa2f18d32ed04ef5"
         }
       ],
       "outputs": {
@@ -184,5 +184,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:f2febdb7d71ac4be18c3efc7e8a90dff0d2cb94f1d4a02a3ce337469db34e3f5"
+  "hash": "sha256:16a3ee44897dc94d7388060e1aa2f6579ddae0e1c6b90b314ffd70d5c0448140"
 }

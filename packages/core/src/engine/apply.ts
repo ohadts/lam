@@ -66,7 +66,13 @@ export interface SeedOptions {
 
 /** Download the locked images that are not here yet, and return what containers use. */
 export async function ensureImages(
-  { runtime, gate, emit }: Pick<ApplyInput, "runtime" | "gate" | "emit">,
+  {
+    runtime,
+    gate,
+    emit,
+  }: Pick<ApplyInput, "gate" | "emit"> & {
+    runtime: Pick<Runtime, "images">;
+  },
   services: readonly { key: string; image: Pick<PlannedService["image"], "ref" | "digest"> }[],
 ): Promise<Map<string, string>> {
   const pending = new Map<string, Promise<string>>();
@@ -76,12 +82,18 @@ export async function ensureImages(
   }: Pick<PlannedService["image"], "ref" | "digest">): Promise<string> => {
     let found = await runtime.images.locate(ref, digest);
     if (found.status === "missing") {
-      await gate.request(`pull the image ${ref}`, async () => {
-        emit({ type: "image.pull", image: ref });
-        await runtime.images.pull(ref, digest, (text) =>
-          emit({ type: "image.progress", image: ref, text }),
-        );
-      });
+      await gate.request(
+        `pull the image ${ref}`,
+        async ({ signal, progress }) => {
+          emit({ type: "image.pull", image: ref });
+          const onProgress = (text: string): void => {
+            progress();
+            emit({ type: "image.progress", image: ref, text });
+          };
+          await runtime.images.pull(ref, digest, onProgress, signal);
+        },
+        ref,
+      );
       found = await runtime.images.locate(ref, digest);
     }
     if (found.status === "present") return found.reference;

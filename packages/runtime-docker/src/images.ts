@@ -37,8 +37,8 @@ export class DockerImages implements ImageOps {
     this.#cacheDir = cacheDir;
   }
 
-  async resolve(ref: string): Promise<Record<string, string>> {
-    const bytes = await this.#fetchManifest(ref);
+  async resolve(ref: string, signal?: AbortSignal): Promise<Record<string, string>> {
+    const bytes = await this.#fetchManifest(ref, signal);
     const manifest = parseManifest(bytes, ref);
     if (manifest.manifests) {
       return Object.fromEntries(
@@ -50,14 +50,13 @@ export class DockerImages implements ImageOps {
       );
     }
     // A single image names its platform only in its configuration.
-    const { exitCode, stdout } = await this.#docker.try([
-      "buildx",
-      "imagetools",
-      "inspect",
-      ref,
-      "--format",
-      "{{.Image.OS}}/{{.Image.Architecture}}",
-    ]);
+    const { exitCode, stdout } = await this.#docker.try(
+      [
+        ...["buildx", "imagetools", "inspect", ref],
+        ...["--format", "{{.Image.OS}}/{{.Image.Architecture}}"],
+      ],
+      signal ? { signal } : {},
+    );
     const platform = exitCode === 0 ? stdout.trim() : "";
     if (!/^[a-z0-9]+\/[a-z0-9]+$/.test(platform)) {
       throw new LamError("LAM_E_FETCH_FAILED", `cannot tell which platform ${ref} is for`);
@@ -87,18 +86,30 @@ export class DockerImages implements ImageOps {
     ref: string,
     digest: string,
     onProgress: (text: string) => void = () => undefined,
+    signal?: AbortSignal,
   ): Promise<void> {
     const reference = `${repositoryOf(ref)}@${digest}`;
-    const process = this.#docker.spawn(["pull", reference], { stdin: "ignore", all: true });
+    const process = this.#docker.spawn(["pull", reference], {
+      stdin: "ignore",
+      all: true,
+      ...this.#docker.cancelledBy(signal),
+    });
     let output = "";
     for await (const line of process.iterable({ from: "all" })) {
       output += `${line}\n`;
-      if (/pull complete|download complete|already exists/i.test(line)) onProgress(line.trim());
+      if (/pulling from|pull complete|download complete|already exists/i.test(line))
+        onProgress(line.trim());
     }
     const { exitCode } = await process;
     if (exitCode !== 0) throw fetchFailed(ref, output);
     // Needed only to recognise the image after save and load, so a failure is no problem here.
-    await this.#manifest(ref, digest, { fetch: true }).catch(() => undefined);
+    await this.manifest(ref, digest, { fetch: true, ...(signal ? { signal } : {}) }).catch(
+      () => undefined,
+    );
+  }
+
+  archiveName(ref: string, digest: string): string {
+    return localName(ref, digest);
   }
 
   async save(ref: string, digest: string, path: string): Promise<void> {
@@ -106,7 +117,7 @@ export class DockerImages implements ImageOps {
     if (found.status === "missing") {
       throw new LamError("LAM_E_OFFLINE_REQUIRED", `the image ${ref} is not available locally`);
     }
-    const name = localName(ref, digest);
+    const name = this.archiveName(ref, digest);
     await this.#docker.run(["tag", found.reference, name]);
     await this.#docker.run(["image", "save", "--output", path, name]);
   }
@@ -125,8 +136,8 @@ export class DockerImages implements ImageOps {
   }
 
   async #hasConfigOf(id: string, digest: string, ref: string): Promise<boolean> {
-    const manifest = await this.#manifest(ref, digest, { fetch: false });
-    const wanted = manifest?.config?.digest;
+    const manifest = await this.manifest(ref, digest);
+    const wanted = manifest && parseManifest(manifest, ref).config?.digest;
     if (wanted === undefined) return false;
     return id === wanted || (await this.#configOf(id)) === wanted;
   }
@@ -160,29 +171,38 @@ export class DockerImages implements ImageOps {
     return exitCode === 0 ? content : undefined;
   }
 
-  async #manifest(
+  #manifestPath(digest: string): string {
+    return join(this.#cacheDir, "manifests", `${digest.replace("sha256:", "")}.json`);
+  }
+
+  async manifest(
     ref: string,
     digest: string,
-    { fetch }: { fetch: boolean },
-  ): Promise<Manifest | undefined> {
-    const path = join(this.#cacheDir, "manifests", `${digest.replace("sha256:", "")}.json`);
-    let bytes: Uint8Array | undefined = await readFile(path).catch(() => undefined);
-    if (bytes && sha256(bytes) !== digest) bytes = undefined;
-    if (!bytes && fetch) {
-      bytes = await this.#fetchManifest(`${repositoryOf(ref)}@${digest}`);
-      if (sha256(bytes) !== digest) return undefined;
-      await writeFileAtomic(path, bytes);
-    }
-    return bytes && parseManifest(bytes, ref);
+    { fetch = false, signal }: { fetch?: boolean; signal?: AbortSignal } = {},
+  ): Promise<Uint8Array | undefined> {
+    const cached = await readFile(this.#manifestPath(digest)).catch(() => undefined);
+    if (cached && sha256(cached) === digest) return cached;
+    if (!fetch) return undefined;
+    const bytes = await this.#fetchManifest(`${repositoryOf(ref)}@${digest}`, signal);
+    if (sha256(bytes) !== digest) return undefined;
+    await this.storeManifest(digest, bytes);
+    return bytes;
+  }
+
+  async storeManifest(digest: string, manifest: Uint8Array): Promise<void> {
+    if (sha256(manifest) !== digest) throw new Error("the manifest does not have this digest");
+    await writeFileAtomic(this.#manifestPath(digest), manifest);
   }
 
   /** The exact bytes the registry stores, because their hash is the digest. */
-  async #fetchManifest(ref: string): Promise<Uint8Array> {
+  async #fetchManifest(ref: string, signal?: AbortSignal): Promise<Uint8Array> {
     const result = await this.#docker.spawn(["buildx", "imagetools", "inspect", "--raw", ref], {
       stdin: "ignore",
       encoding: "buffer",
       stripFinalNewline: false,
+      ...this.#docker.cancelledBy(signal),
     });
+    signal?.throwIfAborted();
     if (result.exitCode === 0) return result.stdout;
     throw fetchFailed(ref, Buffer.from(result.stderr ?? []).toString());
   }

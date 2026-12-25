@@ -14,6 +14,7 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | `LAM_E_SELECTION_INVALID` | 2 | A command names an instance or profile that cannot be selected. | run lam list to see the instances of the project |
 | `LAM_E_SNAPSHOT_NOT_FOUND` | 2 | There is no snapshot with this name. | run lam snapshots to list them |
 | `LAM_E_SNAPSHOT_CORRUPT` | 3 | A snapshot is damaged or incomplete. Nothing was changed. | restore another snapshot; lam snapshots lists them |
+| `LAM_E_ARCHIVE_INVALID` | 3 | A bundle or image archive is incomplete or not one LAM made. Nothing was imported. | create or copy the file again |
 | `LAM_E_FILE_UNREADABLE` | 3 | A file LAM needs does not exist or cannot be read. | check that the path exists and that you may read it |
 | `LAM_E_PROJECT_NOT_FOUND` | 3 | There is no lam.yaml at the given location. | run lam init to create one, or use -C &lt;dir> to select another project |
 | `LAM_E_YAML_SYNTAX` | 3 | A YAML file cannot be parsed. | fix the YAML syntax at the reported position |

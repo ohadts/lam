@@ -22,8 +22,8 @@
           "hostname": "it-main",
           "image": {
             "ref": "redis:7-alpine",
-            "digest": "sha256:312e09b413dbdfba925743c6d781bd7f87fb22e493eff39dae03515d36dedd9e",
-            "reference": "redis:7-alpine@sha256:312e09b413dbdfba925743c6d781bd7f87fb22e493eff39dae03515d36dedd9e"
+            "digest": "sha256:c3e50e553c9914bccd2d658c4a61fae95c07a9ea82ea1ef8b39c44bded4ad86a",
+            "reference": "redis:7-alpine@sha256:c3e50e553c9914bccd2d658c4a61fae95c07a9ea82ea1ef8b39c44bded4ad86a"
           },
           "env": {
             "LAM_PASSWORD": ""
@@ -80,7 +80,7 @@
           "memory": "64Mi",
           "dependsOn": [],
           "parts": {
-            "image": "sha256:b4fff1a255f48f26067b8f7ea29d266ab25ae2ce0a6579481fb058247cf760e3",
+            "image": "sha256:bb2c0d619919b30533e30a0afd9384e87485c5ab4472a292851d7d604e8a0f79",
             "env": "sha256:c2f43551a1fb6c21edb6c080f07ca1b150f3bffb733f4a0ccdef80bf8fcafac3",
             "command": "sha256:c6f914d13bfabe2d7b0a49b7192a5af5e518e4bf294d2a56354b154063d11ff7",
             "ports": "sha256:fbaeb5559a83d6b7be767856213164c23ede13747219ac0f8e8c34fde921ffb4",
@@ -89,7 +89,7 @@
             "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "resources": "sha256:e8633fd8c9db457cd9619a0405d38083834ed47ae9298ddf360135b98336ecad"
           },
-          "fingerprint": "sha256:1add59e38e12b3b41b65eba06f9846c70d894f21fd521f10a30a4299732b0371"
+          "fingerprint": "sha256:b7256d517e91ca7b8f5851fcac5e4f0a45ce19ab0a62167439d8ebc5c40a6256"
         }
       ],
       "outputs": {
@@ -136,5 +136,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:fccd1e92acc6c45324bf17756bd1c2bf06ffcb599b1c7cea3c26892672571c89"
+  "hash": "sha256:02a6744985ef6428f54fc23830c5f2f89129986cbd8009c1410f7318f87afcd3"
 }

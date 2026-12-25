@@ -22,8 +22,8 @@
           "hostname": "it-main",
           "image": {
             "ref": "mcr.microsoft.com/azure-storage/azurite:3.38.0",
-            "digest": "sha256:108cc24ba8a556256ceadd3ad3535c5abd9b9dbf431b2c438b8b94578e13a568",
-            "reference": "mcr.microsoft.com/azure-storage/azurite:3.38.0@sha256:108cc24ba8a556256ceadd3ad3535c5abd9b9dbf431b2c438b8b94578e13a568"
+            "digest": "sha256:2112e19497c16d74e7853fb270330ba67fabd6ae25ab3ccee08f979a6e4385d0",
+            "reference": "mcr.microsoft.com/azure-storage/azurite:3.38.0@sha256:2112e19497c16d74e7853fb270330ba67fabd6ae25ab3ccee08f979a6e4385d0"
           },
           "env": {},
           "command": [
@@ -116,7 +116,7 @@
           "memory": "256Mi",
           "dependsOn": [],
           "parts": {
-            "image": "sha256:3f1c7ecc39a73baf42fddf25911892fc6967bb5f71ab38e84be07195421a1c19",
+            "image": "sha256:82c9bce0748ceae6f171dd232cf564aeebf013c6c4135c3469c25305e2398b42",
             "env": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
             "command": "sha256:e7ec395f7e1294fa12a78d08acf86627fb93c96d901d81563e9735e92928bf38",
             "ports": "sha256:cabb50ffb961dec710ffa2d7d29e1d42c1cfd184c5e38fca0dbaa821fa70fd62",
@@ -125,7 +125,7 @@
             "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "resources": "sha256:8d6de49f5e12451c83ab797ab95626c10724e420ccb5fb8a9a7a8e7e73a126b1"
           },
-          "fingerprint": "sha256:88cab1064a3f87954071511d2bb7699e8b5acf8ce7b646bda79efa145eeb82f0"
+          "fingerprint": "sha256:f51222cb1e49dc28545006d3c329eed12f4684339bd07e7401a91147d0d6fcc2"
         }
       ],
       "outputs": {
@@ -176,5 +176,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:c40a377343cf5e764c3229ae1b3baf313d755591bf06c558f7bfa640f7ef1637"
+  "hash": "sha256:a05f6ae64996d1ed9d3e409e0a061274e8233fce1e6c129b96c6dc714a2852f6"
 }

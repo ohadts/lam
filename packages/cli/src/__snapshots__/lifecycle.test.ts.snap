@@ -6,7 +6,7 @@ exports[`compose file > AC-03.1, AC-03.3: is the same on every machine and label
 name: "lam-shop-000000"
 services:
   db-main:
-    image: "postgres:16-alpine@sha256:4a022c07005f0f654d527cd28c63dcff8f39c1a31013f70ba58ed81f836059c3"
+    image: "postgres:16-alpine@sha256:a51e5099a7a30340aea61a888ccab4be48a626fd067835c64731f25eb7f211a5"
     pull_policy: "never"
     hostname: "db-main"
     restart: "no"
@@ -53,9 +53,9 @@ services:
       dev.lam.asset: "postgres"
       dev.lam.version: "1.0.0"
       dev.lam.path: "/work/shop"
-      dev.lam.fingerprint: "sha256:8a75cce5acd2890ff5e485ef702a71ad7a1499f88b5e0ee70f80c9c45760005b"
+      dev.lam.fingerprint: "sha256:c026776d856bd2d1f9219bddfbbd5d74b414700ce996e64a52ca70edb8f05c42"
   cache-main:
-    image: "redis:7-alpine@sha256:312e09b413dbdfba925743c6d781bd7f87fb22e493eff39dae03515d36dedd9e"
+    image: "redis:7-alpine@sha256:c3e50e553c9914bccd2d658c4a61fae95c07a9ea82ea1ef8b39c44bded4ad86a"
     pull_policy: "never"
     hostname: "cache-main"
     restart: "no"
@@ -98,7 +98,7 @@ services:
       dev.lam.asset: "redis"
       dev.lam.version: "1.0.0"
       dev.lam.path: "/work/shop"
-      dev.lam.fingerprint: "sha256:7254c82029a1ebbd80a6db52edb5b89d07106278087fd73e88bf30d37982d7e0"
+      dev.lam.fingerprint: "sha256:03cf457b2f6c77d141351adab90da47ced4f101f1fede271512ce97d74dccdf0"
 volumes:
   db-data:
     name: "lam-shop-000000-db-data"
@@ -119,7 +119,7 @@ exports[`compose file > AC-03.1, AC-03.3: is the same on every machine and label
 name: "lam-shop-000000"
 services:
   db-main:
-    image: "postgres:16-alpine@sha256:4a022c07005f0f654d527cd28c63dcff8f39c1a31013f70ba58ed81f836059c3"
+    image: "postgres:16-alpine@sha256:a51e5099a7a30340aea61a888ccab4be48a626fd067835c64731f25eb7f211a5"
     pull_policy: "never"
     hostname: "db-main"
     restart: "no"
@@ -164,9 +164,9 @@ services:
       dev.lam.asset: "postgres"
       dev.lam.version: "1.0.0"
       dev.lam.path: "/work/shop"
-      dev.lam.fingerprint: "sha256:8a75cce5acd2890ff5e485ef702a71ad7a1499f88b5e0ee70f80c9c45760005b"
+      dev.lam.fingerprint: "sha256:c026776d856bd2d1f9219bddfbbd5d74b414700ce996e64a52ca70edb8f05c42"
   cache-main:
-    image: "redis:7-alpine@sha256:312e09b413dbdfba925743c6d781bd7f87fb22e493eff39dae03515d36dedd9e"
+    image: "redis:7-alpine@sha256:c3e50e553c9914bccd2d658c4a61fae95c07a9ea82ea1ef8b39c44bded4ad86a"
     pull_policy: "never"
     hostname: "cache-main"
     restart: "no"
@@ -207,7 +207,7 @@ services:
       dev.lam.asset: "redis"
       dev.lam.version: "1.0.0"
       dev.lam.path: "/work/shop"
-      dev.lam.fingerprint: "sha256:7254c82029a1ebbd80a6db52edb5b89d07106278087fd73e88bf30d37982d7e0"
+      dev.lam.fingerprint: "sha256:03cf457b2f6c77d141351adab90da47ced4f101f1fede271512ce97d74dccdf0"
 volumes:
   db-data:
     name: "lam-shop-000000-db-data"

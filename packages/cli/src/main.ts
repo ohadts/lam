@@ -1,3 +1,4 @@
+import { statfs } from "node:fs/promises";
 import { resolve } from "node:path";
 import { RELEASE_INDEX, catalogDir } from "@lam/catalog";
 import {
@@ -6,6 +7,7 @@ import {
   LamError,
   SocketPortProbe,
   WireMockAdmin,
+  canConnect,
   pathKind,
 } from "@lam/core";
 import { DockerRuntime } from "@lam/runtime-docker";
@@ -77,6 +79,11 @@ export async function main(options: MainOptions): Promise<number> {
           : new DockerRuntime({ env, platform, ...own }),
       mockAdmin: (base) => new WireMockAdmin(base, signal),
       probe: new SocketPortProbe(() => readExcludedPorts(platform)),
+      reachable: canConnect,
+      freeSpace: async (path) => {
+        const { bavail, bsize } = await statfs(path);
+        return bavail * bsize;
+      },
       platform: `linux/${ARCHITECTURES[options.arch] ?? options.arch}`,
       ask: stdin && terminalPrompt(stdin, stderr, signal),
       tty: Boolean(stdin?.isTTY && stdout.isTTY),

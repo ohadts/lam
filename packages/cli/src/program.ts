@@ -26,6 +26,16 @@ import {
   up,
 } from "./commands/lifecycle.js";
 import { type MockRequestsOptions, mockRecord, mockReplay, mockRequests } from "./commands/mock.js";
+import { doctor } from "./commands/doctor.js";
+import {
+  bundle,
+  bundleLoad,
+  cacheList,
+  cacheLoad,
+  cachePrune,
+  cacheSave,
+  pull,
+} from "./commands/offline.js";
 import { update } from "./commands/update.js";
 import { readCliVersion } from "./version.js";
 
@@ -282,6 +292,58 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
         command: Command,
       ) => start(command, (context) => outputs(context, name, key, options)),
     );
+
+  program
+    .command("pull")
+    .description("download everything the project needs, so that it works offline")
+    .option("--all-platforms", "also get images for other processors, for a bundle")
+    .action((options: { allPlatforms?: boolean }, command: Command) =>
+      start(command, (context) => pull(context, options)),
+    );
+
+  const cache = program.command("cache").description("keep images as files in ~/.lam/cache/images");
+  cache
+    .command("save")
+    .description("save the images of the project")
+    .action((_options: unknown, command: Command) => start(command, cacheSave));
+  cache
+    .command("load")
+    .description("load the images of the project into Docker")
+    .argument("[file]", "a single archive from the cache of another computer")
+    .action((file: string | undefined, _options: unknown, command: Command) =>
+      start(command, (context) => cacheLoad(context, file)),
+    );
+  cache
+    .command("ls")
+    .description("list the saved images")
+    .action((_options: unknown, command: Command) => start(command, cacheList));
+  cache
+    .command("prune")
+    .description("delete images no known project uses, after a confirmation")
+    .action((_options: unknown, command: Command) => start(command, cachePrune));
+
+  const bundling = program
+    .command("bundle")
+    .description(
+      "write one file with everything the project needs, for a computer without internet",
+    )
+    .option("-o, --output <file>", "file to write; default: lam-bundle.tar")
+    .option("--all-platforms", "include images for amd64 and arm64")
+    .action((options: { output?: string; allPlatforms?: boolean }, command: Command) =>
+      start(command, (context) => bundle(context, options)),
+    );
+  bundling
+    .command("load")
+    .description("check a bundle and load it, in a checkout of the same project")
+    .argument("<file>")
+    .action((file: string, _options: unknown, command: Command) =>
+      start(command, (context) => bundleLoad(context, file)),
+    );
+
+  program
+    .command("doctor")
+    .description("find out what could keep lam up from working, without changing anything")
+    .action((_options: unknown, command: Command) => start(command, doctor));
 
   program
     .command("clean")

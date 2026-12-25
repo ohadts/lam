@@ -10,6 +10,7 @@ import {
   ManifestCache,
   NetworkGate,
   type PortProbe,
+  type Reachable,
   type ProjectFile,
   type RegistrySource,
   type ReleaseIndex,
@@ -57,6 +58,10 @@ export interface Services {
   registries?: readonly RegistrySource[];
   runtime: (options: RuntimeOptions) => Runtime;
   probe: PortProbe;
+  /** Tests whether a host answers, once a download fails or stands still. */
+  reachable: Reachable;
+  /** Free bytes on the disk that holds a folder. */
+  freeSpace: (path: string) => Promise<number>;
   /** Connects to the server of an http-mock. */
   mockAdmin: MockAdminFactory;
   /** Platform to assume while Docker is not asked, such as linux/amd64. */
@@ -112,6 +117,8 @@ export async function createToolbox(
   const gate = new NetworkGate({
     offline: forceOffline || settings.offline,
     ...(forceOffline ? { hint: "run lam install first" } : {}),
+    reachable: services.reachable,
+    env,
   });
   const cache = new ManifestCache(settings.cacheDir);
   const { catalogDir, releaseIndex, registries } = services;

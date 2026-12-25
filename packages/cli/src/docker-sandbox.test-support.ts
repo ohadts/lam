@@ -42,6 +42,7 @@ export async function dockerProject(yaml: string): Promise<Sandbox> {
   const range = `settings: { portRange: [${first}, ${first + 99}] }\n`;
   const box = await Sandbox.project(yaml + range);
   box.env = { ...(process.env as Record<string, string>), ...box.env };
+  const sockets = new SocketPortProbe(() => Promise.resolve([]));
   const create = (signal?: AbortSignal) =>
     new DockerRuntime({
       env: box.env,
@@ -51,7 +52,16 @@ export async function dockerProject(yaml: string): Promise<Sandbox> {
       signal,
     });
   box.services = {
-    probe: new SocketPortProbe(() => Promise.resolve([])),
+    probe: {
+      // Two tests at the same time must not both find the usual port of Redis free. Pins have
+      // numbers of their own.
+      isFree: (port, address) => {
+        const isOwn = port >= first && port < first + 100;
+        const isPinned = port >= 15_000 && port < 19_000 && port !== 18_080;
+        return isOwn || isPinned ? sockets.isFree(port, address) : Promise.resolve(false);
+      },
+      excludedRanges: () => Promise.resolve([]),
+    },
     runtime: ({ signal }) => {
       const runtime = create(signal);
       rememberDigests(runtime.images);

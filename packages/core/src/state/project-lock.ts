@@ -47,6 +47,23 @@ export async function withProjectLock<Result>(
   return withFileLock(join(dir, "lock.pid"), action, options);
 }
 
+export type ProjectLockState =
+  | { status: "free" }
+  /** `stale`: its process is gone, and the next command replaces it. */
+  | { status: "held" | "stale"; pid?: number };
+
+/** Who holds the lock of a project. Changes nothing. */
+export async function inspectProjectLock(
+  projectDir: string,
+  isRunning: (pid: number) => boolean = isProcessRunning,
+): Promise<ProjectLockState> {
+  const owner = await ownerOf(join(projectDir, STATE_DIR, "lock.pid"));
+  if (owner === "gone") return { status: "free" };
+  if (owner === "unknown") return { status: "held" };
+  if (owner === "invalid") return { status: "stale" };
+  return { status: isRunning(owner) ? "held" : "stale", pid: owner };
+}
+
 /** Run `action` while holding a lock file. Fails at once when another live process holds it. */
 export async function withFileLock<Result>(
   path: string,

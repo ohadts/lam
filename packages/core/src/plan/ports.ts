@@ -29,6 +29,36 @@ export function portKey(instance: string, port: string): string {
   return `${instance}.${port}`;
 }
 
+/** Find pinned ports that something else uses. Containers of this project may keep theirs. */
+export async function checkPins({
+  requests,
+  allocated,
+  address,
+  probe,
+  held,
+}: Pick<PortAllocationInput, "requests" | "allocated" | "address" | "probe" | "held">): Promise<{
+  pinned: Record<string, number>;
+  problems: LamError[];
+}> {
+  const pinned: Record<string, number> = {};
+  const problems: LamError[] = [];
+  const owners = new Map<number, string>();
+  for (const { instance, port, pin } of requests) {
+    if (pin === undefined) continue;
+    const key = portKey(instance, port.name);
+    const other = owners.get(pin);
+    if (other !== undefined) {
+      problems.push(portInUse(pin, key, `it is also pinned for ${other}`));
+      continue;
+    }
+    owners.set(pin, key);
+    const ours = held ? held.has(pin) : allocated[key] === pin;
+    if (ours || (await probe.isFree(pin, address, port.protocol))) pinned[key] = pin;
+    else problems.push(portInUse(pin, key, "it is in use by another process"));
+  }
+  return { pinned, problems };
+}
+
 /**
  * Choose host ports (specs/01 §5): the pin, else the port from last time, else the usual port of
  * the software, else the first free one in the range. TCP and UDP share numbers for simplicity.
@@ -37,24 +67,10 @@ export async function allocatePorts(input: PortAllocationInput): Promise<Record<
   const { requests, allocated, range, address, probe, held } = input;
   const isOurs = async (port: number, protocol: Protocol, assumed: boolean): Promise<boolean> =>
     held ? held.has(port) || probe.isFree(port, address, protocol) : assumed;
-  const result: Record<string, number> = {};
-  const pins = new Map<number, string>();
-  for (const { instance, port, pin } of requests) {
-    if (pin === undefined) continue;
-    const key = portKey(instance, port.name);
-    const other = pins.get(pin);
-    if (other !== undefined) {
-      throw portInUse(pin, key, `it is also pinned for ${other}`);
-    }
-    pins.set(pin, key);
-    const known = await isOurs(pin, port.protocol, allocated[key] === pin);
-    if (!known && !(await probe.isFree(pin, address, port.protocol))) {
-      throw portInUse(pin, key, "it is in use by another process");
-    }
-    result[key] = pin;
-  }
+  const { pinned: result, problems } = await checkPins(input);
+  if (problems[0]) throw problems[0];
 
-  const taken = new Set([...input.reserved, ...pins.keys()]);
+  const taken = new Set([...input.reserved, ...Object.values(result)]);
   const open: PortRequest[] = [];
   for (const request of requests) {
     if (request.pin !== undefined) continue;

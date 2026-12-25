@@ -26,7 +26,8 @@ export { checkProject, checkProjectAssets } from "./project/check.js";
 export { type EditOperation, editProjectFile } from "./project/edit.js";
 
 export { type AssetRef, type Selector, formatAssetRef, parseAssetRef } from "./refs/asset-ref.js";
-export { NetworkGate } from "./net/gate.js";
+export { type GatedRequest, NetworkGate } from "./net/gate.js";
+export { type Reachable, canConnect } from "./net/reachability.js";
 export {
   type EffectiveSettings,
   type Environment,
@@ -41,10 +42,17 @@ export {
   licenseError,
   missingLicenses,
 } from "./preflight/licenses.js";
-export { describeShortage, memoryBytes, memoryShortages } from "./preflight/memory.js";
+export {
+  describeShortage,
+  expectedMemory,
+  memoryBytes,
+  memoryShortages,
+} from "./preflight/memory.js";
 export { type IdentifiedProject, identifyProject, loadProjectsRegistry } from "./state/identity.js";
 export {
   type ProjectLockOptions,
+  type ProjectLockState,
+  inspectProjectLock,
   isProcessRunning,
   releaseHeldLocks,
   withProjectLock,
@@ -55,7 +63,13 @@ export {
   StateStore,
   ensureStateDir,
 } from "./state/state-store.js";
-export { removeUnfinished, writeFileAtomic } from "./util/atomic.js";
+export {
+  finishTemporary,
+  removeUnfinished,
+  temporaryPath,
+  writeFileAtomic,
+} from "./util/atomic.js";
+export { type TarItem, type TarSource, readTar, writeTar } from "./util/tar.js";
 export { canonicalJson, digestBytes, digestData } from "./util/digest.js";
 export { canonicalPath, pathKind, readTextIfExists } from "./util/files.js";
 export { closest, suggestionHint } from "./util/suggest.js";
@@ -168,7 +182,7 @@ export {
   instanceOutputs,
 } from "./plan/planner.js";
 export { type PortInterval, type PortProbe, SocketPortProbe } from "./plan/port-probe.js";
-export { portKey } from "./plan/ports.js";
+export { checkPins, portKey } from "./plan/ports.js";
 export { type Selection, runningPeers, selectInstances } from "./plan/selection.js";
 
 export { type RegistryLocator, parseRegistryLocator } from "./refs/registry.js";
@@ -252,5 +266,30 @@ export {
   sanitizeRecording,
 } from "./mocks/recording.js";
 export { REDACTED, Redactor } from "./mocks/redactor.js";
-export type { ApiDescription, LockedSpec } from "./resolve/api-descriptions.js";
+export {
+  type ApiDescription,
+  type LockedSpec,
+  specFile,
+  specsDirOf,
+} from "./resolve/api-descriptions.js";
+export { type ImageRecord, verifyImageArchive } from "./portable/image-archive.js";
+export {
+  type CachedImage,
+  ImageCache,
+  type ImageTools,
+  type WantedImage,
+  archiveImage,
+  checkArchive,
+  importArchive,
+  prepareImages,
+  readRecord,
+} from "./portable/image-cache.js";
+export {
+  type Bundle,
+  type OpenBundle,
+  bundledImages,
+  openBundle,
+  stageBundle,
+  writeBundle,
+} from "./portable/bundle.js";
 export { mocksDirOf } from "./interpolation/asset-scope.js";

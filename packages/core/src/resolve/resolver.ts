@@ -24,6 +24,8 @@ const BUILTIN_MANIFEST = "asset.lam.yaml";
 
 export interface ResolverOptions {
   projectDir: string;
+  /** Folder of downloaded API descriptions, by default in the project. */
+  specsDir?: string | undefined;
   /** Folder with one subfolder per built-in asset. */
   catalogDir: string;
   /** Built-ins of earlier releases this CLI recognises (specs/04 §5). */

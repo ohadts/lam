@@ -22,8 +22,8 @@
           "hostname": "it-main",
           "image": {
             "ref": "mongo:7.0",
-            "digest": "sha256:5336befa77aaff833f14c383a4186f44714d6e8f7e6db6461886051f1a87778c",
-            "reference": "mongo:7.0@sha256:5336befa77aaff833f14c383a4186f44714d6e8f7e6db6461886051f1a87778c"
+            "digest": "sha256:39a920fa06fd25ad760a74b9974c246c7e1cd9c1f93c72c89fa1f4cffc36fd81",
+            "reference": "mongo:7.0@sha256:39a920fa06fd25ad760a74b9974c246c7e1cd9c1f93c72c89fa1f4cffc36fd81"
           },
           "env": {
             "MONGO_INITDB_ROOT_USERNAME": "lam",
@@ -85,7 +85,7 @@
           "memory": "1Gi",
           "dependsOn": [],
           "parts": {
-            "image": "sha256:b0fcd90b8f0253074d1c7cb6884c8bfd71325430c86e59e56908f479295c5a24",
+            "image": "sha256:5d681bacaea9d6dad95f375e9746d06d725f234bec00aee1e35a7aaabdbd063e",
             "env": "sha256:26a194e8dff64c3fb3ab600705d5c830f39e957eddc63c9dad5d94489586348a",
             "command": "sha256:7a726ca6c1a8759a941b09858cd886068bd7d8cc48bbc70b95ffda00e710d8bf",
             "ports": "sha256:626d52ae9ae92482569cc054e481801c6343a9e62d84efd18e14dbea068f61dc",
@@ -94,7 +94,7 @@
             "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "resources": "sha256:e3011aa0bfa33bc017412af0792114086560e6ef2f3ba9b60bbaf82ad004617f"
           },
-          "fingerprint": "sha256:350941e49893b67475ea9f233cf916dd04972bc5597a52f34b5d9a18fd8186e6"
+          "fingerprint": "sha256:c26d9b4f3510d38ae62898aaba1a26acd6450bf213978ff26e2cfde5cca74d09"
         }
       ],
       "outputs": {
@@ -161,5 +161,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:d2f48b029839170b38c8bbf34d52626c9438077b8328bcd99a6abb009485b5aa"
+  "hash": "sha256:01bb0e775512a66f6ba8b5dc33ad3c3ba9bdcb1f14f51e91a0ad39dee2944fd3"
 }

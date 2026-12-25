@@ -45,6 +45,9 @@ export function fakeImageRuntime(env: Environment): Runtime {
         return { status: "present", reference: `${ref}@${digest}` };
       },
       pull: refuse,
+      manifest: refuse,
+      storeManifest: refuse,
+      archiveName: refuse,
       save: refuse,
       load: refuse,
     },

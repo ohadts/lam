@@ -33,9 +33,23 @@ const MAY_SPAWN = [
   "packages/cli/src/postgres.test-support.ts",
 ];
 
+const NETWORK_MESSAGE =
+  "Only core/src/net may open connections to the outside. Go through the NetworkGate (specs/01 §3).";
+const NETWORK_MODULES =
+  "(node:)?(http|https|http2|net|tls|dgram|dns)(/promises)?|undici|ws|axios|node-fetch|got|dockerode";
+
+/** Files allowed to open connections (specs/03 §6, ADR-158). */
+const MAY_CONNECT = [
+  "packages/core/src/net/**",
+  // Only talk to containers and ports of this machine.
+  "packages/core/src/engine/probes.ts",
+  "packages/core/src/mocks/admin.ts",
+  "packages/core/src/plan/port-probe.ts",
+];
+
 const TEST_FILES = "**/*.{test,test-support}.ts";
 
-function restrictedImports(pkg, { maySpawn, isTest }) {
+function restrictedImports(pkg, { maySpawn, mayConnect, isTest }) {
   const { imports, types, tests = [] } = PACKAGES[pkg];
   // Tests may use testkit, except in core: testkit depends on core, so that would be a cycle.
   const allowed = isTest && pkg !== "core" ? [...imports, ...tests, "testkit"] : imports;
@@ -61,25 +75,54 @@ function restrictedImports(pkg, { maySpawn, isTest }) {
       message: SUBPROCESS_MESSAGE,
     });
   }
+  if (!mayConnect && !isTest && pkg !== "testkit") {
+    patterns.push({ regex: `^(${NETWORK_MODULES})$`, message: NETWORK_MESSAGE });
+  }
   return ["error", { patterns }];
 }
+
+const SPAWN_SYNTAX = {
+  selector: "ImportExpression[source.value=/^((node:)?child_process|execa)$/]",
+  message: SUBPROCESS_MESSAGE,
+};
+const NETWORK_IMPORT = {
+  selector: `ImportExpression[source.value=/^(${NETWORK_MODULES.replaceAll("/", "\\u002F")})$/]`,
+  message: NETWORK_MESSAGE,
+};
+const NETWORK_GLOBAL = {
+  selector:
+    "CallExpression[callee.name='fetch'], NewExpression[callee.name=/^(WebSocket|EventSource)$/]",
+  message: NETWORK_MESSAGE,
+};
+/** Calls that make Docker or a registry download something, outside of `gate.request(…)`. */
+const UNGATED_DOWNLOAD = {
+  selector:
+    "CallExpression[callee.property.name=/^(pull|resolve|fetch|fetchLocked)$/][callee.object.name=/^(images|releases|source|candidate)$/]:not(CallExpression[callee.property.name='request'] CallExpression), CallExpression[callee.property.name='pull'][callee.object.property.name='images']:not(CallExpression[callee.property.name='request'] CallExpression)",
+  message: "Downloads have to run inside NetworkGate.request (specs/01 §3).",
+};
+const NETWORK_SYNTAX = [NETWORK_IMPORT, NETWORK_GLOBAL, UNGATED_DOWNLOAD];
 
 const packageRules = Object.keys(PACKAGES).flatMap((pkg) => {
   const files = [`packages/${pkg}/src/**/*.ts`];
   const spawnFiles = MAY_SPAWN.filter((glob) => glob.startsWith(`packages/${pkg}/`));
+  const connectFiles = MAY_CONNECT.filter((glob) => glob.startsWith(`packages/${pkg}/`));
   const block = (blockFiles, options) => ({
     files: blockFiles,
     rules: { "@typescript-eslint/no-restricted-imports": restrictedImports(pkg, options) },
   });
-  const both = (globs, maySpawn) => [
-    block(globs, { maySpawn, isTest: false }),
+  const both = (globs, maySpawn, mayConnect = false) => [
+    block(globs, { maySpawn, mayConnect, isTest: false }),
     // Nested array = AND: files matching the package glob that are also tests.
     block(
       globs.map((glob) => [glob, TEST_FILES]),
-      { maySpawn, isTest: true },
+      { maySpawn, mayConnect, isTest: true },
     ),
   ];
-  return [...both(files, false), ...(spawnFiles.length > 0 ? both(spawnFiles, true) : [])];
+  return [
+    ...both(files, false),
+    ...(spawnFiles.length > 0 ? both(spawnFiles, true) : []),
+    ...(connectFiles.length > 0 ? both(connectFiles, false, true) : []),
+  ];
 });
 
 export default defineConfig(
@@ -102,19 +145,32 @@ export default defineConfig(
       "@typescript-eslint/consistent-type-imports": "error",
     },
   },
+  // `import()` bypasses no-restricted-imports. Later blocks replace the rule of earlier ones.
   {
-    // `import()` bypasses no-restricted-imports.
     files: ["packages/*/src/**/*.ts"],
-    ignores: MAY_SPAWN,
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "ImportExpression[source.value=/^((node:)?child_process|execa)$/]",
-          message: SUBPROCESS_MESSAGE,
-        },
-      ],
-    },
+    rules: { "no-restricted-syntax": ["error", SPAWN_SYNTAX, ...NETWORK_SYNTAX] },
+  },
+  {
+    files: MAY_CONNECT,
+    rules: { "no-restricted-syntax": ["error", SPAWN_SYNTAX, UNGATED_DOWNLOAD] },
+  },
+  {
+    files: [TEST_FILES, "packages/testkit/src/**/*.ts"],
+    rules: { "no-restricted-syntax": ["error", SPAWN_SYNTAX] },
+  },
+  {
+    files: MAY_SPAWN,
+    ignores: [TEST_FILES, "packages/testkit/src/**/*.ts"],
+    rules: { "no-restricted-syntax": ["error", ...NETWORK_SYNTAX] },
+  },
+  {
+    files: MAY_SPAWN.filter((glob) => /test/.test(glob)),
+    rules: { "no-restricted-syntax": "off" },
+  },
+  {
+    // It carries out downloads. Whoever calls it needs the gate.
+    files: ["packages/runtime-docker/src/**"],
+    rules: { "no-restricted-syntax": ["error", NETWORK_IMPORT, NETWORK_GLOBAL] },
   },
   {
     // Tell the shebang rule that src/cli.ts is what `bin` points at once built.

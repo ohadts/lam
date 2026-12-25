@@ -126,7 +126,11 @@ export async function lockProject(input: LockInput): Promise<LockResult> {
       const existing = own[service]?.ref === ref ? own[service] : pins.get(ref);
       let image = existing;
       if (!image?.digests[platform]) {
-        const found = await gate.request(`look up the image ${ref}`, () => images.resolve(ref));
+        const found = await gate.request(
+          `look up the image ${ref}`,
+          ({ signal }) => images.resolve(ref, signal),
+          ref,
+        );
         const digests = Object.fromEntries(
           platforms.flatMap((item) => (found[item] === undefined ? [] : [[item, found[item]]])),
         );

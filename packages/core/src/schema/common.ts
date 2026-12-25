@@ -1,4 +1,3 @@
-import { isIP } from "node:net";
 import semver from "semver";
 import { z } from "zod";
 import type { LamErrorCode } from "../errors/codes.js";
@@ -151,7 +150,9 @@ export const ContainerPathTemplate = checkedString((value) => {
 });
 
 export const IpAddress = checkedString((value) =>
-  isIP(value) ? undefined : "expected an IP address such as 127.0.0.1",
+  [z.ipv4(), z.ipv6()].some((schema) => schema.safeParse(value).success)
+    ? undefined
+    : "expected an IP address such as 127.0.0.1",
 );
 
 export const AssetRefString = parsedString(parseAssetRef);

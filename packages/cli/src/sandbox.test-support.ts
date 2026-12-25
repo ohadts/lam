@@ -60,6 +60,8 @@ export class Sandbox {
         },
         tty: false,
         openUrl: () => Promise.resolve(true),
+        reachable: () => Promise.resolve(true),
+        freeSpace: () => Promise.resolve(100 * 1024 ** 3),
         probe: { isFree: () => Promise.resolve(true), excludedRanges: () => Promise.resolve([]) },
         ...this.services,
       },

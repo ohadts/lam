@@ -65,8 +65,11 @@ export class DockerRuntime implements Runtime {
   }
 
   async detect(): Promise<RuntimeInfo> {
+    const asked = Date.now();
     const [info, compose] = await Promise.all([
-      this.#docker.try(["info", "--format", "{{json .}}"]),
+      this.#docker
+        .try(["info", "--format", "{{json .}}"])
+        .then((result) => ({ ...result, answered: Date.now() })),
       this.#docker.try(["compose", "version", "--short"]),
     ]);
     if (info.exitCode !== 0) throw this.#docker.failure(["info"], info.stderr);
@@ -76,6 +79,7 @@ export class DockerRuntime implements Runtime {
       Architecture?: string;
       MemTotal?: number;
       ServerErrors?: string[];
+      SystemTime?: string;
     };
     if (!data.ServerVersion) throw notRunning(this.#docker.platform);
     if (data.OSType !== "linux") {
@@ -92,6 +96,7 @@ export class DockerRuntime implements Runtime {
       version: data.ServerVersion,
       platform: `linux/${goArchitecture(data.Architecture ?? "")}`,
       memoryBytes: data.MemTotal ?? 0,
+      ...skewOf(data.SystemTime, asked, info.answered),
     };
   }
 
@@ -467,4 +472,11 @@ class LineQueue implements AsyncIterable<LogLine> {
       await new Promise<void>((resolve) => (this.#wake = resolve));
     }
   }
+}
+
+/** Compare clocks. The time of the engine was read at some moment between the two others. */
+function skewOf(time: string | undefined, asked: number, answered: number) {
+  const engine = Date.parse(time ?? "");
+  if (Number.isNaN(engine)) return {};
+  return { clockSkewMs: engine < asked ? engine - asked : Math.max(0, engine - answered) };
 }

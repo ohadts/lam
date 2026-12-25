@@ -22,8 +22,8 @@
           "hostname": "it-main",
           "image": {
             "ref": "mysql:8.4",
-            "digest": "sha256:915b6c4dbf9870ebdc71d29a9381d4956bf0957d716014823f0b44925b4f5d87",
-            "reference": "mysql:8.4@sha256:915b6c4dbf9870ebdc71d29a9381d4956bf0957d716014823f0b44925b4f5d87"
+            "digest": "sha256:84886de8affa7932ef7998ff43bbb90ec6e3f27e99c07cd358a53eea3178e426",
+            "reference": "mysql:8.4@sha256:84886de8affa7932ef7998ff43bbb90ec6e3f27e99c07cd358a53eea3178e426"
           },
           "env": {
             "MYSQL_USER": "lam",
@@ -80,7 +80,7 @@
           "memory": "1Gi",
           "dependsOn": [],
           "parts": {
-            "image": "sha256:d1b53511d154a432ffcf7a783008821cb77d1b8b269dd920c33dcc40432ba0bf",
+            "image": "sha256:64ba23647c7e915d938eaf58c5600663f3a17bcfb578123590582279b4ce95b2",
             "env": "sha256:aa4ca272fd6d54defd6a1252533d6855d7fa6d14000582df3778c831428ad9a1",
             "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "ports": "sha256:feaefde28d6ac66f97ce8e5df48bd6a79af70864c30c88246eec3ce74f823d11",
@@ -89,7 +89,7 @@
             "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "resources": "sha256:e3011aa0bfa33bc017412af0792114086560e6ef2f3ba9b60bbaf82ad004617f"
           },
-          "fingerprint": "sha256:7a046409fae22e080bd39db0cef388e0d721873e00f7dec2423ca7b0057fffd0"
+          "fingerprint": "sha256:2229c801836b749544434d329945f1b114886f0fd46830f2fed0c028b345df39"
         }
       ],
       "outputs": {
@@ -146,5 +146,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:ff9752961cae62f527230e129bdc7e173a959f47a6cb98db9588eaad19c9396c"
+  "hash": "sha256:66cc2fd92fdd168615cd924a53b80067b824ed88a88fd711c333a88f62f39217"
 }

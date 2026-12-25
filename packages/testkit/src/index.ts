@@ -14,4 +14,5 @@ export {
   SnapshotsOutputSchema,
   fixtureDigests,
 } from "./cli-output.js";
+export { type FakeImage, fakeImage, saveFakeImage } from "./fake-images.js";
 export { FakeRuntime } from "./fake-runtime.js";

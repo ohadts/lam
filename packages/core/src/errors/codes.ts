@@ -67,6 +67,12 @@ export const ERROR_CODES = {
     description: "A snapshot is damaged or incomplete. Nothing was changed.",
     hint: "restore another snapshot; lam snapshots lists them",
   },
+  LAM_E_ARCHIVE_INVALID: {
+    exitCode: EXIT.validation,
+    description:
+      "A bundle or image archive is incomplete or not one LAM made. Nothing was imported.",
+    hint: "create or copy the file again",
+  },
   LAM_E_FILE_UNREADABLE: {
     exitCode: EXIT.validation,
     description: "A file LAM needs does not exist or cannot be read.",
