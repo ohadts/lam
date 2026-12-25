@@ -37,7 +37,10 @@ spec:
 
 /** A project that runs on the Docker of this machine. Everything it creates is removed. */
 export async function dockerProject(yaml: string): Promise<Sandbox> {
-  const box = await Sandbox.project(yaml);
+  // Files run at the same time and would pick the same free ports, so each worker has its own.
+  const first = 21_000 + Number(process.env.VITEST_POOL_ID ?? 0) * 100;
+  const range = `settings: { portRange: [${first}, ${first + 99}] }\n`;
+  const box = await Sandbox.project(yaml + range);
   box.env = { ...(process.env as Record<string, string>), ...box.env };
   const create = (signal?: AbortSignal) =>
     new DockerRuntime({

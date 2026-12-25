@@ -11,7 +11,7 @@
     "build": "pnpm -r run build",
     "lint": "eslint . && prettier --check .",
     "typecheck": "tsc --noEmit && pnpm -r --parallel run typecheck",
-    "test:unit": "vitest run --project unit --project repo",
+    "test:unit": "vitest run --project unit --project repo --maxWorkers=6",
     "test:integration": "vitest run --project integration --maxWorkers=8",
     "test:e2e": "pnpm run build && vitest run --project e2e",
     "test:smoke": "vitest run --project smoke --passWithNoTests",

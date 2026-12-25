@@ -23,7 +23,9 @@ it("AC-00.1: verify runs lint, typecheck, unit and integration tests", () => {
 it("AC-00.5: without Docker the integration tests are skipped and exit 0", async () => {
   // Same command as `pnpm test:integration`, without needing pnpm on PATH.
   const vitest = fileURLToPath(new URL("node_modules/vitest/vitest.mjs", root));
-  const result = await execa(process.execPath, [vitest, "run", "--project", "integration"], {
+  // Few workers, because other tests run at the same time.
+  const args = [vitest, "run", "--project", "integration", "--maxWorkers=2"];
+  const result = await execa(process.execPath, args, {
     cwd: fileURLToPath(root),
     env: { LAM_TEST_DOCKER: "off" },
     reject: false,

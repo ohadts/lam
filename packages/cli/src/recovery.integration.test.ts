@@ -27,7 +27,7 @@ spec:
     await box.write("bad.lam.yaml", asset("bad", "echo waiting for nothing; sleep 300"));
     await box.write("dead.lam.yaml", asset("dead", "echo cannot go on; exit 9"));
     const { code, stderr } = await box.lam(["up"]);
-    expect(code).toBe(5);
+    expect(code, stderr).toBe(5);
     expect(stderr).toContain("bad/main: it was not ready");
     expect(stderr).toContain("| waiting for nothing");
     expect(stderr).toContain("dead/main: its container exited with code 9");
