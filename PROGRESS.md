@@ -19,7 +19,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 05 | Core catalog | done | a194e29 | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 06 | Data lifecycle | done | e5cd59e | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 07 | HTTP mocks | done | e38b6be | All ACs pass with Docker 28.4.0 on Windows (amd64); recording from `localhost` on Linux not run |
-| 08 | Azure assets | done (human-pending) | HASH | Azurite, licences, generators and the example without Service Bus pass; tests of the Microsoft emulators wait for a person to accept their licences |
+| 08 | Azure assets | done (human-pending) | a29282d | Azurite, licences, generators and the example without Service Bus pass; tests of the Microsoft emulators wait for a person to accept their licences |
 | 09 | Offline mode | todo | | |
 | 10 | Custom assets & registries | todo | | |
 | 11 | DX polish | todo | | |
