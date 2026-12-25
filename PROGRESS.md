@@ -15,7 +15,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 01 | Schemas & model | done | 7e10938 | All ACs pass; none needs Docker |
 | 02 | CLI shell & install | done | e251f2a | All ACs pass; none needs Docker. Image digests come from fixtures until stage 03 (ADR-121) |
 | 03 | Runtime engine | done | 8effb72 | All ACs pass with Docker 28.4.0 on Windows and 28.5 on Linux; the Compose snapshot on macOS and Linux runs in CI |
-| 04 | Connections & env | done (docker-pending) | 7517a87 | All ACs pass, the `@docker` ones too. Four stage 03 suites must run again, see below; macOS signals run in CI |
+| 04 | Connections & env | done | 7517a87 | All ACs pass with Docker 28.4.0 on Windows; macOS signals run in CI |
 | 05 | Core catalog | todo | | |
 | 06 | Data lifecycle | todo | | |
 | 07 | HTTP mocks | todo | | |
@@ -27,7 +27,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 
 ## Docker-pending items
 <!-- e.g. AC-03.4, AC-03.5 — written but not yet run against real Docker -->
-- Regression run of the stage 03 suites with the code of stage 04: `lifecycle`, `recovery`, `projects` and `containers.integration.test.ts` in `packages/cli/src`. Docker Desktop was shut down on 2026-12-25 before the closing run. Then set stage 04 to `done`.
+- None. All suites passed on 2026-12-25 (Docker 28.4.0).
 
 ## Human-required items
 - AC-12.6: macOS + Windows smoke runs (docs/smoke-results/1.0.0.md)
@@ -192,3 +192,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-24 | yes (28.4.0) | 02 | Resolver, lockfile, planner, state store and the first CLI commands; all `pnpm verify` steps and e2e green with `LAM_TEST_DOCKER=required` |
 | 2026-12-24 | yes (28.4.0) | 03 | Docker driver, apply engine and lifecycle commands; fixed a race in the project lock; all `pnpm verify` steps and e2e green with `LAM_TEST_DOCKER=required` |
 | 2026-12-25 | yes (28.4.0), shut down before the closing run | 04 | Env formats and files, `lam env`, `lam run`, `lam outputs`; lint, typecheck, unit, repo and e2e green, unit tests also in a Linux container; new Docker tests and the image store suite green; four older Docker suites pending |
+| 2026-12-25 | yes (28.4.0) | 04 | Ran all Docker suites with `LAM_TEST_DOCKER=required`: 17 tests in 7 files passed |
