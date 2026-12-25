@@ -14,7 +14,7 @@
         "name": "rabbitmq",
         "version": "1.0.0",
         "source": "builtin",
-        "digest": "sha256:f30c35d689037932934a7760307c64bf2f4b2228c1bfb88f20db659961dc75f3"
+        "digest": "sha256:0d7eb93bc25507b8d1c08ea85992a834f64a79cad9f94012d0e96daabcbdf2ed"
       },
       "services": [
         {
@@ -81,9 +81,9 @@
             "probes": [
               {
                 "exec": [
-                  "rabbitmq-diagnostics",
-                  "-q",
-                  "check_port_connectivity"
+                  "sh",
+                  "-c",
+                  "test -s /var/lib/rabbitmq/.erlang.cookie && rabbitmq-diagnostics -q check_port_connectivity"
                 ]
               }
             ],
@@ -165,5 +165,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:f7ae1d5e3a970cf132b256ef7d54c0f71ae72457d399c6310fbe66b863e853f5"
+  "hash": "sha256:856f8f8d70cb53e2c8ea6d68f55bf03b97c86fa2f29d5460799baee9b6aa7f0d"
 }

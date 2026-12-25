@@ -63,12 +63,12 @@
     },
     "rabbitmq": {
       "1.0.0": {
-        "manifest": "sha256:f30c35d689037932934a7760307c64bf2f4b2228c1bfb88f20db659961dc75f3",
+        "manifest": "sha256:0d7eb93bc25507b8d1c08ea85992a834f64a79cad9f94012d0e96daabcbdf2ed",
         "generator": "sha256:d9de46890812d859d432c02aed07b87c65921acc222ed394a4bee35525c702ab",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:6b5c861073b5a8cccedf21ea10a32ae1d2ea7ca1ec3d210d1cdf08ee54090d60"
+            "digest": "sha256:20de64606b242ab9af28fe6c895d8b9775032597f0cad00d69850bba185c329e"
           },
           {
             "path": "generator.mjs",

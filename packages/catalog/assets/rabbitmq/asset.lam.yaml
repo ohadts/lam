@@ -71,7 +71,12 @@ spec:
             load_definitions = /etc/rabbitmq/lam/definitions.json
         - { target: /etc/rabbitmq/lam/definitions.json, generated: definitions.json }
       readiness:
-        exec: [rabbitmq-diagnostics, -q, check_port_connectivity]
+        # The tool creates the Erlang cookie when there is none. It runs as root here, and the
+        # server could not read that file, so wait until the server has created it.
+        exec:
+          - sh
+          - -c
+          - test -s /var/lib/rabbitmq/.erlang.cookie && rabbitmq-diagnostics -q check_port_connectivity
         interval: 2s
         timeout: 15s
         retries: 60

@@ -458,3 +458,8 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** provisional
 **Context:** WireMock returns the closest stubs without saying what differs.
 **Decision:** LAM asks WireMock about each predicate of the closest stub alone, and compares JSON bodies field by field. The result passes the same redaction as recordings, with `••••`.
+
+### ADR-152 — The release index before the first release
+**Status:** provisional
+**Context:** The index protects digests that a published CLI shipped. Nothing has been published, yet every manifest edit asked for a new version.
+**Decision:** Until 1.0.0 is published, the index is rebuilt from the current manifests, so assets stay at 1.0.0. From then on entries only get added. First use: the health check of `rabbitmq` could create the Erlang cookie as root before the server did, which then failed to start.
