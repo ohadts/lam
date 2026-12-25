@@ -1,13 +1,19 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { onTestFinished } from "vitest";
 import {
+  type GitClient,
   type ImageMetadataSource,
+  LamError,
   type LockFile,
   type LockInput,
   ManifestCache,
+  MemoryTree,
   NetworkGate,
+  type NpmClient,
   type PlanInput,
   type PortProbe,
   Resolver,
@@ -18,6 +24,7 @@ import {
   lockProject,
   parseProjectFile,
   selectInstances,
+  writeTar,
 } from "./index.js";
 
 /** Helpers for core's own tests. Core cannot use @lam/testkit (ADR-102). */
@@ -174,5 +181,81 @@ export class Workspace {
       ...overrides,
     });
     return { ...result, project: input.project };
+  }
+}
+
+type FileContents = Record<string, string>;
+
+const hashOf = (value: unknown): string =>
+  createHash("sha1").update(JSON.stringify(value)).digest("hex");
+
+/** Repositories in memory: files by ref, such as HEAD or refs/tags/x@1.0.0. */
+export class FakeGit implements GitClient {
+  readonly synced: string[] = [];
+  readonly #commits = new Map<string, FileContents>();
+  readonly #copies = new Map<string, Map<string, string>>();
+
+  constructor(readonly repositories: Record<string, Record<string, FileContents>>) {}
+
+  sync(url: string): Promise<void> {
+    this.synced.push(url);
+    const repository = this.repositories[url];
+    if (!repository) {
+      return Promise.reject(new LamError("LAM_E_FETCH_FAILED", `cannot fetch ${url}`));
+    }
+    const refs = new Map<string, string>();
+    for (const [ref, files] of Object.entries(repository)) {
+      refs.set(ref, hashOf(files));
+      this.#commits.set(`${url} ${hashOf(files)}`, { ...files });
+    }
+    this.#copies.set(url, refs);
+    return Promise.resolve();
+  }
+
+  refs(url: string) {
+    return Promise.resolve(this.#copies.get(url));
+  }
+
+  commit(url: string, hash: string) {
+    const found = [...this.#commits.keys()].find((key) => key.startsWith(`${url} ${hash}`));
+    return Promise.resolve(found?.slice(url.length + 1));
+  }
+
+  tree(url: string, commit: string) {
+    const files = Object.entries(this.#commits.get(`${url} ${commit}`) ?? {});
+    return new MemoryTree(new Map(files.map(([path, text]) => [path, Buffer.from(text)])));
+  }
+}
+
+/** Published packages in memory: files by name and version. */
+export class FakeNpm implements NpmClient {
+  readonly packed: string[] = [];
+
+  constructor(readonly packages: Record<string, Record<string, FileContents>>) {}
+
+  registryOf() {
+    return Promise.resolve(undefined);
+  }
+
+  view(name: string) {
+    const versions = Object.keys(this.packages[name] ?? {});
+    return Promise.resolve(versions.length === 0 ? undefined : { versions });
+  }
+
+  async pack(name: string, version: string) {
+    const files = this.packages[name]?.[version];
+    if (!files) throw new LamError("LAM_E_FETCH_FAILED", `there is no ${name}@${version}`);
+    this.packed.push(`${name}@${version}`);
+    const path = join(await tempDir(), "package.tar");
+    await writeTar(
+      path,
+      Object.entries(files).map(([file, text]) => ({ name: file, content: Buffer.from(text) })),
+    );
+    return gzipSync(await readFile(path));
+  }
+
+  search(scope: string) {
+    const names = Object.keys(this.packages).filter((name) => name.startsWith(`${scope}/`));
+    return Promise.resolve(names.map((name) => ({ name, version: "1.0.0" })));
   }
 }

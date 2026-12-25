@@ -23,7 +23,9 @@ export type EditOperation =
   /** Also drops the instance from profiles, `env.include` and `env.prefix`. */
   | { op: "remove-instance"; name: string }
   | { op: "set-param"; instance: string; param: string; value: unknown }
-  | { op: "set-port"; instance: string; port: string; hostPort: number };
+  | { op: "set-port"; instance: string; port: string; hostPort: number }
+  | { op: "set-registry"; name: string; locator: string }
+  | { op: "remove-registry"; name: string };
 
 /**
  * Apply edits to lam.yaml and return the new file. Only the affected lines change: every other
@@ -85,6 +87,12 @@ function applyOperation(file: YamlFile, operation: EditOperation): YamlFile {
         ["assets", operation.instance, "ports", operation.port],
         operation.hostPort,
       );
+    case "set-registry":
+      return setValue(file, ["registries", operation.name], operation.locator);
+    case "remove-registry": {
+      const others = Object.keys(getIn(data, ["registries"]) ?? {}).length > 1;
+      return removeValue(file, others ? ["registries", operation.name] : ["registries"]);
+    }
   }
 }
 

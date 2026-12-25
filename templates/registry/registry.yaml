@@ -1,0 +1,4 @@
+# Shown by lam registry list. Nothing depends on it.
+name: Team assets
+description: Stand-ins for the internal services of our team
+maintainers: []

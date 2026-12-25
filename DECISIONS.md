@@ -526,3 +526,26 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** accepted
 **Context:** `redis://:password@host` is rejected by `redis-cli` 8 (`WRONGPASS`), which sends the empty user.
 **Decision:** The URL names `default`, the user Redis applies `requirepass` to.
+
+### ADR-163 — Git and npm assets
+**Status:** accepted
+**Decision:**
+- LAM runs the `git` and `npm` of the user through two narrow adapters in `packages/cli/src/run`, always with argument arrays. So access rights, proxies and company registries need no settings in LAM. No dependency was added.
+- `~/.lam/registries` holds bare copies, named after the repository and a hash of its address rather than after the registry, because two projects may use one name for different places. Direct Git references share them. Files are read with `git ls-tree` and `cat-file`; nothing is checked out, hooks and file system monitors are off, and links are refused.
+- `RegistrySource` returns loaded assets and sends its requests through the gate itself, since a local copy needs none. `install` fetches the newest state and falls back to the copy with a warning when the network is missing.
+- A locked commit that only an old copy still has keeps working there. A fresh copy without it gives `LAM_E_LOCK_MISMATCH`.
+- Release packages of built-ins are read the same way: `npm pack` without scripts, only the indexed files, each compared with the release index.
+
+### ADR-164 — What `lam update` moves
+**Status:** accepted
+**Context:** The specs name manifest versions only. A project also needs a way to get a newer build of `postgres:16-alpine`.
+**Decision:** `update` renews everything the reference of an instance leads to: the asset, its images, API descriptions, and the private instances it owns. It asks before a new major version unless a changed range, tag or `@manifest:` pin in `lam.yaml` asked for it. The comparison lists parameters and outputs that are gone or changed; all other differences are printed before.
+
+### ADR-165 — Checks for assets
+**Status:** accepted
+**Decision:** The "test stub" of `lam asset new` is `<name>.test.yaml`, which `lam asset test` reads: parameters, commands that prepare and destroy data, and checks in the form of readiness probes. The test runs the normal commands in a temporary project with a temporary `LAM_HOME` that copies the user's settings, accepted licences and cache folder. So an approval given for a test is not remembered.
+- `validate` plans without looking up images and never runs a generator; it says so instead of showing the plan.
+
+### ADR-166 — Scope of `lam registry`
+**Status:** accepted
+**Decision:** Without `--global` the commands only deal with `lam.yaml`; `list` mentions global registries that apply as well. `add` fetches first and writes nothing when that fails. `remove` refuses while an instance names the registry. `sync` has nothing to do for npm, whose packages are looked up when needed.

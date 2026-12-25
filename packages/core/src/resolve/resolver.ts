@@ -3,7 +3,8 @@ import { basename, dirname, join, resolve } from "node:path";
 import semver from "semver";
 import { LamError } from "../errors/lam-error.js";
 import type { NetworkGate } from "../net/gate.js";
-import { type Selector, parseAssetRef } from "../refs/asset-ref.js";
+import { type AssetRef, type Selector, parseAssetRef } from "../refs/asset-ref.js";
+import { parseRegistryLocator } from "../refs/registry.js";
 import type { ReleaseIndex } from "../schema/machine-files.js";
 import { digestData } from "../util/digest.js";
 import { pathKind } from "../util/files.js";
@@ -18,7 +19,24 @@ import {
 } from "./asset.js";
 import { type AssetFiles, DiskTree, MemoryTree } from "./file-tree.js";
 import type { ManifestCache } from "./manifest-cache.js";
-import type { AssetSummary, RegistrySource, ReleaseSource, RemoteAsset } from "./sources.js";
+import { GitAssets, GitRegistry, summaryOf } from "./git-source.js";
+import { NpmAssets, NpmRegistry } from "./npm-source.js";
+import type { AssetSummary, GitClient, NpmClient, RegistrySource } from "./sources.js";
+
+const unavailable = (program: string) => (): Promise<never> =>
+  Promise.reject(new LamError("LAM_E_COMMAND_FAILED", `${program} is not available here`));
+const NO_GIT: GitClient = {
+  sync: unavailable("git"),
+  refs: () => Promise.resolve(undefined),
+  commit: () => Promise.resolve(undefined),
+  tree: () => new MemoryTree(new Map()),
+};
+const NO_NPM: NpmClient = {
+  registryOf: () => Promise.resolve(undefined),
+  view: unavailable("npm"),
+  pack: unavailable("npm"),
+  search: unavailable("npm"),
+};
 
 const BUILTIN_MANIFEST = "asset.lam.yaml";
 
@@ -30,8 +48,13 @@ export interface ResolverOptions {
   catalogDir: string;
   /** Built-ins of earlier releases this CLI recognises (specs/04 §5). */
   releaseIndex?: ReleaseIndex | undefined;
-  releases?: ReleaseSource | undefined;
-  registries?: readonly RegistrySource[] | undefined;
+  /** Where registries live, by name, as in `registries:`. */
+  registries?: Readonly<Record<string, string>> | undefined;
+  /** Without these, only assets in the caches can be used. */
+  git?: GitClient | undefined;
+  npm?: NpmClient | undefined;
+  /** Called when an older copy of a repository is used for lack of a network. */
+  onStale?: ((url: string) => void) | undefined;
   cache: ManifestCache;
   gate: NetworkGate;
 }
@@ -41,10 +64,23 @@ export class Resolver {
   readonly descriptions: ApiDescriptions;
   readonly #options: ResolverOptions;
   readonly #builtins = new Map<string, Promise<ResolvedAsset>>();
+  readonly #resolved = new Map<string, Promise<ResolvedAsset>>();
+  readonly #git: GitAssets;
+  readonly #npm: NpmAssets;
+  readonly registries: readonly RegistrySource[];
 
   constructor(options: ResolverOptions) {
     this.#options = options;
     this.descriptions = new ApiDescriptions(options);
+    const { git = NO_GIT, npm = NO_NPM, registries = {}, gate, onStale } = options;
+    this.#git = new GitAssets({ git, gate, onStale });
+    this.#npm = new NpmAssets(npm, gate);
+    this.registries = Object.entries(registries).map(([name, locator]) => {
+      const place = parseRegistryLocator(locator);
+      return place.type === "git"
+        ? new GitRegistry(name, locator, place, this.#git, git)
+        : new NpmRegistry(name, locator, place.scope, this.#npm, npm);
+    });
   }
 
   async builtinNames(): Promise<string[]> {
@@ -67,33 +103,54 @@ export class Resolver {
     return asset;
   }
 
-  /** Find assets in the installed catalog whose name, title, tags or description match. */
-  async search(query = ""): Promise<AssetSummary[]> {
+  /**
+   * Find assets whose name, title, tags or description match, in the installed catalog and in all
+   * registries. `onError` hears about registries that cannot be searched.
+   */
+  async search(
+    query = "",
+    onError: (registry: string, error: LamError) => void = () => undefined,
+  ): Promise<AssetSummary[]> {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const names = await this.builtinNames();
     const assets = await Promise.all(names.map((name) => this.#installed(name)));
+    const remote = await Promise.all(
+      this.registries.map(async (registry) => {
+        try {
+          return await registry.list();
+        } catch (error) {
+          if (!(error instanceof LamError)) throw error;
+          onError(registry.name, error);
+          return [];
+        }
+      }),
+    );
     return assets
-      .flatMap((asset) => (asset ? [summarize(asset)] : []))
+      .flatMap((asset) => (asset ? [summaryOf(asset, "builtin")] : []))
+      .concat(...remote)
       .filter(({ name, title, description, tags }) => {
         const text = [name, title, description, ...tags].join(" ").toLowerCase();
         return words.every((word) => text.includes(word));
       });
   }
 
-  /** Resolve a reference as if it were installed now. */
+  /** Resolve a reference as if it were installed now. Asks for a remote one only once. */
   async resolve(ref: string): Promise<ResolvedAsset> {
     const parsed = parseAssetRef(ref);
+    if (parsed.kind === "file") return this.#file(parsed.path);
+    const found = this.#resolved.get(ref) ?? this.#remote(ref, parsed);
+    this.#resolved.set(ref, found);
+    return found;
+  }
+
+  #remote(ref: string, parsed: Exclude<AssetRef, { kind: "file" }>): Promise<ResolvedAsset> {
     switch (parsed.kind) {
-      case "file":
-        return this.#file(parsed.path);
       case "named":
         return this.#named(ref, parsed.name, parsed.registry, parsed.selector);
-      default:
-        throw new LamError(
-          "LAM_E_FETCH_FAILED",
-          `this version of lam cannot fetch ${parsed.kind} assets yet`,
-          { hint: "copy the asset into the project and refer to it as ./path/name.lam.yaml" },
-        );
+      case "git":
+        return this.#git.resolve(parsed);
+      case "npm":
+        return this.#npm.resolve(parsed);
     }
   }
 
@@ -109,7 +166,7 @@ export class Resolver {
     registry: string | undefined,
     selector: Selector | undefined,
   ): Promise<ResolvedAsset> {
-    const { registries = [], gate } = this.#options;
+    const { registries } = this;
     if (registry === undefined) {
       const installed = await this.#installed(name);
       if (installed) {
@@ -119,17 +176,16 @@ export class Resolver {
       }
     } else if (!registries.some((source) => source.name === registry)) {
       throw new LamError("LAM_E_ASSET_NOT_FOUND", `there is no registry named \`${registry}\``, {
-        hint: "declare it under registries: in lam.yaml",
+        hint: `add it with lam registry add ${registry} <address>`,
       });
     }
 
-    const found = new Map<string, { source: RegistrySource; asset: RemoteAsset }>();
+    const found = new Map<string, { source: RegistrySource; asset: ResolvedAsset }>();
     for (const source of registries) {
       if (registry !== undefined && source.name !== registry) continue;
-      const asset = await gate.request(`look up ${name} in registry ${source.name}`, () =>
-        source.fetch(name, selector),
-      );
-      if (asset && !found.has(source.locator)) found.set(source.locator, { source, asset });
+      if (found.has(source.locator)) continue;
+      const asset = await source.fetch(name, selector);
+      if (asset) found.set(source.locator, { source, asset });
     }
     const [match, ...others] = found.values();
     if (match && others.length > 0) {
@@ -138,7 +194,7 @@ export class Resolver {
         hint: `use one of ${names.join(", ")}`,
       });
     }
-    if (match) return loadRemote(match.asset, ref);
+    if (match) return match.asset;
     const suggestion = closest(name, await this.builtinNames());
     throw new LamError("LAM_E_ASSET_NOT_FOUND", `there is no asset \`${ref}\``, {
       ...(suggestion === undefined ? {} : { hint: `did you mean \`${suggestion}\`?` }),
@@ -190,7 +246,7 @@ export class Resolver {
     entry: Pick<LockEntry, "source" | "manifest" | "files">,
     fetch: boolean,
   ): Promise<ResolvedAsset | undefined> {
-    const { cache, gate, releases, releaseIndex } = this.#options;
+    const { cache, releaseIndex } = this.#options;
     const { name, version } = entry.manifest;
     const label = `built-in asset ${name} ${version}`;
     const load = async (files: AssetFiles): Promise<ResolvedAsset> => {
@@ -203,39 +259,26 @@ export class Resolver {
     const cached = await cache.read(entry);
     if (cached) return load(cached);
     if (!fetch) return undefined;
-    const files = await gate.request(`download the ${label}`, () => {
-      if (!releases) {
-        throw new LamError("LAM_E_FETCH_FAILED", `the ${label} is not in the cache`, {
-          hint: "this version of lam cannot download earlier releases yet",
-        });
-      }
-      return releases.fetch(name, version, releaseIndex!.assets[name]![version]!);
-    });
-    return load(files);
+    return load(await this.#npm.release(name, releaseIndex!.assets[name]![version]!));
   }
 
   async #lockedRemote(entry: LockEntry, fetch: boolean): Promise<ResolvedAsset | undefined> {
-    const { cache, gate, registries = [] } = this.#options;
     const { source, git, npm, ref } = entry;
-    if (source !== "git" && source !== "npm") throw changedContent(entry);
-    const locator = { source, ...(git ? { git } : {}), ...(npm ? { npm } : {}) };
-    const load = async (files: AssetFiles): Promise<ResolvedAsset> => {
-      const manifestPath = [...files.keys()].find((path) => path.endsWith(".lam.yaml")) ?? "";
-      const asset = await loadRemote({ ...locator, manifestPath, files }, ref);
-      if (!matchesLock(asset, entry)) throw changedContent(entry);
-      return asset;
-    };
-    const cached = await cache.read(entry);
-    if (cached) return load(cached);
-    if (!fetch) return undefined;
-    const parsed = parseAssetRef(ref);
-    const registry = parsed.kind === "named" ? parsed.registry : undefined;
-    for (const candidate of registries) {
-      if (registry !== undefined && candidate.name !== registry) continue;
-      const found = await gate.request(`download ${ref}`, () => candidate.fetchLocked(entry));
-      if (found) return load(found.files);
-    }
-    throw new LamError("LAM_E_FETCH_FAILED", `the locked content of ${ref} is not available`);
+    const cached = await this.#options.cache.read(entry);
+    let asset: ResolvedAsset | undefined;
+    if (cached) {
+      const manifestPath = [...cached.keys()].find(
+        (path) => !path.includes("/") && isManifest(path),
+      );
+      asset = await loadAsset(new MemoryTree(cached), manifestPath ?? "", {
+        ...{ source, label: ref },
+        ...(git ? { git } : {}),
+        ...(npm ? { npm } : {}),
+      });
+    } else if (git) asset = await this.#git.locked(git, { fetch });
+    else if (npm && fetch) asset = await this.#npm.locked(npm);
+    if (asset && !matchesLock(asset, entry)) throw changedContent(entry);
+    return asset;
   }
 
   async #unknownRelease(
@@ -259,27 +302,17 @@ export class Resolver {
   }
 }
 
-function loadRemote(remote: RemoteAsset, label: string): Promise<ResolvedAsset> {
-  const { files, manifestPath, ...locator } = remote;
-  return loadAsset(new MemoryTree(files), manifestPath, { ...locator, label });
-}
+const isManifest = (path: string): boolean => path.endsWith(".lam.yaml");
 
 function changedContent({ manifest, source }: Pick<LockEntry, "manifest" | "source">): LamError {
   return new LamError(
     "LAM_E_LOCK_MISMATCH",
     `the content of ${source} asset ${manifest.name} ${manifest.version} differs from lam.lock`,
-    { hint: "restore lam.lock from version control, or remove the entry to lock it again" },
+    {
+      hint:
+        source === "git" || source === "npm"
+          ? "if you expect a change, review it with lam update"
+          : "restore lam.lock from version control, or remove the entry to lock it again",
+    },
   );
-}
-
-function summarize({ manifest }: ResolvedAsset): AssetSummary {
-  const { name, version, title, description, tags } = manifest.metadata;
-  return {
-    name,
-    version,
-    ...(title === undefined ? {} : { title }),
-    ...(description === undefined ? {} : { description }),
-    tags,
-    registry: "builtin",
-  };
 }

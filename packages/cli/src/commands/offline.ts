@@ -190,7 +190,7 @@ export async function bundleLoad(context: Context, file: string): Promise<void> 
         specsDir: join(work, "specs"),
       };
       await stageBundle(opened, staged);
-      const { catalogDir, releaseIndex, registries } = services;
+      const { catalogDir, releaseIndex } = services;
       const result = await verifyLock({
         doc: project.doc,
         project: project.model,
@@ -199,7 +199,6 @@ export async function bundleLoad(context: Context, file: string): Promise<void> 
           projectDir: dir,
           catalogDir,
           releaseIndex,
-          registries,
           ...staged,
           gate: new NetworkGate({
             offline: true,

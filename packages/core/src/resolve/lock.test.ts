@@ -5,7 +5,6 @@ import {
   type LockFile,
   ManifestCache,
   NetworkGate,
-  type RegistrySource,
   type ReleaseIndex,
   cacheAssets,
   lockProject,
@@ -13,7 +12,7 @@ import {
   renderLock,
   verifyLock,
 } from "../index.js";
-import { Workspace, manifestText, writeFiles } from "../test-support.js";
+import { FakeGit, FakeNpm, Workspace, manifestText, writeFiles } from "../test-support.js";
 
 const PROJECT = `assets:
   main: { use: db@16 }
@@ -198,12 +197,14 @@ describe("AC-02.14: built-ins across CLI releases", () => {
 
   it("downloads a release that is not cached, and only accepts the indexed content", async () => {
     const { space, lock } = await upgraded("2.0.0");
-    const original = new Map([["asset.lam.yaml", Buffer.from(manifestText())]]);
+    const packed: Record<string, string> = {
+      "package/dist/assets/db/asset.lam.yaml": manifestText(),
+    };
     space.resolverOptions.cache = new ManifestCache(join(space.home, "empty"));
-    space.resolverOptions.releases = { fetch: () => Promise.resolve(original) };
+    space.resolverOptions.npm = new FakeNpm({ "@lam/cli": { "1.0.0": packed } });
     await expect(lockProject(space.input(yaml, lock))).resolves.toMatchObject({ lock });
     expect(space.gate.requests).toBe(1);
-    original.set("asset.lam.yaml", Buffer.from(manifestText({ extra: "  ui: null" })));
+    packed["package/dist/assets/db/asset.lam.yaml"] = manifestText({ extra: "  ui: null" });
     await expect(lockProject(space.input(yaml, lock))).rejects.toMatchObject({
       code: "LAM_E_LOCK_MISMATCH",
     });
@@ -276,23 +277,11 @@ describe("AC-02.16: frozen verification", () => {
 
 describe("references", () => {
   const yaml = (use: string) => `assets: { a: { use: ${use} } }`;
-  const registry = (name: string, locator: string, assets: string[]): RegistrySource => ({
-    name,
-    locator,
-    search: () => Promise.resolve([]),
-    fetch: (asset) =>
-      Promise.resolve(
-        assets.includes(asset)
-          ? {
-              source: "git",
-              git: { url: locator, commit: "a".repeat(40) },
-              manifestPath: "x.lam.yaml",
-              files: new Map([["x.lam.yaml", Buffer.from(manifestText({ name: asset }))]]),
-            }
-          : undefined,
-      ),
-    fetchLocked: () => Promise.resolve(undefined),
-  });
+  /** A Git registry with these assets. */
+  const registry = (...assets: string[]): Record<string, string> =>
+    Object.fromEntries(
+      assets.map((name) => [`assets/${name}/asset.lam.yaml`, manifestText({ name })]),
+    );
 
   it("suggests a name for an unknown asset", async () => {
     const space = await Workspace.create();
@@ -304,11 +293,15 @@ describe("references", () => {
 
   it("prefers built-ins and requires a qualified name when registries compete", async () => {
     const space = await Workspace.create();
-    space.resolverOptions.registries = [
-      registry("one", "https://one", ["db", "x"]),
-      registry("same", "https://one", ["x"]),
-      registry("two", "https://two", ["x", "y"]),
-    ];
+    space.resolverOptions.git = new FakeGit({
+      "https://one/a.git": { HEAD: registry("db", "x") },
+      "https://two/a.git": { HEAD: registry("x", "y") },
+    });
+    space.resolverOptions.registries = {
+      one: "git+https://one/a.git",
+      same: "git+https://one/a.git",
+      two: "git+https://two/a.git",
+    };
     const source = async (use: string) =>
       (await lockProject(space.input(yaml(use)))).lock.assets.a!.source;
     expect(await source("db")).toBe("builtin");
@@ -324,7 +317,8 @@ describe("references", () => {
 
   it("reads locked registry assets from the cache", async () => {
     const space = await Workspace.create();
-    space.resolverOptions.registries = [registry("one", "https://one", ["x"])];
+    space.resolverOptions.git = new FakeGit({ "https://one/a.git": { HEAD: registry("x") } });
+    space.resolverOptions.registries = { one: "git+https://one/a.git" };
     const first = await lockProject(space.input(yaml("x")));
     await cacheAssets(space.cache, first.instances);
     space.gate = new NetworkGate({ offline: true });

@@ -125,10 +125,15 @@ function softwareVersion(name: string, spec: InstanceSpec, asset: ResolvedAsset)
 }
 
 export async function search(context: Context, words: readonly string[]): Promise<void> {
-  const { resolver } = await createToolbox(context);
-  const assets = await resolver.search(words.join(" "));
-  const rows = assets.map(({ name, description, tags }) => [
-    name,
+  const dir = await findProjectDir(context.cwd);
+  const project = dir === undefined ? undefined : await readProject(dir);
+  const { resolver } = await createToolbox(context, project);
+  const assets = await resolver.search(words.join(" "), (registry, { message }) =>
+    context.reporter.warn(`the registry ${registry} is left out: ${message}`),
+  );
+  const rows = assets.map(({ name, registry, description, tags }) => [
+    registry === "builtin" ? name : `${registry}/${name}`,
+    registry,
     description ?? "",
     tags.join(", "),
   ]);
@@ -136,7 +141,7 @@ export async function search(context: Context, words: readonly string[]): Promis
     { assets },
     rows.length === 0
       ? `No asset matches "${words.join(" ")}"`
-      : table(["name", "description", "tags"], rows),
+      : table(["name", "source", "description", "tags"], rows),
   );
 }
 

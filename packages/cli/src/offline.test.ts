@@ -1,7 +1,7 @@
 import { copyFile, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { LamError } from "@lam/core";
+import { LamError, MemoryTree } from "@lam/core";
 import { fakeImage, saveFakeImage } from "@lam/testkit";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import {
@@ -128,15 +128,24 @@ describe("lam pull", () => {
   it("AC-09.12: offline, nothing asks a registry for assets", async () => {
     const box = await project();
     let asked = 0;
-    const fetch = () => Promise.reject(new Error(`request ${++asked}`));
-    box.services.registries = [
-      { name: "team", locator: "https://example.com", search: fetch, fetch, fetchLocked: fetch },
-    ];
+    box.services.git = () => ({
+      sync: () => Promise.reject(new Error(`request ${++asked}`)),
+      refs: () => Promise.resolve(undefined),
+      commit: () => Promise.resolve(undefined),
+      tree: () => new MemoryTree(new Map()),
+    });
     await box.write(
       "lam.yaml",
-      "lamVersion: 1\nname: probe\nassets: { queue: { use: team/queue } }\n",
+      "lamVersion: 1\nname: probe\nregistries: { team: git+https://example.com/team.git }\nassets: { queue: { use: team/queue } }\n",
     );
-    for (const args of [["install"], ["up"], ["pull"], ["bundle"], ["update"]]) {
+    for (const args of [
+      ["install"],
+      ["up"],
+      ["pull"],
+      ["bundle"],
+      ["update"],
+      ["registry", "sync"],
+    ]) {
       const { code, stderr } = await box.lam([...args, "--offline"]);
       expect(stderr, args[0]).toMatch(/LAM_E_(OFFLINE_REQUIRED|LOCK)/);
       expect([3, 6], args[0]).toContain(code);

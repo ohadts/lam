@@ -362,6 +362,11 @@ export const ERROR_CODES = {
     description: "A snapshot could not be taken or restored.",
     hint: "check the message above and lam logs <instance>",
   },
+  LAM_E_ASSET_TEST_FAILED: {
+    exitCode: EXIT.actionFailed,
+    description: "`lam asset test` found that an asset does not do what it promises.",
+    hint: "run the command again with -v for details",
+  },
   LAM_E_HOOK_FAILED: {
     exitCode: EXIT.actionFailed,
     description: "A `postStart` or `preStop` action failed.",

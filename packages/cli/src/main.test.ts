@@ -283,8 +283,8 @@ describe("reading commands", () => {
     const box = await Sandbox.create();
     expect((await box.ok("search", "cache")).stdout).toContain("redis");
     const table = (await box.ok("search", "broker")).stdout;
-    expect(table).toMatch(/^NAME +DESCRIPTION +TAGS$/m);
-    expect(table).toMatch(/^rabbitmq +Message broker .* messaging, queue, broker, amqp$/m);
+    expect(table).toMatch(/^NAME +SOURCE +DESCRIPTION +TAGS$/m);
+    expect(table).toMatch(/^rabbitmq +builtin +Message broker .* messaging, queue, broker, amqp$/m);
     expect((await box.ok("search", "nothing-like-this")).stdout).toContain("No asset matches");
     const all = JSON.parse((await box.ok("search", "--json")).stdout) as { assets: unknown[] };
     expect(all.assets).toHaveLength(BUILTIN_ASSETS.length);

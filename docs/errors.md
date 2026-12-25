@@ -72,6 +72,7 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | `LAM_E_SNAPSHOT_EXISTS` | 7 | The instance already has a snapshot with this name. | choose another name; lam snapshots lists them |
 | `LAM_E_SNAPSHOT_INCOMPATIBLE` | 7 | The snapshot is from another manifest major version, asset or engine. | use --force to restore it anyway |
 | `LAM_E_SNAPSHOT_FAILED` | 8 | A snapshot could not be taken or restored. | check the message above and lam logs &lt;instance> |
+| `LAM_E_ASSET_TEST_FAILED` | 8 | `lam asset test` found that an asset does not do what it promises. | run the command again with -v for details |
 | `LAM_E_HOOK_FAILED` | 8 | A `postStart` or `preStop` action failed. | check lam logs &lt;instance>; the step is retried on the next lam up |
 | `LAM_E_SEED_FAILED` | 8 | A seed action failed during this run. | fix the seed content, then run lam reset &lt;instance> |
 | `LAM_E_INTERRUPTED` | 130 | The command was interrupted. | run lam up to continue, or lam down to stop everything |

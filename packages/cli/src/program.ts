@@ -36,7 +36,15 @@ import {
   cacheSave,
   pull,
 } from "./commands/offline.js";
-import { update } from "./commands/update.js";
+import { assetNew, assetTest, assetValidate } from "./commands/asset.js";
+import {
+  type RegistryOptions,
+  registryAdd,
+  registryList,
+  registryRemove,
+  registrySync,
+} from "./commands/registry.js";
+import { type UpdateOptions, update } from "./commands/update.js";
 import { readCliVersion } from "./version.js";
 
 /** A command. It may return an exit code. */
@@ -109,10 +117,11 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
 
   program
     .command("update")
-    .description("download API descriptions from the internet again, and accept what changed")
+    .description("move to newer assets, images and API descriptions, and show what changed")
     .argument("[instances...]")
-    .action((names: string[], _options: unknown, command: Command) =>
-      start(command, (context) => update(context, names)),
+    .option("--allow-generators", ALLOW_GENERATORS)
+    .action((names: string[], options: UpdateOptions, command: Command) =>
+      start(command, (context) => update(context, names, options)),
     );
 
   program
@@ -402,10 +411,68 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
 
   program
     .command("search")
-    .description("find assets in the catalog")
+    .description("find assets in the catalog and in registries")
     .argument("[query...]")
     .action((words: string[], _options: unknown, command: Command) =>
       start(command, (context) => search(context, words)),
+    );
+
+  const asset = program.command("asset").description("write assets of your own");
+  asset
+    .command("new")
+    .description("create the manifest of a new asset, with a README and checks")
+    .argument("<name>")
+    .option("--from <asset>", "start with a copy of an existing asset")
+    .action((name: string, options: { from?: string }, command: Command) =>
+      start(command, (context) => assetNew(context, name, options)),
+    );
+  asset
+    .command("validate")
+    .description("check a manifest and show what it would run; starts nothing")
+    .argument("<file>")
+    .action((file: string, _options: unknown, command: Command) =>
+      start(command, (context) => assetValidate(context, file)),
+    );
+  asset
+    .command("test")
+    .description("start an asset in a temporary project, check it, and remove everything again")
+    .argument("<file>")
+    .option("--allow-generators", ALLOW_GENERATORS)
+    .action((file: string, options: { allowGenerators?: boolean }, command: Command) =>
+      start(command, (context) => assetTest(context, file, options)),
+    );
+
+  const registry = program
+    .command("registry")
+    .description("manage where assets of your team come from")
+    .option("--global", "use the registries of all your projects, in ~/.lam/config.yaml");
+  const scope = (): RegistryOptions => registry.opts<RegistryOptions>();
+  registry
+    .command("add")
+    .description("add a Git repository or an npm scope with assets")
+    .argument("<name>")
+    .argument("<address>", "such as https://github.com/acme/lam-assets.git or @acme")
+    .action((name: string, address: string, _options: unknown, command: Command) =>
+      start(command, (context) => registryAdd(context, name, address, scope())),
+    );
+  registry
+    .command("remove")
+    .description("remove a registry; installed assets keep working")
+    .argument("<name>")
+    .action((name: string, _options: unknown, command: Command) =>
+      start(command, (context) => registryRemove(context, name, scope())),
+    );
+  registry
+    .command("list")
+    .description("list the registries")
+    .action((_options: unknown, command: Command) =>
+      start(command, (context) => registryList(context, scope())),
+    );
+  registry
+    .command("sync")
+    .description("get the latest state of Git repositories, to work with it offline")
+    .action((_options: unknown, command: Command) =>
+      start(command, (context) => registrySync(context, scope())),
     );
 
   program

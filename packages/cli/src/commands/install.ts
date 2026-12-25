@@ -190,7 +190,7 @@ async function installFrozen(context: Context, options: InstallOptions): Promise
 }
 
 /** Get the images of new instances and what they use, or of all enabled ones. */
-async function fetchImages(
+export async function fetchImages(
   { reporter }: Context,
   _project: Project,
   { lock: locked, project, instances }: LockResult,
@@ -262,7 +262,7 @@ const SOLVED_LATER: readonly LamErrorCode[] = [
 ];
 
 /** Plan the new instances, then the project, so that problems show up now and not on `lam up`. */
-async function checkPlans(
+export async function checkPlans(
   context: Context,
   { dir }: Project,
   { project, instances }: LockResult,

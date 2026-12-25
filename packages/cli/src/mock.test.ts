@@ -426,7 +426,7 @@ describe("API descriptions from the internet", () => {
     expect(stderr).toContain("LAM_E_DIGEST_MISMATCH");
     expect(stderr).toContain("lam update");
     const { stdout } = await box.ok("update", "pets", "--json");
-    expect(JSON.parse(stdout)).toEqual({ updated: ["pets"], lockChanged: true });
+    expect(JSON.parse(stdout)).toEqual({ updated: ["pets"], lockChanged: true, changes: [] });
     await box.ok("up");
     expect(await box.read("lam.lock")).not.toBe(lock);
     expect((await box.ok("update")).stdout).toContain("up to date");

@@ -7,7 +7,14 @@ export const CORE_VERSION = "0.0.0";
 export { ERROR_CODES, EXIT, type ExitCode, type LamErrorCode } from "./errors/codes.js";
 export { LamError, type LamErrorOptions } from "./errors/lam-error.js";
 export { renderErrorDocs } from "./errors/render-docs.js";
-export { type Issue, type LocatedIssue, formatIssue, hasErrors, issuesToError } from "./issues.js";
+export {
+  type Issue,
+  type LocatedIssue,
+  formatIssue,
+  fromZodIssues,
+  hasErrors,
+  issuesToError,
+} from "./issues.js";
 
 export {
   type LoadedFile,
@@ -23,7 +30,7 @@ export { YamlFile } from "./yaml/yaml-file.js";
 export { secretOutputs } from "./manifest/defaults.js";
 export { checkManifest } from "./manifest/check.js";
 export { checkProject, checkProjectAssets } from "./project/check.js";
-export { type EditOperation, editProjectFile } from "./project/edit.js";
+export { type EditOperation, editProjectFile, setValue as setYamlValue } from "./project/edit.js";
 
 export { type AssetRef, type Selector, formatAssetRef, parseAssetRef } from "./refs/asset-ref.js";
 export { type GatedRequest, NetworkGate } from "./net/gate.js";
@@ -34,6 +41,7 @@ export {
   lamHome,
   loadGlobalConfig,
   resolveSettings,
+  setGlobalRegistry,
   updateGlobalConfig,
 } from "./config/settings.js";
 export {
@@ -75,6 +83,7 @@ export { canonicalPath, pathKind, readTextIfExists } from "./util/files.js";
 export { closest, suggestionHint } from "./util/suggest.js";
 
 export { type LockEntry, type ResolvedAsset, loadAsset, matchesLock } from "./resolve/asset.js";
+export { type AssetChanges, compareAssets } from "./resolve/compare.js";
 export { type AssetFiles, DiskTree, type FileTree, MemoryTree } from "./resolve/file-tree.js";
 export {
   type LockInput,
@@ -100,9 +109,11 @@ export { Resolver, type ResolverOptions } from "./resolve/resolver.js";
 export type {
   AssetSummary,
   ImageMetadataSource,
+  GitClient,
+  NpmClient,
+  NpmVersions,
+  RegistryDescription,
   RegistrySource,
-  ReleaseSource,
-  RemoteAsset,
 } from "./resolve/sources.js";
 export { type ApplyInput, type SeedOptions, applyPlan, ensureImages } from "./engine/apply.js";
 export {
@@ -211,7 +222,7 @@ export {
   AssetManifestSchema,
   type AssetSpec,
   type ParameterDefinition,
-  type Probe,
+  Probe,
   type Readiness,
   type ServiceDefinition,
   normalizeOutput,

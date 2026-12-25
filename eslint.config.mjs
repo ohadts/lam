@@ -98,7 +98,7 @@ const NETWORK_GLOBAL = {
 /** Calls that make Docker or a registry download something, outside of `gate.request(…)`. */
 const UNGATED_DOWNLOAD = {
   selector:
-    "CallExpression[callee.property.name=/^(pull|resolve|fetch|fetchLocked)$/][callee.object.name=/^(images|releases|source|candidate)$/]:not(CallExpression[callee.property.name='request'] CallExpression), CallExpression[callee.property.name='pull'][callee.object.property.name='images']:not(CallExpression[callee.property.name='request'] CallExpression)",
+    "CallExpression[callee.property.name=/^(pull|resolve|sync|view|pack|search)$/][callee.object.name=/^(images|git|npm)$/]:not(CallExpression[callee.property.name='request'] CallExpression), CallExpression[callee.property.name='pull'][callee.object.property.name='images']:not(CallExpression[callee.property.name='request'] CallExpression)",
   message: "Downloads have to run inside NetworkGate.request (specs/01 §3).",
 };
 const NETWORK_SYNTAX = [NETWORK_IMPORT, NETWORK_GLOBAL, UNGATED_DOWNLOAD];

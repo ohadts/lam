@@ -1,10 +1,13 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NoOperationTraceWriter, parseWorkflow } from "@actions/workflow-parser";
 import { execa } from "execa";
 import { expect, it } from "vitest";
 
-const path = fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url));
+const root = fileURLToPath(new URL("../..", import.meta.url));
+const path = join(root, ".github/workflows/ci.yml");
+const template = join(root, "templates/registry/.github/workflows/assets.yml");
 
 function workflowErrors(content: string): string[] {
   const { context } = parseWorkflow({ name: "ci.yml", content }, new NoOperationTraceWriter());
@@ -18,14 +21,21 @@ it("AC-00.6: ci.yml is valid against GitHub's workflow schema", () => {
   expect(workflowErrors(content.replaceAll("runs-on:", "runs-onn:"))).not.toEqual([]);
 });
 
+it("AC-10.7: the workflow of the registry template is valid too", () => {
+  const content = readFileSync(template, "utf8");
+  expect(workflowErrors(content)).toEqual([]);
+  expect(content).toContain("lam asset validate");
+  expect(content).toContain("lam asset test");
+});
+
 it("AC-05.8: the integration job checks the images of the catalog", () => {
   const integration = readFileSync(path, "utf8").split(/^ {2}integration:$/m)[1];
   expect(integration).toContain("- run: pnpm catalog:check-images");
 });
 
-it("AC-00.6: ci.yml passes actionlint when it is installed", async ({ skip }) => {
+it("AC-00.6, AC-10.7: the workflows pass actionlint when it is installed", async ({ skip }) => {
   const version = await execa("actionlint", ["-version"], { reject: false });
   if (version.failed) skip("actionlint is not installed; CI runs it");
-  const result = await execa("actionlint", [path], { reject: false, all: true });
+  const result = await execa("actionlint", [path, template], { reject: false, all: true });
   expect(result.all).toBe("");
 });

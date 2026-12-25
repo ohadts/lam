@@ -6,6 +6,7 @@ import { parseMachineFile } from "../load.js";
 import type { NetworkGate } from "../net/gate.js";
 import { checkProjectAssets } from "../project/check.js";
 import { parseAssetRef } from "../refs/asset-ref.js";
+import { parseRegistryLocator } from "../refs/registry.js";
 import { type LockFile, LockFileSchema } from "../schema/machine-files.js";
 import type { InstanceSpec, ProjectFile } from "../schema/project-file.js";
 import { canonicalJson, digestData } from "../util/digest.js";
@@ -53,7 +54,10 @@ export interface LockInput {
   gate: NetworkGate;
   /** Platform containers run on, such as linux/amd64. */
   platform: string;
-  /** Instances whose API descriptions are downloaded again, accepting what changed. */
+  /**
+   * Instances that move to what their references give now, with what LAM added for them: newer
+   * assets, images and API descriptions.
+   */
   refresh?: ReadonlySet<string>;
 }
 
@@ -92,11 +96,19 @@ export function renderLock(lock: LockFile): string {
 export async function lockProject(input: LockInput): Promise<LockResult> {
   const { previous, resolver, gate, images, platform } = input;
   const notices: string[] = [];
+  const isRefreshed = (name: string): boolean => {
+    for (let own: string | undefined = name; own !== undefined;) {
+      if (input.refresh?.has(own)) return true;
+      own = previous?.assets[own]?.managedBy;
+    }
+    return false;
+  };
   const load = async (name: string, use: string): Promise<ResolvedAsset> => {
     const entry = previous?.assets[name];
     // A built-in keeps its locked manifest even if its software version changes: only an
     // explicit update moves it.
-    const keep = entry && (entry.ref === use || sameBuiltin(entry, use));
+    const same = entry && (entry.ref === use || sameBuiltin(entry, use));
+    const keep = same && !isRefreshed(name) && isFromRegistry(entry, input.project, use);
     const asset = keep ? await resolver.locked(entry, { fetch: true }) : undefined;
     if (asset && entry?.source === "file" && !matchesLock(asset, entry)) {
       notices.push(`${name}: ${use} has changed, lam.lock is updated`);
@@ -116,6 +128,8 @@ export async function lockProject(input: LockInput): Promise<LockResult> {
   }
   const specPins = Object.values(previous?.assets ?? {}).flatMap(({ specs = [] }) => specs);
   const lock: LockFile = { lockVersion: 1, assets: {} };
+  /** Images looked up by this run. */
+  const current = new Set<string>();
   const resolved = new Map<string, ResolvedInstance>();
   for (const [name, instance] of instances) {
     const { asset, params } = instance;
@@ -125,7 +139,8 @@ export async function lockProject(input: LockInput): Promise<LockResult> {
     for (const [service, ref] of Object.entries(imageReferences(asset.manifest, params))) {
       const existing = own[service]?.ref === ref ? own[service] : pins.get(ref);
       let image = existing;
-      if (!image?.digests[platform]) {
+      const renew = isRefreshed(name) && !current.has(ref);
+      if (renew || !image?.digests[platform]) {
         const found = await gate.request(
           `look up the image ${ref}`,
           ({ signal }) => images.resolve(ref, signal),
@@ -135,13 +150,14 @@ export async function lockProject(input: LockInput): Promise<LockResult> {
           platforms.flatMap((item) => (found[item] === undefined ? [] : [[item, found[item]]])),
         );
         // Keep what was locked before and only add platforms.
-        image = { ref, digests: { ...digests, ...existing?.digests } };
+        image = { ref, digests: renew ? digests : { ...digests, ...existing?.digests } };
+        current.add(ref);
       }
       requirePlatform(image, platform, name);
       pins.set(ref, image);
       pinned[service] = image;
     }
-    const refresh = input.refresh?.has(name) ?? false;
+    const refresh = isRefreshed(name);
     const ownSpecs = previous?.assets[name]?.specs ?? [];
     const known = [...ownSpecs, ...specPins];
     const descriptions = await loadDescriptions(instance, resolver, { known, refresh });
@@ -382,6 +398,15 @@ function lockEntry(
     manifest: { name: metadata.name, version: metadata.version, digest: asset.manifestDigest },
     images,
   };
+}
+
+/** Whether a locked asset is from the place that its registry has in lam.yaml now. */
+function isFromRegistry({ git, npm }: LockEntry, project: ProjectFile, use: string): boolean {
+  const locator = registryInput(project, use);
+  if (locator === undefined) return true;
+  const place = parseRegistryLocator(locator);
+  if (place.type === "git") return git?.url === place.url;
+  return npm?.package.startsWith(`${place.scope}/`) ?? false;
 }
 
 /** Whether a changed reference still names the locked built-in, as in postgres@16 → @17. */

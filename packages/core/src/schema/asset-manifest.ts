@@ -96,7 +96,7 @@ const probeShape = {
   log: strict({ pattern: RegexSource }).optional(),
 };
 
-const Probe = strict(probeShape).superRefine(exactlyOne(PROBE_KINDS, "a probe"));
+export const Probe = strict(probeShape).superRefine(exactlyOne(PROBE_KINDS, "a probe"));
 export type Probe = z.output<typeof Probe>;
 
 const Readiness = strict({

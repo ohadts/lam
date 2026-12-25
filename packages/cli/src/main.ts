@@ -19,6 +19,8 @@ import { fakeImageRuntime } from "./fake-images.js";
 import { createProgram } from "./program.js";
 import { type Output, Reporter, supportsUnicode } from "./reporter.js";
 import { readExcludedPorts } from "./run/excluded-ports.js";
+import { GitProgram } from "./run/git-client.js";
+import { NpmProgram } from "./run/npm-client.js";
 import { type InterceptSignals, runChild } from "./run/child.js";
 import { openUrl } from "./run/open-url.js";
 
@@ -77,6 +79,8 @@ export async function main(options: MainOptions): Promise<number> {
         env.LAM_RUNTIME === "fake"
           ? fakeImageRuntime(env)
           : new DockerRuntime({ env, platform, ...own }),
+      git: (own) => new GitProgram({ env, ...own }),
+      npm: (own) => new NpmProgram({ env, ...own }),
       mockAdmin: (base) => new WireMockAdmin(base, signal),
       probe: new SocketPortProbe(() => readExcludedPorts(platform)),
       reachable: canConnect,

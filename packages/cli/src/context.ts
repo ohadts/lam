@@ -12,7 +12,8 @@ import {
   type PortProbe,
   type Reachable,
   type ProjectFile,
-  type RegistrySource,
+  type GitClient,
+  type NpmClient,
   type ReleaseIndex,
   Resolver,
   type Runtime,
@@ -55,7 +56,10 @@ export interface RuntimeOptions {
 export interface Services {
   catalogDir: string;
   releaseIndex?: ReleaseIndex;
-  registries?: readonly RegistrySource[];
+  /** Runs git, with copies of repositories below `root`. */
+  git: (options: { root: string; signal?: AbortSignal | undefined }) => GitClient;
+  /** Runs npm with the configuration that applies in `cwd`. */
+  npm: (options: { cwd: string; signal?: AbortSignal | undefined }) => NpmClient;
   runtime: (options: RuntimeOptions) => Runtime;
   probe: PortProbe;
   /** Tests whether a host answers, once a download fails or stands still. */
@@ -103,9 +107,16 @@ export interface Toolbox {
 }
 
 export async function createToolbox(
-  { cwd, env, flags, services, signal }: Context,
+  { cwd, env, flags, reporter, services, signal }: Context,
   project?: Project,
-  { forceOffline = false } = {},
+  {
+    forceOffline = false,
+    registries,
+  }: {
+    forceOffline?: boolean;
+    /** Use only these instead of the configured ones. */
+    registries?: Readonly<Record<string, string>>;
+  } = {},
 ): Promise<Toolbox> {
   const global = await loadGlobalConfig(lamHome(env));
   const settings = resolveSettings({
@@ -121,9 +132,21 @@ export async function createToolbox(
     env,
   });
   const cache = new ManifestCache(settings.cacheDir);
-  const { catalogDir, releaseIndex, registries } = services;
+  const { catalogDir, releaseIndex } = services;
   const projectDir = project?.dir ?? cwd;
-  const resolver = new Resolver({ projectDir, catalogDir, releaseIndex, registries, cache, gate });
+  const resolver = new Resolver({
+    projectDir,
+    catalogDir,
+    releaseIndex,
+    // A project decides about the names it uses.
+    registries: registries ?? { ...global.registries, ...project?.model.registries },
+    git: services.git({ root: join(lamHome(env), "registries"), signal }),
+    npm: services.npm({ cwd: projectDir, signal }),
+    onStale: (url) =>
+      reporter.warn(`${url} cannot be reached; using the copy of the last lam registry sync`),
+    cache,
+    gate,
+  });
   const runtime = services.runtime({ imageCacheDir: join(settings.cacheDir, "images"), signal });
   const { generatorApprovals, acceptedEulas } = global;
   return { settings, gate, cache, resolver, runtime, generatorApprovals, acceptedEulas };
@@ -170,11 +193,15 @@ export function readLock(dir: string): Promise<LockFile | undefined> {
   return loadLockFile(lockPath(dir));
 }
 
-/** The declared instance a private one belongs to, or the name itself. */
-export function ownerOf(lock: LockFile | undefined, name: string): string {
+/** An instance and, for a private one, the instances it belongs to. The declared one is last. */
+export function ownerNames(lock: LockFile | undefined, name: string): string[] {
   const parent = lock?.assets[name]?.managedBy;
-  return parent === undefined ? name : ownerOf(lock, parent);
+  return parent === undefined ? [name] : [name, ...ownerNames(lock, parent)];
 }
+
+/** The declared instance a private one belongs to, or the name itself. */
+export const ownerOf = (lock: LockFile | undefined, name: string): string =>
+  ownerNames(lock, name).at(-1)!;
 
 /** The state as it would be used, without writing anything. A damaged file counts as missing. */
 export async function previewState(context: Context, project: Project): Promise<StateFile> {

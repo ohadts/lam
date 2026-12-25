@@ -103,3 +103,30 @@ export class MemoryTree implements FileTree {
     return Promise.resolve([...new Set(names)].sort());
   }
 }
+
+/** A folder of another tree. */
+export class SubTree implements FileTree {
+  readonly #tree: FileTree;
+  readonly #folder: string;
+
+  constructor(tree: FileTree, folder: string) {
+    this.#tree = tree;
+    this.#folder = folder;
+  }
+
+  #inside(path: string): string {
+    return this.#folder === "" ? path : `${this.#folder}/${path}`;
+  }
+
+  kind(path: string): Promise<"file" | "directory" | undefined> {
+    return this.#tree.kind(this.#inside(path));
+  }
+
+  read(path: string): Promise<Uint8Array> {
+    return this.#tree.read(this.#inside(path));
+  }
+
+  list(path: string): Promise<string[]> {
+    return this.#tree.list(this.#inside(path));
+  }
+}

@@ -106,8 +106,8 @@ describe("AC-09.1: only the NetworkGate leads to the outside", () => {
     ["packages/runtime-docker/src/images.ts", `await fetch("https://example.com");`],
     [CLI, `declare const images: { pull(): void }; images.pull();`],
     [CLI, `declare const runtime: { images: { pull(): void } }; runtime.images.pull();`],
-    [RESOLVER, `declare const releases: { fetch(): void }; releases.fetch();`],
-    [RESOLVER, `declare const source: { fetch(): void }; source.fetch();`],
+    [RESOLVER, `declare const git: { sync(): void }; git.sync();`],
+    [RESOLVER, `declare const npm: { pack(): void }; npm.pack();`],
   ])("%s rejects the call: %s", async (file, code) => {
     expect(await lint(file, `${code} export {};`)).toContain("no-restricted-syntax");
   });

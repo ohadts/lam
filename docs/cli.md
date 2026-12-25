@@ -61,10 +61,22 @@ or a file it uses, is locked again with a notice.
 Two instances of one asset produce the same variables. `lam install` then warns and suggests a
 prefix to add under `env.prefix`.
 
-### `lam update [instances…]`
+### `lam update [instances…] [--allow-generators]`
 
-Downloads API descriptions that `lam.yaml` refers to by URL again, and accepts what changed.
-Newer versions of assets are not looked for yet.
+Moves instances to what their references give now, and shows every change to a manifest and its
+files:
+
+- assets from a registry, a Git repository or npm: the newest version within the range in
+  `lam.yaml`, or the current content of the same tag
+- built-in assets: the version that comes with the installed `lam`. `postgres@16` chooses the
+  version of PostgreSQL, not of the asset; `postgres@manifest:1.2.0` keeps the asset itself
+- images: the current build of the same tag
+- API descriptions from the internet
+
+When an asset gets a new major version that you did not ask for in `lam.yaml`, LAM lists the
+parameters and outputs that are gone or changed, and asks. If your parameters no longer fit, or you
+say no, `lam.yaml` and `lam.lock` stay as they are. Changed code of a generator needs
+`--allow-generators` again. Nothing is restarted: run `lam up` afterwards.
 
 ### `lam uninstall <instances…> [--purge]` (`rm`)
 
@@ -85,7 +97,8 @@ services, images, ports and volumes. Secret values appear as `••••` unle
 
 ### `lam search [query]`
 
-Finds built-in assets by name, description and tag. Without a query it lists all of them.
+Searches names, titles, tags and descriptions of the built-in assets and of all registries. An asset
+of a registry is shown as `<registry>/<name>`, which is how to install it.
 
 ### `lam up [instances…] [--wait-timeout <duration>] [--recreate] [--no-seed] [--dry-run] [--allow-generators]`
 
@@ -321,6 +334,36 @@ The export contains the credentials of the project.
 ### `lam version`
 
 Shows the versions of the CLI and its core, and the runtime. `lam --version` prints only the first.
+
+### `lam asset new <name> [--from <asset>]`
+
+Creates `lam/assets/<name>.lam.yaml` with a README and a file for checks. `--from` starts with a
+copy of another asset, such as `--from postgres`. In a folder with a `registry.yaml` the asset gets
+a folder of its own, `assets/<name>/`. See [Writing assets](custom-assets.md).
+
+### `lam asset validate <file>`
+
+Checks a manifest and shows what it would run with its defaults. `<file>` can also be a folder with
+an `asset.lam.yaml`. It starts nothing and runs no code of the asset.
+
+### `lam asset test <file> [--allow-generators]`
+
+Starts the asset in a temporary project, waits until it is ready, checks its ports and outputs and
+your own checks, restarts it, saves and restores its data if it has any, and removes everything.
+
+### `lam registry [--global] add <name> <address>`, `remove <name>`, `list` and `sync`
+
+Says where the assets of your team are: a Git repository, or a scope of an npm registry.
+
+```bash
+lam registry add team https://github.com/acme/lam-assets.git
+lam registry add acme @acme
+lam install team/customer-profile@^2
+```
+
+The commands work with `registries:` in `lam.yaml`, or with `~/.lam/config.yaml` after `--global`.
+`add` fetches the repository before it writes anything. `sync` gets the latest state of all Git
+repositories, which `lam search` and an offline `lam install` then use.
 
 ## Exit codes
 

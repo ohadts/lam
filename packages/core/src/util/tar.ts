@@ -102,12 +102,17 @@ const MAX_META = 1 << 20;
 
 /**
  * Read an archive from its beginning to its end. `accept` is called for every entry and returns
- * where its content goes, or nothing to skip it.
+ * where its content goes, or nothing to skip it. The archive is a file, or bytes with a name.
  */
 export async function readTar(
-  path: string,
+  archive: string | { name: string; content: Uint8Array },
   accept: (item: TarItem) => TarSink | undefined | Promise<TarSink | undefined>,
 ): Promise<void> {
+  const path = typeof archive === "string" ? archive : archive.name;
+  const input: AsyncIterable<unknown> | Iterable<unknown> =
+    typeof archive === "string"
+      ? createReadStream(archive, { highWaterMark: 1 << 20 })
+      : [Buffer.from(archive.content)];
   let pending = Buffer.alloc(0);
   let sink: TarSink | undefined;
   /** Bytes of the current content, and of the padding after it. */
@@ -130,7 +135,7 @@ export async function readTar(
     sink = undefined;
   };
 
-  for await (const chunk of createReadStream(path, { highWaterMark: 1 << 20 })) {
+  for await (const chunk of input) {
     let data = pending.length > 0 ? Buffer.concat([pending, chunk as Buffer]) : (chunk as Buffer);
     for (;;) {
       if (ended) break;

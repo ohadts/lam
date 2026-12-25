@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { isSeq, parseDocument } from "yaml";
+import { type Document, isSeq, parseDocument } from "yaml";
 import { withSharedFileLock } from "../state/project-lock.js";
 import { writeFileAtomic } from "../util/atomic.js";
 import { isAbsolute, join, resolve } from "node:path";
@@ -35,11 +35,7 @@ export async function updateGlobalConfig(
   field: "generatorApprovals" | "acceptedEulas",
   entries: readonly GlobalConfig["generatorApprovals" | "acceptedEulas"][number][],
 ): Promise<void> {
-  const path = join(home, "config.yaml");
-  await withSharedFileLock(`${path}.lock`, async () => {
-    // Refuse to extend a file LAM cannot read.
-    await loadGlobalConfig(home);
-    const document = parseDocument((await readTextIfExists(path)) ?? "");
+  await editGlobalConfig(home, (document) => {
     const present = document.get(field);
     for (const entry of entries) {
       if (isSeq(present)) present.add(document.createNode(entry));
@@ -49,6 +45,28 @@ export async function updateGlobalConfig(
           [...((document.toJS() as GlobalConfig | null)?.[field] ?? []), entry],
         );
     }
+  });
+}
+
+/** Add, replace or, without a locator, remove a registry of the global configuration. */
+export async function setGlobalRegistry(
+  home: string,
+  name: string,
+  locator: string | undefined,
+): Promise<void> {
+  await editGlobalConfig(home, (document) => {
+    if (locator === undefined) document.deleteIn(["registries", name]);
+    else document.setIn(["registries", name], locator);
+  });
+}
+
+async function editGlobalConfig(home: string, edit: (document: Document) => void): Promise<void> {
+  const path = join(home, "config.yaml");
+  await withSharedFileLock(`${path}.lock`, async () => {
+    // Refuse to change a file LAM cannot read.
+    await loadGlobalConfig(home);
+    const document = parseDocument((await readTextIfExists(path)) ?? "");
+    edit(document);
     await writeFileAtomic(path, document.toString({ lineWidth: 0 }), { mode: 0o600 });
   });
 }

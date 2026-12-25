@@ -30,6 +30,12 @@ export class Reporter {
     this.#options = options;
   }
 
+  /** For commands that are steps of another one: progress is shown, results are not. */
+  nested(): Reporter {
+    const stdout: Output = { write: () => undefined };
+    return new Reporter({ ...this.#options, stdout, json: false, quiet: !this.#options.verbose });
+  }
+
   get json(): boolean {
     return this.#options.json;
   }
