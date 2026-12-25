@@ -44,6 +44,7 @@ import {
 import { type Session, inspectProject, prepareSession } from "../session.js";
 import { applySession, eventPrinter, stopInstances } from "./lifecycle.js";
 import { refreshEnvFiles } from "./env.js";
+import { requireLicenses, warnAboutMemory } from "../licenses.js";
 import { newApprovals, saveApprovals } from "../generators.js";
 
 export interface InstallOptions {
@@ -100,8 +101,10 @@ export async function install(
     }
     const edited = { dir, ...requireValid(parseProjectFile(doc.text, doc.path)) };
     const { reporter } = context;
-    const { platform } = await toolbox.runtime.detect();
+    const { platform, memoryBytes } = await toolbox.runtime.detect();
     const result = await lock(context, edited, toolbox, platform);
+    const affected = selectAll(result.project, result.instances, added);
+    await requireLicenses(context, result, affected, toolbox);
     const approvals = await requestedApprovals(edited, result, toolbox, added, options);
     toolbox.generatorApprovals = [...toolbox.generatorApprovals, ...approvals];
     await checkPlans(context, edited, result, toolbox, platform, added);
@@ -113,6 +116,7 @@ export async function install(
     const state = await recoverState(context, edited);
     await new StateStore(dir).write(state);
     const started = options.up !== false && (await startAdded(context, dir, added));
+    if (!started && added.length > 0) warnAboutMemory(context, result, affected, memoryBytes);
     for (const name of added) {
       const { ref, manifest } = result.lock.assets[name]!;
       reporter.success(`added ${name} (${ref}, manifest ${manifest.version})`);
@@ -168,6 +172,7 @@ async function installFrozen(context: Context, options: InstallOptions): Promise
     platform,
   });
   const { instances, lock: verified } = result;
+  await requireLicenses(context, result, selectAll(result.project, instances, []), toolbox);
   await cacheAssets(toolbox.cache, instances);
   await saveApprovals(context, await requestedApprovals(project, result, toolbox, [], options));
   await fetchImages(context, project, result, toolbox, platform, []);

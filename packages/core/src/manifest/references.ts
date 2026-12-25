@@ -25,6 +25,8 @@ const LITERAL_FIELDS = new Set([
   "versionParam",
   "platforms",
   "eula",
+  "dockerMemory",
+  "exports",
   "parameters",
   "requires",
   "generator",

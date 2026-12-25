@@ -1,0 +1,95 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: azurite
+  version: 1.0.0
+  title: Azurite (Azure Storage)
+  description: Azure Storage emulator for blobs, queues and tables.
+  tags: [azure, storage, blob, queue, table]
+  homepage: https://github.com/Azure/Azurite
+  license: MIT
+  maintainers: [lam-core]
+
+spec:
+  platforms: [linux/amd64, linux/arm64]
+
+  parameters:
+    containers:
+      type: array
+      default: []
+      description: Blob containers to create
+      items: { type: string, pattern: "^[a-z0-9]([a-z0-9]|-(?!-)){1,61}[a-z0-9]$" }
+    queues:
+      type: array
+      default: []
+      description: Queues to create
+      items: { type: string, pattern: "^[a-z0-9]([a-z0-9]|-(?!-)){1,61}[a-z0-9]$" }
+    tables:
+      type: array
+      default: []
+      description: Tables to create
+      items: { type: string, pattern: "^[A-Za-z][A-Za-z0-9]{2,62}$" }
+
+  services:
+    main:
+      image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+      command:
+        - azurite
+        - --location=/data
+        - --blobHost=0.0.0.0
+        - --queueHost=0.0.0.0
+        - --tableHost=0.0.0.0
+        # Client libraries are often newer than the emulator.
+        - --skipApiVersionCheck
+        # Otherwise the name of the container would be taken for an account.
+        - --disableProductStyleUrl
+        - --disableTelemetry
+      ports:
+        - { name: blob, container: 10000, preferredHost: 10000 }
+        - { name: queue, container: 10001, preferredHost: 10001 }
+        - { name: table, container: 10002, preferredHost: 10002 }
+      volumes:
+        - { name: data, path: /data }
+      files:
+        - { target: /opt/lam/create.mjs, source: ./create.mjs }
+        - target: /opt/lam/names.json
+          template: |
+            {
+              "containers": {{json params.containers}},
+              "queues": {{json params.queues}},
+              "tables": {{json params.tables}}
+            }
+      readiness:
+        allOf:
+          - log: { pattern: "Blob service is successfully listening" }
+          - log: { pattern: "Queue service is successfully listening" }
+          - log: { pattern: "Table service is successfully listening" }
+        interval: 500ms
+      resources: { memory: 256Mi }
+
+  hooks:
+    postStart:
+      - name: create the containers, queues and tables
+        exec: { service: main, command: [node, /opt/lam/create.mjs] }
+
+  outputs:
+    accountName: devstoreaccount1
+    # Published by Microsoft and the same for everyone.
+    accountKey: Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==
+    blobEndpoint: "http://${service.main.host}:${service.main.ports.blob}/devstoreaccount1"
+    queueEndpoint: "http://${service.main.host}:${service.main.ports.queue}/devstoreaccount1"
+    tableEndpoint: "http://${service.main.host}:${service.main.ports.table}/devstoreaccount1"
+    connectionString: "DefaultEndpointsProtocol=http;AccountName=${outputs.accountName};AccountKey=${outputs.accountKey};BlobEndpoint=${outputs.blobEndpoint};QueueEndpoint=${outputs.queueEndpoint};TableEndpoint=${outputs.tableEndpoint};"
+
+  env:
+    common:
+      AZURE_STORAGE_CONNECTION_STRING: "${outputs.connectionString}"
+    spring:
+      spring.cloud.azure.storage.blob.connection-string: "${outputs.connectionString}"
+      spring.cloud.azure.storage.blob.endpoint: "${outputs.blobEndpoint}"
+      spring.cloud.azure.storage.queue.connection-string: "${outputs.connectionString}"
+      spring.cloud.azure.storage.queue.endpoint: "${outputs.queueEndpoint}"
+
+  data:
+    compatibility: azurite-3
+    snapshot: { strategy: volume }

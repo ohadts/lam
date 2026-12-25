@@ -10,9 +10,9 @@ import { BUILTIN_ASSETS, RELEASE_INDEX, catalogDir } from "./index.js";
 const load = async (name: string): Promise<AssetManifest> =>
   (await loadAssetManifest(join(catalogDir(), name, "asset.lam.yaml"))).model!;
 
-it("AC-05.1: has the core and mock assets, each with a conformance test", async () => {
+it("AC-05.1: has the core, mock and Azure assets, each with a conformance test", async () => {
   expect([...BUILTIN_ASSETS].sort()).toEqual(
-    "http-mock kafka keycloak mailpit minio mongo mysql openapi-mock postgres rabbitmq redis".split(
+    "azure-cosmos azure-event-hubs azure-service-bus azurite http-mock kafka keycloak mailpit minio mongo mysql openapi-mock postgres rabbitmq redis".split(
       " ",
     ),
   );
@@ -68,8 +68,8 @@ describe.each(BUILTIN_ASSETS)("AC-05.13: %s", (name) => {
   it("pins its images and says which versions share data", async () => {
     const manifest = await load(name);
     const { services, data, platforms } = manifest.spec;
-    // Upstream does not publish Prism for ARM.
-    const arm = name === "openapi-mock" ? [] : ["linux/arm64"];
+    // Upstream does not publish Prism and SQL Server for ARM.
+    const arm = ["openapi-mock", "azure-service-bus"].includes(name) ? [] : ["linux/arm64"];
     expect(platforms).toEqual(["linux/amd64", ...arm]);
     for (const image of imagesOf(manifest)) expect(image).toMatch(/:[^:/]*\d[^:/]*$/);
     const keepsData = Object.values(services).some(({ volumes }) => volumes.length > 0);
@@ -115,6 +115,16 @@ describe("AC-05.8: image check", () => {
     );
     expect(single[0]).toMatchObject({ platforms: ["linux/amd64"] });
     expect(single[0]).not.toHaveProperty("problem");
+  });
+
+  it("accepts a platform that only some images of an asset lack, but not one that all have", async () => {
+    const manifest = await manifestWith(["linux/amd64"]);
+    const mixed = await checkImages([manifest], (image) =>
+      image.includes("14") ? offering("linux/amd64") : offering("linux/amd64", "linux/arm64"),
+    );
+    expect(mixed.filter(({ problem }) => problem !== undefined)).toEqual([]);
+    const all = await checkImages([manifest], () => offering("linux/amd64", "linux/arm64"));
+    expect(all[0]!.problem).toContain("linux/arm64");
   });
 
   it("reports what is missing", async () => {

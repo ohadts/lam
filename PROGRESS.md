@@ -19,7 +19,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 05 | Core catalog | done | a194e29 | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 06 | Data lifecycle | done | e5cd59e | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 07 | HTTP mocks | done | e38b6be | All ACs pass with Docker 28.4.0 on Windows (amd64); recording from `localhost` on Linux not run |
-| 08 | Azure assets | in-progress | | |
+| 08 | Azure assets | done (human-pending) | HASH | Azurite, licences, generators and the example without Service Bus pass; tests of the Microsoft emulators wait for a person to accept their licences |
 | 09 | Offline mode | todo | | |
 | 10 | Custom assets & registries | todo | | |
 | 11 | DX polish | todo | | |
@@ -31,6 +31,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 
 ## Human-required items
 - AC-12.6: macOS + Windows smoke runs (docs/smoke-results/1.0.0.md)
+- AC-08.3, 08.4, 08.5, 08.7, 08.8, 08.10, 08.11, 08.13: accept the licences of the Service Bus, Event Hubs and Cosmos DB emulators, then run their tests (ADR-157)
 - npm publish credentials / scope ownership (ADR-010)
 
 ---
@@ -263,6 +264,33 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - While an asset is new and unreleased, a changed manifest needs its entry removed from `release-index.json` before `pnpm generate`.
 - `extra_hosts` and recording from `localhost` were not run on Linux; the test server listens on all addresses there.
 
+## Stage 08 — Azure assets
+**Plan:**
+- [x] Licence and memory checks in core and CLI, `exports` for the certificate
+- [x] `azurite`, `azure-service-bus`, `azure-event-hubs`, `azure-cosmos` with README and conformance test
+- [x] Golden files for `Config.json` and the Spring properties
+- [x] Example project and licensed Docker tests
+- [x] "Azure locally" guide and ADRs
+
+**Acceptance criteria** (open ones have a test that waits for a licence, ADR-157):
+- [x] AC-08.1, AC-08.9 — `packages/cli/src/azure.test.ts`
+- [x] AC-08.2, AC-08.12 — `packages/cli/src/licenses.test.ts`, `packages/core/src/preflight/preflight.test.ts`
+- [ ] AC-08.3 — `packages/catalog/assets/azure-service-bus/test.spec.ts` (licence)
+- [ ] AC-08.4 — `azure.integration.test.ts` (licence); the plan is checked in `azure.test.ts`
+- [ ] AC-08.5, AC-08.10 — `packages/catalog/assets/azure-event-hubs/test.spec.ts`, `azure.integration.test.ts` (licence)
+- [x] AC-08.6 — `packages/catalog/assets/azurite/test.spec.ts`
+- [ ] AC-08.7 — `packages/catalog/assets/azure-cosmos/test.spec.ts` (licence)
+- [ ] AC-08.8 — `azure.integration.test.ts` (licence); passes with the bus disabled
+- [ ] AC-08.11 — `azure.integration.test.ts` (licence, JDK 11 is available)
+- [ ] AC-08.13 — env files, seed, profile and Azurite pass; all four conformance suites need the licences
+- [x] AC-08.14 — `packages/cli/src/generators.test.ts`
+
+**Notes for next stage:**
+- `requireLicenses` (`packages/cli/src/licenses.ts`) has to run in `lam pull` and bundle commands before any download.
+- `lam doctor` can use `memoryShortages`, `describeShortage` and `missingLicenses` from core.
+- None of the three Microsoft emulators has run with LAM: expect small fixes in readiness, the Cosmos creation script and the certificate host name when they first do.
+- `release-index.json` can be rebuilt freely until the first release (ADR-152).
+
 ## Session log
 | Date | Docker | Stages touched | Summary |
 |---|---|---|---|
@@ -276,3 +304,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-25 | yes (28.4.0) | 05 | Requirements, generators, conformance harness and nine core assets; all `pnpm verify` steps green with `LAM_TEST_DOCKER=required` (54 Docker tests in 16 files), e2e and `pnpm catalog:check-images` green |
 | 2026-12-25 | yes (28.4.0) | 06 | Seeds, reset, snapshots and restore, conformance steps 5 and 6; `pnpm verify` green with `LAM_TEST_DOCKER=required` (81 Docker tests in 21 files), e2e green |
 | 2026-12-25 | yes (28.4.0) | 07 | HTTP mocks with recording, API descriptions in the lock, `lam mock`; fixed a start-up race of the RabbitMQ asset; lint, types, unit, e2e and all 24 Docker suites (100 tests) green, RabbitMQ after its fix in a run of its own |
+| 2026-12-26 | yes (28.4.0) | 08 | Licence and memory checks, four Azure assets, guide; Azurite and the example without Service Bus pass with Docker, tests of the Microsoft emulators skipped for lack of an accepted licence |

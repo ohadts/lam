@@ -97,6 +97,11 @@
           ],
           "additionalProperties": false
         },
+        "dockerMemory": {
+          "description": "Memory Docker should have for this asset",
+          "type": "string",
+          "pattern": "^[1-9]\\d*(Ki|Mi|Gi)$"
+        },
         "parameters": {
           "default": {},
           "type": "object",
@@ -526,6 +531,35 @@
                 "additionalProperties": false
               }
             ]
+          }
+        },
+        "exports": {
+          "default": {},
+          "description": "Files in a container that `lam outputs <instance> <name>` copies to this machine",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "service": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "path": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "service",
+              "path"
+            ],
+            "additionalProperties": false
           }
         },
         "env": {

@@ -203,6 +203,14 @@ function checkStructure(spec: AssetSpec, raw: unknown): Issue[] {
     issues.push(issueFrom(cycleError(cycle), ["spec", "outputs", cycle[0]!]));
   }
 
+  for (const [name, { service }] of Object.entries(spec.exports)) {
+    const path = ["spec", "exports", name];
+    checkTarget(service, path);
+    if (Object.hasOwn(spec.outputs, name)) {
+      add("LAM_E_NAME_DUPLICATE", `\`${name}\` is the name of an output already`, path);
+    }
+  }
+
   for (const block of ENV_BLOCKS) {
     const seen = new Map<string, string>();
     for (const name of Object.keys(spec.env[block] ?? {})) {

@@ -463,3 +463,33 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** provisional
 **Context:** The index protects digests that a published CLI shipped. Nothing has been published, yet every manifest edit asked for a new version.
 **Decision:** Until 1.0.0 is published, the index is rebuilt from the current manifests, so assets stay at 1.0.0. From then on entries only get added. First use: the health check of `rabbitmq` could create the Erlang cookie as root before the server did, which then failed to start.
+
+### ADR-153 — How licences are asked for
+**Status:** accepted
+**Context:** ADR-013 wants explicit, recorded acceptance. Open were refusal, CI, `--yes` and dry runs.
+**Decision:** `install` and every command that may start containers check the selected instances, private ones included, after resolving the assets and before downloading an image. A terminal is asked once per ID, and only `y` or `yes` counts. `--json` never asks. `LAM_ACCEPT_EULA` counts for one run and is not stored, so that a variable in a shell profile does not turn into a recorded answer. `--yes` never accepts. `up --dry-run` lists missing licences as a problem; read-only commands do not check.
+
+### ADR-154 — `dockerMemory` and `exports` in manifests
+**Status:** accepted
+**Context:** Service Bus and Cosmos have minimum requirements for the whole Docker machine, which `resources.memory` of a service does not express. `lam outputs <inst> cert` needs a file from a container, and outputs are only text.
+**Decision:** `spec.dockerMemory` is what Docker should have; LAM warns when a new instance is created with less (10 % tolerance, because Docker Desktop reports less than its setting). Microsoft documents 2 GB for Service Bus and Event Hubs, and specs/05 asks for 4 GB with SQL Server; Cosmos has no documented minimum, so 3 GB is an estimate. `spec.exports.<name>: { service, path, description }` names a file; `lam outputs <instance> <name>` copies it to `.lam/exports/<instance>/` and prints the path. A path works with `keytool` in every shell, while redirecting a certificate breaks it in Windows PowerShell 5.1.
+
+### ADR-155 — Azurite entities are created inside its container
+**Status:** accepted
+**Options:** SharedKey requests in core; a helper container with the Azure CLI; a script in the Azurite container, which has Node.js.
+**Decision:** A mounted script of about 90 lines, run by a postStart `exec` hook. Core stays free of Azure code, nothing more is downloaded, and it works the same offline. The account key in it is the published development key.
+
+### ADR-156 — Azure emulator facts as of 2026-12-25
+**Status:** accepted
+**Sources:** the emulator pages on learn.microsoft.com, both installer repositories, the image registries and the published `spring-cloud-azure-autoconfigure` 7.6.0.
+- Service Bus: `servicebus-emulator:2.0.1` (amd64, arm64) with `mssql/server:2022` (amd64 only; the installer repository still names Azure SQL Edge, which is retired). Config at `/ServiceBus_Emulator/ConfigFiles/Config.json`, AMQP 5672, `GET :5300/health`. Namespace name fixed to `sbemulatorns`; 50 queues and topics; time to live at most one hour. Nothing persists over a restart.
+- Event Hubs: `eventhubs-emulator:2.2.1` (amd64, arm64), needs blob and table storage. Config at `/Eventhubs_Emulator/ConfigFiles/Config.json`, AMQP 5672, Kafka 9092 (SASL PLAIN without TLS), `GET :5300/health`. 1–10 hubs, 32 partitions, 20 consumer groups.
+- Azurite 3.38.0 (amd64, arm64), MIT.
+- Cosmos: `azure-cosmos-emulator:vnext-EN20261123` (amd64, arm64). Gateway 8081, explorer 1234, probes on 8080 (`/ready`). Usage data is on by default (`ENABLE_TELEMETRY`). Java and .NET need https. The image contains licence terms that using it accepts, so `azure-cosmos` has a `spec.eula` too, which the specs did not foresee.
+- Connection strings carry the literal key `SAS_KEY_VALUE`; ports may be part of `Endpoint`.
+- Property names: `spring.cloud.azure.{servicebus,eventhubs}.connection-string`, `…storage.{blob,queue}.{connection-string,endpoint}`, `…cosmos.{endpoint,key,connection-mode,endpoint-discovery-enabled}`.
+
+### ADR-157 — Tests that need a licence
+**Status:** accepted
+**Context:** The stage 08 tests for Service Bus, Event Hubs and Cosmos need licences of Microsoft. No person had accepted them when the stage was built, and LAM's tests must not do that for anyone.
+**Decision:** These tests are written, and skipped unless `LAM_ACCEPT_EULA` names the licence. The criteria stay open and the stage is `done (human-pending)`, as for AC-12.6. Whoever accepts runs `LAM_ACCEPT_EULA=azure-service-bus,azure-event-hubs,azure-cosmos LAM_TEST_DOCKER=required pnpm test:integration` and records the result. The example project is also tested with Service Bus disabled, which needs no licence.

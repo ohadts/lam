@@ -33,6 +33,7 @@ async function filesBelow(path: string): Promise<Record<string, string>> {
 export class FakeRuntime implements Runtime {
   readonly id = "docker-compose";
   platform = "linux/amd64";
+  memoryBytes = 8 * 1024 ** 3;
   /** Every change in order, such as `create db/main` or `exec db/main true`. */
   readonly calls: string[] = [];
   readonly containers = new Map<string, ObservedService>();
@@ -85,7 +86,7 @@ export class FakeRuntime implements Runtime {
   /* eslint-disable @typescript-eslint/require-await */
   async detect(): Promise<RuntimeInfo> {
     this.#check();
-    return { version: "fake", platform: this.platform, memoryBytes: 8 * 1024 ** 3 };
+    return { version: "fake", platform: this.platform, memoryBytes: this.memoryBytes };
   }
 
   async observe(projectId?: string): Promise<Observation> {
@@ -245,8 +246,10 @@ export class FakeRuntime implements Runtime {
     this.calls.push(`copyTo ${this.containers.get(containerId)!.key} ${target}`);
   }
 
-  async copyFrom(): Promise<void> {
+  async copyFrom(containerId: string, source: string, hostPath: string): Promise<void> {
     this.#check();
+    this.calls.push(`copyFrom ${containerId}:${source}`);
+    await writeFile(hostPath, `content of ${source}\n`);
   }
 
   readonly images: ImageOps = {

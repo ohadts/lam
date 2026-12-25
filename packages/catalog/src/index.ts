@@ -16,6 +16,10 @@ export const BUILTIN_ASSETS: readonly string[] = [
   "keycloak",
   "http-mock",
   "openapi-mock",
+  "azurite",
+  "azure-service-bus",
+  "azure-event-hubs",
+  "azure-cosmos",
 ];
 
 /**

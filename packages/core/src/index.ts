@@ -35,6 +35,13 @@ export {
   resolveSettings,
   updateGlobalConfig,
 } from "./config/settings.js";
+export {
+  ACCEPT_VARIABLE,
+  type RequiredLicense,
+  licenseError,
+  missingLicenses,
+} from "./preflight/licenses.js";
+export { describeShortage, memoryBytes, memoryShortages } from "./preflight/memory.js";
 export { type IdentifiedProject, identifyProject, loadProjectsRegistry } from "./state/identity.js";
 export {
   type ProjectLockOptions,

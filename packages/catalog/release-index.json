@@ -170,6 +170,80 @@
           "version": "0.0.0"
         }
       }
+    },
+    "azurite": {
+      "1.0.0": {
+        "manifest": "sha256:7a7e169704a54c93119e54013bcb7334c798b3550d886fc414b77113e6b11fe1",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:bce5635acc9513d8adcfb1143bd9c4525d27a9947c5e2427129891ea3ed8b47b"
+          },
+          {
+            "path": "create.mjs",
+            "digest": "sha256:9dc1905e23d1a816533a3f540d24490b9d48d13e4e4ff94ed9e220e7340bfded"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    },
+    "azure-service-bus": {
+      "1.0.0": {
+        "manifest": "sha256:af29cc9fc43b6fa65fbff164abb6bbdda26e5b34b98924330c2d1c011c82eaf0",
+        "generator": "sha256:89352a30144a397b568dd4ed294c418b7f27f5ee7ee722cb35a4b526e44666ff",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:4dd06a0c85749538c6ee6f3521a3d935d4a297325c7df5a678a9a307df12c26a"
+          },
+          {
+            "path": "generator.mjs",
+            "digest": "sha256:89352a30144a397b568dd4ed294c418b7f27f5ee7ee722cb35a4b526e44666ff"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    },
+    "azure-event-hubs": {
+      "1.0.0": {
+        "manifest": "sha256:468ae89eeabe9decd8a7dcd8e173c01ed5a92245fb9d34e4502068e120078a4b",
+        "generator": "sha256:fc396ea064225478e5dcc1dda5b3d2edeecee18a2aca0cf4a0b61b2bb3683471",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:85f18d75d5ddae220a61d71b07eee9ed1a587abaed846a83457e0e0e2baceb02"
+          },
+          {
+            "path": "generator.mjs",
+            "digest": "sha256:fc396ea064225478e5dcc1dda5b3d2edeecee18a2aca0cf4a0b61b2bb3683471"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    },
+    "azure-cosmos": {
+      "1.0.0": {
+        "manifest": "sha256:f83246ea168b49740a284858bde08ef825cdabde613407f97b1986665efa1b79",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:65bc49b28cf64b498a8f10b60092ded28b0eb0460b9bb167a994d85cc232abf9"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
     }
   }
 }

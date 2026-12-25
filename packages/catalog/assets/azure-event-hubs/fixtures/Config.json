@@ -1,0 +1,31 @@
+{
+  "UserConfig": {
+    "NamespaceConfig": [
+      {
+        "Type": "EventHub",
+        "Name": "emulatorNs1",
+        "Entities": [
+          {
+            "Name": "audit",
+            "PartitionCount": 1
+          },
+          {
+            "Name": "orders",
+            "PartitionCount": 4,
+            "ConsumerGroups": [
+              {
+                "Name": "billing"
+              },
+              {
+                "Name": "shipping"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "LoggingConfig": {
+      "Type": "Console"
+    }
+  }
+}

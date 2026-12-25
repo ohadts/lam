@@ -156,6 +156,8 @@ const FORBIDDEN_SERVICE_FIELDS = [
   "volumes_from",
 ];
 
+const MemorySize = z.string().regex(/^[1-9]\d*(Ki|Mi|Gi)$/, "expected a size such as 256Mi or 2Gi");
+
 const Service = strict(
   {
     image: NonEmpty,
@@ -180,10 +182,7 @@ const Service = strict(
     mounts: z.array(MountEntry).default([]),
     readiness: Readiness.optional(),
     resources: strict({
-      memory: z
-        .string()
-        .regex(/^[1-9]\d*(Ki|Mi|Gi)$/, "expected a size such as 256Mi or 2Gi")
-        .optional(),
+      memory: MemorySize.optional(),
     }).default({}),
     dependsOn: z.array(AssetName).default([]),
   },
@@ -270,6 +269,7 @@ const Spec = strict({
   versionParam: ParameterName.optional(),
   platforms: z.array(Platform).min(1).optional(),
   eula: strict({ id: AssetName, url: z.url({ protocol: /^https?$/ }), text: NonEmpty }).optional(),
+  dockerMemory: MemorySize.optional().describe("Memory Docker should have for this asset"),
   parameters: z.record(ParameterName, ParameterDefinition).default({}),
   requires: z
     .array(
@@ -286,6 +286,17 @@ const Spec = strict({
     .record(AssetName, Service)
     .refine((value) => Object.keys(value).length > 0, "declare at least one service"),
   outputs: z.record(ParameterName, Output).default({}),
+  exports: z
+    .record(
+      ParameterName,
+      strict({
+        service: AssetName,
+        path: ContainerPathTemplate,
+        description: z.string().optional(),
+      }),
+    )
+    .default({})
+    .describe("Files in a container that `lam outputs <instance> <name>` copies to this machine"),
   env: envBlocks.default({}),
   shell: strict({ service: AssetName, command: NonEmptyCommand }).nullish(),
   ui: strict({

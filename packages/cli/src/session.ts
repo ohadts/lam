@@ -35,6 +35,7 @@ import {
 } from "./context.js";
 
 import { newApprovals, saveApprovals } from "./generators.js";
+import { requireLicenses } from "./licenses.js";
 import { hasPorts, observedPorts, runningInstances } from "./connections.js";
 import { type EnvFileChange, approveEnvFiles, planEnvFiles } from "./env-files.js";
 
@@ -156,6 +157,7 @@ export async function prepareSession(
   const { project: model, instances } = locked;
   const named = profile ?? undefined;
   let selection = selectInstances(model, { targets, profile: named }, instances);
+  if (!preview) await requireLicenses(context, locked, selection.instances, toolbox);
   const deletions = selection.instances.filter((name) => !isReplaced(name));
   for (const name of checkDeletions(state, observed, deletions)) {
     if (!preview) reporter.notice(`${name}: its data was not deleted, because lam was interrupted`);

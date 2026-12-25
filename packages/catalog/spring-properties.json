@@ -39,5 +39,22 @@
       "spring.cloud.aws.s3.endpoint",
       "spring.cloud.aws.s3.path-style-access-enabled"
     ]
+  },
+  {
+    "library": "Spring Cloud Azure",
+    "version": "7.6.0",
+    "source": "https://repo1.maven.org/maven2/com/azure/spring/spring-cloud-azure-autoconfigure/7.6.0/",
+    "properties": [
+      "spring.cloud.azure.cosmos.connection-mode",
+      "spring.cloud.azure.cosmos.endpoint",
+      "spring.cloud.azure.cosmos.endpoint-discovery-enabled",
+      "spring.cloud.azure.cosmos.key",
+      "spring.cloud.azure.eventhubs.connection-string",
+      "spring.cloud.azure.servicebus.connection-string",
+      "spring.cloud.azure.storage.blob.connection-string",
+      "spring.cloud.azure.storage.blob.endpoint",
+      "spring.cloud.azure.storage.queue.connection-string",
+      "spring.cloud.azure.storage.queue.endpoint"
+    ]
   }
 ]

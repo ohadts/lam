@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  ACCEPT_VARIABLE,
   type AssetManifest,
   type LockInput,
   ManifestCache,
@@ -65,6 +66,11 @@ export interface ConformanceOptions {
   url: string;
   /** Creates the runtime. Testkit does not depend on one. */
   runtime: (options: { imageCacheDir: string; labels: Record<string, string> }) => Runtime;
+  /**
+   * ID of the license its images need. The steps that need Docker are skipped unless whoever runs
+   * the tests accepted it with LAM_ACCEPT_EULA. The tests never do that themselves.
+   */
+  license?: string;
   /** What the asset cannot do without: parameters and files for every step. */
   required?: { params: Record<string, unknown>; files?: Record<string, string> };
   /** Parameters for the steps that need Docker. The plan snapshot uses the defaults. */
@@ -107,10 +113,17 @@ export function describeConformance(options: ConformanceOptions): void {
   const suite = `${name} conformance`;
   if ((inject("dockerAvailable") as boolean | undefined) === undefined) {
     describe(suite, () => describeStatic(folder, name, options));
+  } else if (options.license !== undefined && !isLicensed(options.license)) {
+    describe.skip(`${suite} @docker [needs ${ACCEPT_VARIABLE}=${options.license} after reading the license]`, () =>
+      describeRunning(folder, name, options));
   } else {
     describeDocker(suite, () => describeRunning(folder, name, options));
   }
 }
+
+/** Whether whoever runs the tests accepted this license. */
+export const isLicensed = (id: string): boolean =>
+  (process.env[ACCEPT_VARIABLE] ?? "").split(",").some((item) => item.trim() === id);
 
 function describeStatic(folder: string, name: string, { required }: ConformanceOptions): void {
   it("AC-05.1: step 1, the manifest is valid", async () => {

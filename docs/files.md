@@ -163,6 +163,19 @@ files:
 `source` copies a file or folder next to the manifest instead, byte for byte except that Windows line endings
 in text files become Unix ones.
 
+## Licences, memory and files for the user
+
+```yaml
+spec:
+  # Asked for once per user before images are downloaded.
+  eula: { id: my-server, url: https://example.com/terms, text: For development only. }
+  # LAM warns when Docker has less memory.
+  dockerMemory: 4Gi
+  # `lam outputs <instance> cert` copies this file out of the container.
+  exports:
+    cert: { service: main, path: /data/server.crt, description: the certificate }
+```
+
 ## Generators
 
 A manifest can name a JavaScript module that turns parameters into files:

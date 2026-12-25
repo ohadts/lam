@@ -135,6 +135,8 @@ spec:
 
 ### Field notes
 
+> NOTE (ADR-154): `spec.dockerMemory` and `spec.exports` were added.
+
 - **`files[]`** entries take exactly one of:
   - `source: ./relative/path` — a file or directory relative to the manifest, copied verbatim (no templating);
   - `template: |` — `${}` interpolation, then Handlebars. Write `\{{` to emit a literal `{{` (needed

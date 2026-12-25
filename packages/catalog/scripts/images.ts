@@ -27,29 +27,41 @@ export interface ImageReport {
 }
 
 /** Compare what the registries offer with what the manifests promise. */
-export function checkImages(
+export async function checkImages(
   manifests: readonly AssetManifest[],
   resolve: (image: string) => Promise<Record<string, string>>,
 ): Promise<ImageReport[]> {
-  return Promise.all(
-    manifests.flatMap((manifest) =>
-      imagesOf(manifest).map(async (image): Promise<ImageReport> => {
-        const { metadata, spec } = manifest;
-        const report = { asset: metadata.name, image };
-        try {
-          const offered = Object.keys(await resolve(image));
-          const platforms = PLATFORMS.filter((platform) => offered.includes(platform));
-          const promised = spec.platforms ?? PLATFORMS;
-          const differs = PLATFORMS.filter(
-            (platform) => platforms.includes(platform) !== promised.includes(platform),
-          );
-          if (differs.length === 0) return { ...report, platforms };
-          const problem = `spec.platforms and the registry disagree about ${differs.join(", ")}`;
-          return { ...report, platforms, problem };
-        } catch (error) {
-          return { ...report, platforms: undefined, problem: (error as Error).message };
-        }
-      }),
-    ),
+  const reports = await Promise.all(
+    manifests.map(async (manifest) => {
+      const { metadata, spec } = manifest;
+      const found = await Promise.all(
+        imagesOf(manifest).map(async (image): Promise<ImageReport> => {
+          const report = { asset: metadata.name, image };
+          try {
+            const offered = Object.keys(await resolve(image));
+            const platforms = PLATFORMS.filter((platform) => offered.includes(platform));
+            return { ...report, platforms };
+          } catch (error) {
+            return { ...report, platforms: undefined, problem: (error as Error).message };
+          }
+        }),
+      );
+      const promised = spec.platforms ?? PLATFORMS;
+      // One image without a platform is reason enough to leave the platform out.
+      const possible = PLATFORMS.filter((platform) =>
+        found.every(({ platforms }) => platforms?.includes(platform)),
+      );
+      return found.map((report): ImageReport => {
+        const { platforms } = report;
+        if (platforms === undefined) return report;
+        const differs = PLATFORMS.filter((platform) =>
+          promised.includes(platform) ? !platforms.includes(platform) : possible.includes(platform),
+        );
+        if (differs.length === 0) return report;
+        const problem = `spec.platforms and the registry disagree about ${differs.join(", ")}`;
+        return { ...report, problem };
+      });
+    }),
   );
+  return reports.flat();
 }

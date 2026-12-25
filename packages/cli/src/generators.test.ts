@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { catalogDir } from "@lam/catalog";
+import { RELEASE_INDEX, catalogDir } from "@lam/catalog";
 import {
   type LockFile,
   ManifestCache,
@@ -178,13 +178,32 @@ describe("AC-05.12: what a generator returns", () => {
   });
 });
 
-describe("AC-05.17: earlier releases of RabbitMQ", () => {
+describe.each([
+  {
+    title: "AC-05.17: earlier releases of rabbitmq",
+    asset: "rabbitmq",
+    target: "definitions.json",
+    parameters: "queues: [orders]",
+  },
+  {
+    title: "AC-08.14: earlier releases of azure-service-bus",
+    asset: "azure-service-bus",
+    target: "Config.json",
+    parameters: "queues: [orders]",
+  },
+  {
+    title: "AC-08.14: earlier releases of azure-event-hubs",
+    asset: "azure-event-hubs",
+    target: "Config.json",
+    parameters: "hubs: [orders]",
+  },
+])("$title", ({ asset: name, target, parameters }) => {
   const VERSION = "0.9.0";
 
   /** The files of an imaginary earlier release: today's asset with small differences. */
   async function release() {
-    const folder = join(catalogDir(), "rabbitmq");
-    const read = (name: string) => readFile(join(folder, name), "utf8");
+    const folder = join(catalogDir(), name);
+    const read = (file: string) => readFile(join(folder, file), "utf8");
     const files = new Map(
       Object.entries({
         "asset.lam.yaml": (await read("asset.lam.yaml"))
@@ -195,18 +214,20 @@ describe("AC-05.17: earlier releases of RabbitMQ", () => {
           ),
         "generator.mjs": `// the generator as it was\n${await read("generator.mjs")}`,
         "note.txt": "adjacent\n",
-      }).map(([name, text]) => [name, Buffer.from(text)]),
+      }).map(([file, text]) => [file, Buffer.from(text)]),
     );
     const asset = await loadAsset(new MemoryTree(files), "asset.lam.yaml", {
       source: "builtin",
-      label: "rabbitmq",
+      label: name,
     });
     expect(asset.manifest.metadata.version).toBe(VERSION);
     expect(asset.fileDigests).toHaveLength(3);
     const index: ReleaseIndex = {
       indexVersion: 1,
       assets: {
-        rabbitmq: {
+        // What the asset needs comes from this release.
+        ...RELEASE_INDEX.assets,
+        [name]: {
           [VERSION]: {
             manifest: asset.manifestDigest,
             generator: digestBytes(files.get("generator.mjs")!),
@@ -223,17 +244,20 @@ describe("AC-05.17: earlier releases of RabbitMQ", () => {
   async function locked() {
     const { files, asset, index } = await release();
     const box = await Sandbox.project(
-      `assets: { mq: { use: "rabbitmq@manifest:${VERSION}", with: { queues: [orders] } } }\n`,
+      `assets: { mq: { use: "${name}@manifest:${VERSION}", with: { ${parameters} } } }\n`,
     );
+    box.env.LAM_ACCEPT_EULA = "azure-service-bus,azure-event-hubs";
     box.services = { releaseIndex: index };
-    const cache = join(box.root, "home", "cache", "manifests", "builtin", "rabbitmq");
+    const cache = join(box.root, "home", "cache", "manifests", "builtin", name);
     await new ManifestCache(join(box.root, "home", "cache")).write(asset);
     return { box, files, cache };
   }
 
   const definitions = async (box: Sandbox): Promise<string> => {
-    const { files } = box.runtime.prepared!.plan.instances[0]!.services[0]!;
-    const mount = files.find(({ target }) => target.endsWith("definitions.json"))!;
+    const { instances } = box.runtime.prepared!.plan;
+    const { services } = instances.find((instance) => instance.name === "mq")!;
+    const { files } = services.find(({ key }) => key === "mq/main")!;
+    const mount = files.find((file) => file.target.endsWith(target))!;
     return box.read(`.lam/${mount.path}`);
   };
 
@@ -247,18 +271,21 @@ describe("AC-05.17: earlier releases of RabbitMQ", () => {
 
   it.each(["asset.lam.yaml", "generator.mjs", "note.txt"])(
     "do not run with another %s, even when the lock agrees",
-    async (name) => {
+    async (file) => {
       const { box, files, cache } = await locked();
       await box.lam(["plan"]);
       await box.lam(["install"]);
       const changed = Buffer.from(
-        files.get(name)!.toString("utf8").replace("title: RabbitMQ", "title: Other") + "\n// x\n",
+        files
+          .get(file)!
+          .toString("utf8")
+          .replace(/^ {2}title: .*$/m, "  title: Other") + "\n// x\n",
       );
-      const text = name === "asset.lam.yaml" ? changed.toString().replace("\n// x\n", "") : changed;
-      const other = new Map(files).set(name, Buffer.from(text));
+      const text = file === "asset.lam.yaml" ? changed.toString().replace("\n// x\n", "") : changed;
+      const other = new Map(files).set(file, Buffer.from(text));
       const asset = await loadAsset(new MemoryTree(other), "asset.lam.yaml", {
         source: "builtin",
-        label: "rabbitmq",
+        label: name,
       });
       const lock = parseMachineFile("lock", await box.read("lam.lock"), "lam.lock")
         .model as LockFile;
@@ -278,14 +305,17 @@ describe("AC-05.17: earlier releases of RabbitMQ", () => {
 
   it("need approval as a copy in the project", async () => {
     const { box, files } = await locked();
-    for (const [name, content] of files) {
-      const path = join(box.dir, "copy", name === "asset.lam.yaml" ? "rabbitmq.lam.yaml" : name);
+    for (const [file, content] of files) {
+      const path = join(box.dir, "copy", file === "asset.lam.yaml" ? `${name}.lam.yaml` : file);
       await mkdir(dirname(path), { recursive: true });
       await writeFile(path, content);
     }
     await box.write(
       "lam.yaml",
-      "lamVersion: 1\nname: shop\nassets: { mq: { use: ./copy/rabbitmq.lam.yaml } }\n",
+      "lamVersion: 1\nname: shop\nassets: { mq: { use: ./copy/NAME.lam.yaml } }\n".replace(
+        "NAME",
+        name,
+      ),
     );
     await expectRefused(box);
   });

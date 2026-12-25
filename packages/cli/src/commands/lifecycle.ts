@@ -14,7 +14,9 @@ import {
   ensureImages,
   instanceOfKey,
   lamHome,
+  licenseError,
   loadProjectsRegistry,
+  missingLicenses,
   parseDuration,
   plannedServices,
   probeOnce,
@@ -35,6 +37,7 @@ import {
   readProject,
 } from "../context.js";
 import { confirm } from "../confirm.js";
+import { warnAboutMemory } from "../licenses.js";
 import { noteOmitted } from "../connections.js";
 import { describeEnvFiles, envFileConflict, writeEnvFiles } from "../env-files.js";
 import type { Reporter } from "../reporter.js";
@@ -136,6 +139,9 @@ export async function applySession(
       `services are reachable from other machines, because settings.bindAddress is ${plan.bindAddress}`,
     );
   }
+  const created = changes.services.filter(({ action }) => action === "create");
+  const fresh = new Set(created.map(({ service }) => instanceOfKey(service)));
+  warnAboutMemory(context, session.locked, fresh, session.info.memoryBytes);
   noteOmitted(context, plan.env);
   const dependents = changes.services.filter(({ reasons }) => reasons[0]?.startsWith("uses "));
   if (dependents.length > 0) {
@@ -702,6 +708,17 @@ async function dryRun(
       const { code, message, hint } = error;
       problems.push({ code, message, hint });
     }
+  }
+  const { locked, selection, toolbox } = session;
+  const licenses = missingLicenses(
+    locked.instances,
+    selection.instances,
+    toolbox.acceptedEulas,
+    context.env,
+  );
+  if (licenses.length > 0) {
+    const { code, message, hint } = licenseError(licenses);
+    problems.push({ code, message, hint });
   }
   for (const change of context.flags.yes ? [] : session.envFiles) {
     const conflict = envFileConflict(change);

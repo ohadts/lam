@@ -1,4 +1,9 @@
-export { type ConformanceOptions, type Started, describeConformance } from "./conformance.js";
+export {
+  type ConformanceOptions,
+  type Started,
+  describeConformance,
+  isLicensed,
+} from "./conformance.js";
 export { rememberDigests } from "./digests.js";
 export { describeDocker } from "./describe-docker.js";
 export { DOCKER_SKIP_MESSAGE, resolveDockerAvailability } from "./docker.js";

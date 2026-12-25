@@ -93,6 +93,8 @@ export interface Toolbox {
   runtime: Runtime;
   /** Generators this user approved earlier. */
   generatorApprovals: GlobalConfig["generatorApprovals"];
+  /** Licenses this user accepted earlier. */
+  acceptedEulas: GlobalConfig["acceptedEulas"];
 }
 
 export async function createToolbox(
@@ -116,8 +118,8 @@ export async function createToolbox(
   const projectDir = project?.dir ?? cwd;
   const resolver = new Resolver({ projectDir, catalogDir, releaseIndex, registries, cache, gate });
   const runtime = services.runtime({ imageCacheDir: join(settings.cacheDir, "images"), signal });
-  const { generatorApprovals } = global;
-  return { settings, gate, cache, resolver, runtime, generatorApprovals };
+  const { generatorApprovals, acceptedEulas } = global;
+  return { settings, gate, cache, resolver, runtime, generatorApprovals, acceptedEulas };
 }
 
 export interface Project {

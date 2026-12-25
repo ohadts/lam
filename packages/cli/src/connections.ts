@@ -61,6 +61,7 @@ export interface Connections {
   input: ConnectionInput;
   state: StateFile;
   running: ReadonlySet<string>;
+  services: readonly ObservedService[];
   /** Ports in use, or those an instance had last time. */
   ports: Ports;
 }
@@ -107,6 +108,7 @@ export async function readConnections(context: Context, project: Project): Promi
     },
     state,
     running,
+    services,
     ports: {
       ...Object.fromEntries([...known, ...pins]),
       ...observedPorts({ instances }, services),

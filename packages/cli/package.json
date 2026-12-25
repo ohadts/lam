@@ -33,6 +33,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@azure/service-bus": "7.10.0",
     "@lam/catalog": "workspace:*",
     "@lam/core": "workspace:*",
     "@lam/runtime-docker": "workspace:*",

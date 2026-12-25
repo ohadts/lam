@@ -17,7 +17,7 @@ finds the project by looking for `lam.yaml` in the current folder and then in th
 | `-v, --verbose`    | Print more details                                                    |
 | `--debug`          | Print stack traces and write a log to `.lam/logs` (the last ten stay) |
 | `--no-color`       | Print without colors; setting `NO_COLOR` does the same                |
-| `-y, --yes`        | Answer yes to confirmations                                           |
+| `-y, --yes`        | Answer yes to confirmations, but not to licences                      |
 
 Results go to stdout. Notices, warnings and errors go to stderr.
 
@@ -257,6 +257,9 @@ Prints how to reach an instance, or one value for use in scripts. `--internal` s
 other containers of the project use. Secrets, and everything that contains one, appear as `••••`
 unless you pass `--show-secrets`.
 
+Some assets also offer files, such as the certificate of `azure-cosmos`. `lam outputs cosmos cert`
+copies it to `.lam/exports/` and prints its path. The instance has to run.
+
 ### `lam shell <instance>` and `lam open <instance>`
 
 `shell` opens the client the asset prefers, such as `psql`, or `sh` when the container has none.
@@ -325,5 +328,7 @@ in `~/.lam/config.yaml`, default.
 | `portRange`   | `LAM_PORT_RANGE`     | `20000-29999` |
 
 `offline` is different: every source can turn it on, and none can turn it off again.
+
+`LAM_ACCEPT_EULA=<id>[,<id>]` accepts licences for one run, see [Azure locally](azure.md#licences).
 
 `LAM_HOME` moves the folder `~/.lam`, which holds the global configuration and the cache.

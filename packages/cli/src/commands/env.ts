@@ -1,10 +1,16 @@
+import { mkdir } from "node:fs/promises";
+import { join, posix } from "node:path";
 import {
   ENV_FORMATS,
   LamError,
+  type ObservedService,
+  type Runtime,
+  STATE_DIR,
   SHELL_NAMES,
   type ShellName,
   applicationEnv,
   detectShell,
+  ensureStateDir,
   envText,
   envValues,
   instanceOutputs,
@@ -17,7 +23,14 @@ import {
   withProjectLock,
 } from "@lam/core";
 import { type Connections, currentEnv, hasPorts, readConnections } from "../connections.js";
-import { type Context, type Project, openProject, readProject, recoverState } from "../context.js";
+import {
+  type Context,
+  type Project,
+  createToolbox,
+  openProject,
+  readProject,
+  recoverState,
+} from "../context.js";
 import {
   approveEnvFiles,
   describeEnvFiles,
@@ -121,8 +134,17 @@ export async function outputs(
 ): Promise<void> {
   const { reporter } = context;
   const project = await openProject(context.cwd);
-  const { input, ports, running } = await readConnections(context, project);
+  const { input, ports, running, services } = await readConnections(context, project);
   selectInstances(input.project, { targets: [name] });
+  const { exports } = input.instances.get(name)!.asset.manifest.spec;
+  if (key !== undefined && Object.hasOwn(exports, key)) {
+    const file = exports[key]!;
+    const container = services.find((item) => item.key === `${name}/${file.service}`);
+    const { runtime } = await createToolbox(context, project, { forceOffline: true });
+    const path = await exportFile(project, name, file.path, container, runtime);
+    reporter.result({ instance: name, file: path }, path);
+    return;
+  }
   if (!hasPorts(input, name, ports)) {
     throw new LamError("LAM_E_SELECTION_INVALID", `${name} has not been started yet`, {
       hint: `run lam up ${name}`,
@@ -133,7 +155,7 @@ export async function outputs(
   const all = instanceOutputs(input, name, ports)[view];
   if (key !== undefined && !Object.hasOwn(all, key)) {
     throw new LamError("LAM_E_SELECTION_INVALID", `${name} has no output named \`${key}\``, {
-      hint: suggestionHint(key, Object.keys(all), "outputs"),
+      hint: suggestionHint(key, [...Object.keys(all), ...Object.keys(exports)], "outputs"),
     });
   }
   const chosen = key === undefined ? all : { [key]: all[key]! };
@@ -146,6 +168,10 @@ export async function outputs(
   if (!showSecrets && Object.values(chosen).some(({ secret }) => secret)) {
     reporter.notice("secret values are hidden; --show-secrets prints them");
   }
+  for (const file of key === undefined ? Object.keys(exports) : []) {
+    const { description = "a file" } = exports[file]!;
+    reporter.notice(`lam outputs ${name} ${file} copies ${description}`);
+  }
   const text =
     key === undefined
       ? table(
@@ -154,6 +180,27 @@ export async function outputs(
         )
       : envText(shown[key]);
   reporter.result({ instance: name, view, outputs: shown }, text);
+}
+
+/** Copy a file out of a container into .lam/exports, and return where it is now. */
+async function exportFile(
+  { dir }: Project,
+  instance: string,
+  source: string,
+  container: ObservedService | undefined,
+  runtime: Runtime,
+): Promise<string> {
+  if (container?.status !== "running") {
+    throw new LamError("LAM_E_SELECTION_INVALID", `${instance} is not running`, {
+      hint: `run lam up ${instance}`,
+    });
+  }
+  await ensureStateDir(join(dir, STATE_DIR));
+  const folder = join(dir, STATE_DIR, "exports", instance);
+  await mkdir(folder, { recursive: true });
+  const path = join(folder, posix.basename(source));
+  await runtime.copyFrom(container.containerId, source, path);
+  return path;
 }
 
 /** `lam run`: start what the application needs, then the application itself. */

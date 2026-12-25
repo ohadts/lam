@@ -63,6 +63,8 @@ produce/consume from **both** views.
 | `azure-event-hubs` | `mcr.microsoft.com/azure-messaging/eventhubs-emulator` | Requires Azurite (use `requires` with autoInstall). Generator builds `Config.json` from `hubs[]{name, partitions, consumerGroups[]}`. Exposes AMQP and Kafka ports; outputs `connectionString`, `kafkaBootstrap`. Health: `/health` endpoint on its management port (emulator ≥ 2.1). Same EULA flow. |
 | `azure-cosmos` | `mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-latest` (GA June 2026 — verify tag) | Params: `protocol` (http default; https needs cert export for Java), `databases[]{name, containers[]{name, partitionKey}}` created via init scripts or postStart. Outputs: `endpoint`, `key` (well-known emulator key), `connectionString`. UI: Data Explorer :1234. For Java+https, LAM provides `lam outputs <inst> cert` and docs for importing the cert into a JDK truststore. |
 
+> NOTE (ADR-156): `azure-cosmos` asks for a licence like the other two emulators.
+
 ### Post-v1 backlog (do not build in v1; keep the design open for them)
 
 `localstack` (AWS: S3, SQS, SNS, DynamoDB), `elasticsearch`/`opensearch`, `temporal`
