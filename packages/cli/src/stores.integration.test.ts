@@ -1,9 +1,8 @@
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { digestBytes } from "@lam/core";
 import { describeDocker } from "@lam/testkit";
 import { execa } from "execa";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, onTestFinished } from "vitest";
+import { NestedDocker, STORES, type Store, buildNestedDocker } from "./dind.test-support.js";
 import { buildStandalone, removeStandalone } from "./docker-sandbox.test-support.js";
 
 /** Runs as an unprivileged user, who must be able to read the generated file. */
@@ -19,104 +18,72 @@ spec:
       readiness: { log: { pattern: "^readable by everyone$" }, interval: 200ms, retries: 30 }
   outputs: { host: "\${service.main.host}" }
 `;
-const DOCKERFILE = `FROM docker:28-dind
-RUN apk add --no-cache nodejs util-linux-misc
+const PROJECT = `lamVersion: 1
+name: probe
+assets:
+  probe: { use: ./probe.lam.yaml }
+  cache: { use: redis, with: { password: secret } }
 `;
-const TAG = "lam-test-dind:28";
-const LABEL = "dev.lam.test=true";
-const STORES = { classic: "false", containerd: "true" } as const;
-type Store = keyof typeof STORES;
 const stores = Object.keys(STORES) as Store[];
 const other: Record<Store, Store> = { classic: "containerd", containerd: "classic" };
 
-/**
- * Real Linux engines with both kinds of image store (ADR-122), inside containers, so that nobody's
- * own Docker settings change.
- */
+/** Real Linux engines with both kinds of image store (ADR-122). */
 describeDocker("image stores", () => {
-  let root: string;
   let bundle: string;
-  const nameOf = (store: Store) => `lam-test-${store}-${process.pid}`;
-  const inside = (store: Store, script: string, options: { reject?: boolean } = {}) =>
-    execa("docker", ["exec", "-w", "/work", nameOf(store), "sh", "-ec", script], {
-      env: { MSYS_NO_PATHCONV: "1" },
-      ...options,
-    });
-  const lam = "umask 077; export LAM_HOME=/home/lam; node /lam/dist/cli.mjs";
+  const machines = {} as Record<Store, NestedDocker>;
+  const onBoth = (action: (machine: NestedDocker, store: Store) => Promise<unknown>) =>
+    Promise.all(stores.map((store) => action(machines[store], store)));
 
   beforeAll(async () => {
-    root = await mkdtemp(join(tmpdir(), "lam-stores-"));
-    await mkdir(join(root, "image"));
-    await writeFile(join(root, "image", "Dockerfile"), DOCKERFILE);
-    [bundle] = await Promise.all([
-      buildStandalone(),
-      execa("docker", ["build", "-q", "--label", LABEL, "-t", TAG, join(root, "image")]),
-    ]);
+    [bundle] = await Promise.all([buildStandalone(), buildNestedDocker()]);
     await Promise.all(
       stores.map(async (store) => {
-        const name = nameOf(store);
-        await execa("docker", [
-          ...["run", "--detach", "--rm", "--privileged", "--name", name, "--label", LABEL],
-          ...["--env", "DOCKER_TLS_CERTDIR=", TAG],
-          ...["--feature", `containerd-snapshotter=${STORES[store]}`],
-        ]);
-        await execa("docker", ["cp", bundle, `${name}:/lam`]);
-        await execa(
-          "docker",
-          [
-            "exec",
-            name,
-            "sh",
-            "-ec",
-            "mkdir -p /work; until docker info >/dev/null 2>&1; do sleep 0.3; done",
-          ],
-          { timeout: 60_000 },
-        );
-        await inside(
-          store,
-          `cat > probe.lam.yaml <<'END'\n${ASSET}END\n${lam} init --name probe; ${lam} install ./probe.lam.yaml`,
-        );
+        const machine = await NestedDocker.start(store, { store, bundle });
+        machines[store] = machine;
+        await machine.write("probe.lam.yaml", ASSET);
+        await machine.write("lam.yaml", PROJECT);
+        await machine.run("lam install");
       }),
     );
   }, 180_000);
 
   afterAll(async () => {
-    await execa("docker", ["rm", "--force", "--volumes", ...stores.map(nameOf)], { reject: false });
+    await Promise.all(Object.values(machines).map((machine) => machine.remove()));
     await removeStandalone(bundle);
-    await removeStandalone(root);
   });
 
   it("AC-03.25: .lam is private, and a container without privileges reads its files", async () => {
     await Promise.all(
       stores.map(async (store) => {
-        await inside(store, `${lam} up`);
-        const { stdout } = await inside(store, "stat -c %a .lam .lam/state.json .lam/compose.yaml");
+        await machines[store].run(`lam up`);
+        const { stdout } = await machines[store].run(
+          "stat -c %a .lam .lam/state.json .lam/compose.yaml",
+        );
         expect(stdout.split("\n")).toEqual(["700", "600", "600"]);
-        const logs = await inside(store, `${lam} logs probe`);
+        const logs = await machines[store].run(`lam logs probe`);
         expect(logs.stdout).toContain("readable by everyone");
-        await inside(store, `${lam} down`);
+        await machines[store].run(`lam down`);
       }),
     );
   });
 
   it("AC-03.21: exec gives the command a terminal when there is one", async () => {
-    await inside("containerd", `${lam} up`);
-    const terminal = await inside(
-      "containerd",
-      `export LAM_HOME=/home/lam; script -qec "node /lam/dist/cli.mjs exec probe -- tty" /dev/null </dev/null`,
+    await machines.containerd.run(`lam up`);
+    const terminal = await machines.containerd.run(
+      `script -qec "node /lam/dist/cli.mjs exec probe -- tty" /dev/null </dev/null`,
     );
     expect(terminal.stdout).toContain("/dev/pts/");
-    const pipe = await inside("containerd", `${lam} exec probe -- tty || true`);
+    const pipe = await machines.containerd.run(`lam exec probe -- tty || true`);
     expect(pipe.stdout).toContain("not a tty");
-    await inside("containerd", `${lam} down`);
+    await machines.containerd.run(`lam down`);
   });
 
   it("AC-03.5: an up without changes takes less than a second on Linux", async () => {
-    await inside("containerd", `${lam} up`);
-    const { stdout, stderr } = await inside("containerd", `time -p sh -c '${lam} up'`);
+    await machines.containerd.run(`lam up`);
+    const { stdout, stderr } = await machines.containerd.run(`time -p lam up`);
     expect(stdout).toContain("already running");
     expect(Number(/^real (.*)$/m.exec(stderr)?.[1])).toBeLessThan(1);
-    await inside("containerd", `${lam} down`);
+    await machines.containerd.run(`lam down`);
   });
 
   it("AC-04.5: Ctrl-C reaches the program of lam run once, and its exit code counts", async () => {
@@ -124,73 +91,153 @@ describeDocker("image stores", () => {
     const program = `let count = 0; process.on("SIGINT", () => {
       if (++count === 1) setTimeout(() => process.exit(40 + count), 500); });
       require("fs").writeFileSync("ready", ""); setInterval(() => {}, 1000);`;
-    await inside("containerd", `cat > program.cjs <<'END'\n${program}\nEND`);
+    await machines.containerd.run(`cat > program.cjs <<'END'\n${program}\nEND`);
     const command = "node /lam/dist/cli.mjs run -- node program.cjs";
     const ready = "until [ -e ready ]; do sleep 0.1; done";
-    const setup = "export LAM_HOME=/home/lam; rm -f ready";
+    const setup = "rm -f ready";
     // A signal for lam alone, as from a process manager.
-    const direct = await inside(
-      "containerd",
+    const direct = await machines.containerd.run(
       `${setup}; ${command} & ${ready}; kill -INT $!; wait $!`,
       { reject: false },
     );
     expect(direct.exitCode, direct.stderr).toBe(41);
     // Ctrl-C in a terminal, which reaches both processes.
-    const terminal = await inside(
-      "containerd",
+    const terminal = await machines.containerd.run(
       `${setup}; (${ready}; printf '\\003'; sleep 3) | script -qec "${command}" /dev/null`,
       { reject: false },
     );
     expect(terminal.exitCode, terminal.stdout).toBe(41);
-    await inside("containerd", `${lam} down`);
+    await machines.containerd.run(`lam down`);
   });
 
-  it("AC-03.24: a loaded image starts offline on both stores, from either store's archive", async () => {
-    const tool = "LAM_HOME=/home/lam node /lam/dist/image-archive.mjs";
-    const cache = "/home/lam/cache/images";
-    const lock = JSON.parse(
-      (
-        await inside(
-          "classic",
-          `node -e '
-        const text = require("fs").readFileSync("lam.lock", "utf8");
-        const platform = "linux/" + (process.arch === "x64" ? "amd64" : process.arch);
-        console.log(JSON.stringify(new RegExp(platform + "\\\\W+(sha256:\\\\w+)").exec(text)[1]))'`,
-        )
-      ).stdout,
-    ) as string;
-    await Promise.all(
-      stores.map(async (store) => {
-        await inside(store, `${tool} save ${cache} /own.tar busybox:1.37 ${lock}`);
-        await execa("docker", ["cp", `${nameOf(store)}:/own.tar`, join(root, `${store}.tar`)]);
-      }),
-    );
-    await Promise.all(
-      stores.map(async (store) => {
-        const name = nameOf(store);
-        await execa("docker", ["cp", join(root, `${other[store]}.tar`), `${name}:/other.tar`]);
-        await execa("docker", ["network", "disconnect", "bridge", name]);
-        const clear = "docker image ls -q --no-trunc | sort -u | xargs -r docker rmi -f >/dev/null";
-        for (const archive of ["own", "other"]) {
-          await inside(store, clear);
-          const missing = await inside(store, `${lam} up --offline`, { reject: false });
-          expect(missing.exitCode, `${store} without the image`).toBe(6);
-          await inside(store, `${tool} load ${cache} /${archive}.tar`);
-          const { stdout } = await inside(store, `${lam} up --offline`);
-          expect(stdout, `${store} with ${archive}.tar`).toMatch(/probe\/main +running +healthy/);
-          await inside(store, `${lam} down`);
-        }
+  /** Digest of the configuration of each locked image, from manifests that match the lock. */
+  async function lockedConfigs(machine: NestedDocker): Promise<Map<string, string>> {
+    const [lock, records] = await Promise.all([
+      machine.run("cat lam.lock"),
+      machine.run("for file in /home/lam/cache/images/*.json; do cat $file; echo; echo ---; done"),
+    ]);
+    const configs = new Map<string, string>();
+    for (const text of records.stdout.split(/^---$/m).filter((part) => part.trim() !== "")) {
+      const { ref, manifest } = JSON.parse(text) as { ref: string; manifest: string };
+      if (!lock.stdout.includes(digestBytes(Buffer.from(manifest)))) continue;
+      configs.set(ref, (JSON.parse(manifest) as { config: { digest: string } }).config.digest);
+    }
+    return configs;
+  }
 
-        // The right name on other content must not start.
-        const localName = `lam.local/busybox:${lock.replace("sha256:", "")}`;
-        await inside(
+  /** Both containers run, and their images have the locked configuration, says Docker itself. */
+  async function checkRunning(machine: NestedDocker, configs: Map<string, string>): Promise<void> {
+    const status = await machine.run("lam status");
+    expect(status.stdout, machine.name).toMatch(/probe\/main +running +healthy/);
+    expect(status.stdout, machine.name).toMatch(/cache\/main +running +healthy/);
+    const { stdout } = await machine.run(
+      `for id in $(docker ps -q); do docker save $(docker inspect -f '{{.Image}}' $id) | tar -xO manifest.json; echo; done`,
+    );
+    const running = stdout
+      .trim()
+      .split(/\n+/)
+      .map((line) => {
+        const [{ Config }] = JSON.parse(line) as [{ Config: string }];
+        return `sha256:${/[0-9a-f]{64}/.exec(Config)![0]}`;
+      });
+    const expected = [...configs].filter(([ref]) => /busybox|redis/.test(ref));
+    expect(running.sort(), machine.name).toEqual(expected.map(([, config]) => config).sort());
+  }
+
+  /** A client that knows nothing about LAM. */
+  async function useCache(machine: NestedDocker): Promise<void> {
+    const { stdout } = await machine.run(
+      `url=$(lam outputs cache url --show-secrets); redis-cli --no-auth-warning -u $url set greeting hello; redis-cli --no-auth-warning -u $url get greeting`,
+    );
+    expect(stdout).toBe("OK\nhello");
+  }
+
+  /**
+   * Only the images of this project, by their names. The containerd store shows the digest of an
+   * image only after its other names are gone.
+   */
+  const removeImages = (machine: NestedDocker) =>
+    machine.run(
+      `for pass in 1 2; do docker image ls --digests --format '{{.Repository}}{{if eq .Tag "<none>"}}@{{.Digest}}{{else}}:{{.Tag}}{{end}}' | grep -E '^(lam[.]local/.*|busybox|redis)[:@]' | sort -u | while read name; do docker image rm "$name" || true; done; done; test -z "$(docker image ls -aq)"`,
+    );
+
+  it("AC-03.24, AC-09.5, AC-09.8: bundles and archives start offline on both stores", async () => {
+    await onBoth(async (machine, store) => {
+      await machine.run(
+        "lam cache save; lam bundle -o /home/lam/project.tar; tar -cf /home/lam/archives.tar -C /home/lam/cache images",
+      );
+      await machine.root(
+        `mv /home/lam/project.tar /${store}.tar; mv /home/lam/archives.tar /${store}-images.tar`,
+      );
+      const next = machines[other[store]];
+      await Promise.all([
+        machine.copyTo(next, `/${store}.tar`),
+        machine.copyTo(next, `/${store}-images.tar`),
+      ]);
+    });
+    const configs = await lockedConfigs(machines.classic);
+    expect([...configs.keys()].sort()).toEqual(["busybox:1.37", expect.stringMatching(/^redis:7/)]);
+
+    // Computers that never had a network, with the checkout and nothing else.
+    const fresh = Promise.allSettled(
+      stores.map(async (store) => {
+        const machine = await NestedDocker.start(`fresh-${store}`, {
           store,
-          `docker create --name changed ${localName} true; docker cp /etc/hostname changed:/changed; docker commit changed wrong; docker rm changed; docker tag wrong ${localName}`,
-        );
-        const rejected = await inside(store, `${lam} up --offline`, { reject: false });
-        expect(rejected.stderr).toContain("LAM_E_DIGEST_MISMATCH");
-        expect(rejected.exitCode).toBe(3);
+          bundle,
+          offline: true,
+        });
+        onTestFinished(() => machine.remove());
+        const files = ["lam.yaml", "lam.lock", "probe.lam.yaml"];
+        for (const name of files) {
+          await machine.write(name, (await machines[store].run(`cat ${name}`)).stdout + "\n");
+        }
+        await machines[store].copyTo(machine, `/${other[store]}.tar`);
+        const missing = await machine.run("lam up --offline", { reject: false });
+        expect(missing.exitCode, missing.stderr).toBe(6);
+        await machine.run(`lam bundle load /${other[store]}.tar`);
+        await machine.run("lam up --offline");
+        await checkRunning(machine, configs);
+        await useCache(machine);
       }),
     );
+
+    const used = onBoth(async (machine, store) => {
+      await execa("docker", ["network", "disconnect", "bridge", machine.name]);
+      for (const archive of stores) {
+        await removeImages(machine);
+        const missing = await machine.run("lam up --offline", { reject: false });
+        expect(missing.exitCode, `${store} without images`).toBe(6);
+        await machine.run(`lam bundle load /${archive}.tar`);
+        await machine.run("lam up --offline");
+        await checkRunning(machine, configs);
+        await useCache(machine);
+        await machine.run("lam down --volumes --yes");
+      }
+
+      // Archives of single images, as in /home/lam/.lam/cache/images.
+      await removeImages(machine);
+      await machine.run(
+        `rm -rf /home/lam/cache; mkdir -p /home/lam/cache; tar -xf /${other[store]}-images.tar -C /home/lam/cache; lam cache load --offline; lam up --offline`,
+      );
+      await checkRunning(machine, configs);
+      await machine.run("lam down");
+
+      // The right name on other content must not start.
+      const name = (
+        await machine.run(
+          "docker image ls --format '{{.Repository}}:{{.Tag}}' | grep '^lam.local/busybox:'",
+        )
+      ).stdout;
+      await machine.run(
+        `docker create --name changed ${name} true; docker cp /etc/hostname changed:/changed; docker commit changed wrong; docker rm changed; docker tag wrong ${name}`,
+      );
+      const rejected = await machine.run("lam up --offline", { reject: false });
+      expect(rejected.stderr).toContain("LAM_E_DIGEST_MISMATCH");
+      expect(rejected.exitCode).toBe(3);
+    });
+    // Also when one of them fails, nothing may go on after the end of the test.
+    for (const result of [...(await fresh), ...(await Promise.allSettled([used]))]) {
+      if (result.status === "rejected") throw result.reason;
+    }
   });
 });

@@ -493,3 +493,36 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** accepted
 **Context:** The stage 08 tests for Service Bus, Event Hubs and Cosmos need licences of Microsoft. No person had accepted them when the stage was built, and LAM's tests must not do that for anyone.
 **Decision:** These tests are written, and skipped unless `LAM_ACCEPT_EULA` names the licence. The criteria stay open and the stage is `done (human-pending)`, as for AC-12.6. Whoever accepts runs `LAM_ACCEPT_EULA=azure-service-bus,azure-event-hubs,azure-cosmos LAM_TEST_DOCKER=required pnpm test:integration` and records the result. The example project is also tested with Service Bus disabled, which needs no licence.
+
+### ADR-158 — Noticing that there is no network
+**Status:** accepted
+**Context:** A pull without a network can hang for minutes. A slow network must not be mistaken for none.
+**Decision:**
+- The gate tests the host of a request with a TCP connection (1.5 s) only after a second without progress, or after a download failed. If the host cannot be reached, it cancels the request and reports `LAM_E_OFFLINE_REQUIRED`. Each host is tested once per command. While offline nothing is tested.
+- Names are resolved with the cancellable resolver of Node.js first. A stuck lookup of the operating system keeps the process alive for 5 s and more, even after `process.exit`. The operating system, which also knows the hosts file, is asked once a DNS server has answered.
+- `HTTPS_PROXY` and `NO_PROXY` count for images only, since LAM's own downloads do not use a proxy.
+- Lint rules keep network modules out of everything but `core/src/net` and three files that talk to local ports, and downloads outside of `gate.request`.
+
+### ADR-159 — Format of bundles and cached images
+**Status:** accepted
+**Decision:**
+- A bundle is an uncompressed tar: `bundle.json` first, then `lam.lock`, files by digest and image archives. `bundle.json` lists every file with size and digest, and every image with the manifest of its platform. It is read by an own reader for plain tar files; no dependency was added.
+- Trust comes only from the `lam.lock` of the checkout and the release index of the installed CLI. `bundle load` checks the inventory, the lock, the assets, and in each image archive the manifest, the configuration and every layer, before anything is written or given to Docker.
+- `lam bundle` got `--all-platforms` as well, which AC-09.9 needs.
+- An archive in `~/.lam/cache/images` has a `.json` file beside it with the reference, platform and manifest. `cache prune` asks for confirmation as other deletions do, and stops if the lock of a known project cannot be read.
+
+### ADR-160 — Proof that nothing goes out
+**Status:** accepted
+**Context:** AC-09.2 asks for an isolated Linux host whose traffic is attributed to LAM, Docker or a container.
+**Decision:** The test runs in a privileged `docker:dind` container, so it needs no special CI host. nftables drops everything that leaves through `eth0` and notes new connections: from the user who runs LAM, from the daemon, and forwarded from containers. Docker forwards the DNS queries of containers itself, so its containers get a nameserver of their own (`--dns`), a local program that writes down names and never answers. Before the measurement, one deliberate attempt of each kind proves that the instruments work.
+- The example runs without Service Bus, whose licence nobody accepts for the tests (ADR-157).
+- Nested machines get images through a pull-through cache on this computer, because Docker Hub allows 100 anonymous downloads in an hour.
+
+### ADR-161 — What doctor calls a failure
+**Status:** accepted
+**Decision:** A check fails when it would stop `lam up`: Docker, `lam.yaml`, the lock, licences, foreign ports, and images while offline. Its error code decides the exit code of `lam doctor`. Low memory, a full disk, a wrong clock, missing generated files, missing images while online, another running LAM process and a lock file left by one that is gone are warnings, since they pass or the next command copes with them. The clock is compared with that of Docker, never with a server.
+
+### ADR-162 — User in the URL of Redis
+**Status:** accepted
+**Context:** `redis://:password@host` is rejected by `redis-cli` 8 (`WRONGPASS`), which sends the empty user.
+**Decision:** The URL names `default`, the user Redis applies `requirepass` to.

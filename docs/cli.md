@@ -265,6 +265,32 @@ copies it to `.lam/exports/` and prints its path. The instance has to run.
 `shell` opens the client the asset prefers, such as `psql`, or `sh` when the container has none.
 `open` shows the web interface of an asset in your browser, if it has one.
 
+### `lam pull [--all-platforms]`
+
+Download everything the project needs, so that it works [offline](offline.md): asset definitions,
+API descriptions, and the images of all instances. `--all-platforms` gets the images for both amd64
+and arm64, and lists those that do not exist for one of them. Asks for licences first.
+
+### `lam cache save`, `load [file]`, `ls` and `prune`
+
+Keep images as files in `~/.lam/cache/images`. `load` compares each file with `lam.lock` before
+Docker sees it. `prune` deletes what no known project uses, after a confirmation.
+
+### `lam bundle [-o <file>] [--all-platforms]`
+
+Write one file with everything the project needs, by default `lam-bundle.tar`.
+
+### `lam bundle load <file>`
+
+Load a bundle in a checkout of the same project. Everything in it is compared with `lam.lock`
+first. See [Working offline](offline.md#moving-a-project-to-a-computer-without-internet).
+
+### `lam doctor`
+
+Look for what could keep `lam up` from working. Changes nothing. Exits with 0 when there are only
+warnings, and otherwise with the code of the first failure. `--json` prints
+`{ ok, checks: [{ id, status, message, hint, code }] }`, with the status `pass`, `warn` or `fail`.
+
 ### `lam clean`
 
 Lists containers and networks that nothing uses any more and removes them after you agree: those of

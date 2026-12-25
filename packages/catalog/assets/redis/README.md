@@ -54,7 +54,7 @@ A copy of the data volume.
 ## Gotchas
 
 - With `persistence: none` the data is gone when the container is replaced or restarted.
-- Without a password the URL is `redis://:@host:port`. Clients read that as no password.
+- The user in the URL is `default`, the one Redis itself uses. Some clients, such as `redis-cli`, reject a URL with a password and no user. Without a password the URL is `redis://default:@host:port`.
 - Pass the password yourself when you run a client other than with `lam shell`, for example
   `lam exec cache -- redis-cli -a <password>`.
 - Telemetry and update checks: Redis has none.

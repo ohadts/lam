@@ -125,6 +125,28 @@ describe("lam pull", () => {
     expect((await box.lam(["up"])).stderr).toContain("LAM_E_FETCH_FAILED: no such host");
   });
 
+  it("AC-09.12: offline, nothing asks a registry for assets", async () => {
+    const box = await project();
+    let asked = 0;
+    const fetch = () => Promise.reject(new Error(`request ${++asked}`));
+    box.services.registries = [
+      { name: "team", locator: "https://example.com", search: fetch, fetch, fetchLocked: fetch },
+    ];
+    await box.write(
+      "lam.yaml",
+      "lamVersion: 1\nname: probe\nassets: { queue: { use: team/queue } }\n",
+    );
+    for (const args of [["install"], ["up"], ["pull"], ["bundle"], ["update"]]) {
+      const { code, stderr } = await box.lam([...args, "--offline"]);
+      expect(stderr, args[0]).toMatch(/LAM_E_(OFFLINE_REQUIRED|LOCK)/);
+      expect([3, 6], args[0]).toContain(code);
+    }
+    expect((await box.lam(["install", "--offline"])).code).toBe(6);
+    expect(asked).toBe(0);
+    await box.lam(["install"]);
+    expect(asked).toBe(1);
+  });
+
   it("AC-09.9: gets images for both processors, and names what does not exist", async () => {
     const box = await project();
     await box.write("api.lam.yaml", asset("api", "  platforms: [linux/amd64]\n"));

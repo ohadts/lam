@@ -53,7 +53,7 @@ spec:
     host: "${service.main.host}"
     port: "${service.main.ports.redis}"
     password: { value: "${params.password ?? ''}", secret: true }
-    url: "redis://:${outputs.password | urlencode}@${outputs.host}:${outputs.port}"
+    url: "redis://default:${outputs.password | urlencode}@${outputs.host}:${outputs.port}"
 
   env:
     common:

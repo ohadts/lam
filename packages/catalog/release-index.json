@@ -18,11 +18,11 @@
     },
     "redis": {
       "1.0.0": {
-        "manifest": "sha256:b53c0730172eae672d17394eef96cd302fc6e51a2b0c41021b3899fe07c813e2",
+        "manifest": "sha256:97b8e5ec7deaa59fba07f9eb266934d2610c76876a90f14537b0e46cf837efc1",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:364c5b40f1e99926b4c019d2a16358c12ba93e3814e5b616e9912faddd7e9ddd"
+            "digest": "sha256:b51680b463d98d699bf4d695751233f3b120ae7d72a359856800e599f037a2ca"
           }
         ],
         "package": {

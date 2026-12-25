@@ -55,10 +55,10 @@ export async function dockerProject(yaml: string): Promise<Sandbox> {
     probe: {
       // Two tests at the same time must not both find the usual port of Redis free. Pins have
       // numbers of their own.
-      isFree: (port, address) => {
+      isFree: (port, address, protocol) => {
         const isOwn = port >= first && port < first + 100;
         const isPinned = port >= 15_000 && port < 19_000 && port !== 18_080;
-        return isOwn || isPinned ? sockets.isFree(port, address) : Promise.resolve(false);
+        return isOwn || isPinned ? sockets.isFree(port, address, protocol) : Promise.resolve(false);
       },
       excludedRanges: () => Promise.resolve([]),
     },
@@ -106,10 +106,7 @@ export async function buildStandalone(): Promise<string> {
   await build({
     config: false,
     silent: true,
-    entry: {
-      cli: join(packageDir, "src/cli.ts"),
-      "image-archive": join(packageDir, "src/image-archive.test-support.ts"),
-    },
+    entry: { cli: join(packageDir, "src/cli.ts") },
     outDir,
     format: "esm",
     outExtension: () => ({ js: ".mjs" }),

@@ -38,6 +38,15 @@ describeAsset(import.meta.url, {
     // Without a password.
     const answer = await started.exec(["redis-cli", "ping"], { instance: "open" });
     expect(answer.trim()).toBe("PONG");
+    // This client is strict about the user in the URL.
+    for (const [instance, url] of [
+      ["it", started.internal.url!],
+      ["open", "redis://default:@127.0.0.1:6379"],
+    ] as const) {
+      const pong = await started.exec(["redis-cli", "-u", url, "ping"], { instance });
+      expect(pong).toContain("PONG");
+      expect(pong).not.toMatch(/WRONGPASS|NOAUTH/);
+    }
   },
   data: {
     persists: read,

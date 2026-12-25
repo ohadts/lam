@@ -30,6 +30,7 @@ const MAY_SPAWN = [
   // Tests that run the built program or look at Docker directly.
   "packages/cli/src/**/*.integration.test.ts",
   "packages/cli/src/docker-sandbox.test-support.ts",
+  "packages/cli/src/dind.test-support.ts",
   "packages/cli/src/postgres.test-support.ts",
 ];
 

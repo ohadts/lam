@@ -1,5 +1,6 @@
 import { connect } from "node:net";
 import type { Environment } from "../config/settings.js";
+import { cancellableLookup } from "./lookup.js";
 
 /** Tells whether a host answers. Used only while a download makes no progress. */
 export type Reachable = (host: string, port: number) => Promise<boolean>;
@@ -9,9 +10,14 @@ const TIMEOUT_MS = 1_500;
 /** Resolve a name and open a connection. Sends nothing. */
 export const canConnect: Reachable = (host, port) =>
   new Promise((resolve) => {
-    const socket = connect({ host, port, timeout: TIMEOUT_MS });
+    const lookup = new AbortController();
+    const socket = connect({
+      ...{ host, port, timeout: TIMEOUT_MS },
+      lookup: cancellableLookup(lookup.signal),
+    });
     const settle = (reached: boolean) => {
       clearTimeout(limit);
+      lookup.abort();
       socket.destroy();
       resolve(reached);
     };

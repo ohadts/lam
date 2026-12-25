@@ -2,6 +2,7 @@ import { get as httpGet } from "node:http";
 import { get as httpsGet } from "node:https";
 import { LamError } from "../errors/lam-error.js";
 import type { GatedRequest, NetworkGate } from "./gate.js";
+import { cancellableLookup } from "./lookup.js";
 
 const MAX_REDIRECTS = 5;
 const TIMEOUT_MS = 60_000;
@@ -38,10 +39,12 @@ function fetchFrom(
     new LamError("LAM_E_FETCH_FAILED", `cannot download ${name}: ${reason}`, { cause });
   return new Promise((resolve, reject) => {
     const get = url.startsWith("https:") ? httpsGet : httpGet;
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUT_MS)]);
     const settings = {
+      lookup: cancellableLookup(signal),
       agent: false,
       headers: { accept: "application/json, application/yaml, */*" },
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUT_MS)]),
+      signal,
     };
     const call = get(url, settings, (response) => {
       request.progress();
