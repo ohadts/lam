@@ -119,6 +119,32 @@ describeDocker("image stores", () => {
     await inside("containerd", `${lam} down`);
   });
 
+  it("AC-04.5: Ctrl-C reaches the program of lam run once, and its exit code counts", async () => {
+    // Exits with 40 plus the number of signals it got.
+    const program = `let count = 0; process.on("SIGINT", () => {
+      if (++count === 1) setTimeout(() => process.exit(40 + count), 500); });
+      require("fs").writeFileSync("ready", ""); setInterval(() => {}, 1000);`;
+    await inside("containerd", `cat > program.cjs <<'END'\n${program}\nEND`);
+    const command = "node /lam/dist/cli.mjs run -- node program.cjs";
+    const ready = "until [ -e ready ]; do sleep 0.1; done";
+    const setup = "export LAM_HOME=/home/lam; rm -f ready";
+    // A signal for lam alone, as from a process manager.
+    const direct = await inside(
+      "containerd",
+      `${setup}; ${command} & ${ready}; kill -INT $!; wait $!`,
+      { reject: false },
+    );
+    expect(direct.exitCode, direct.stderr).toBe(41);
+    // Ctrl-C in a terminal, which reaches both processes.
+    const terminal = await inside(
+      "containerd",
+      `${setup}; (${ready}; printf '\\003'; sleep 3) | script -qec "${command}" /dev/null`,
+      { reject: false },
+    );
+    expect(terminal.exitCode, terminal.stdout).toBe(41);
+    await inside("containerd", `${lam} down`);
+  });
+
   it("AC-03.24: a loaded image starts offline on both stores, from either store's archive", async () => {
     const tool = "LAM_HOME=/home/lam node /lam/dist/image-archive.mjs";
     const cache = "/home/lam/cache/images";

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,4 +45,28 @@ it("AC-02.12: the built binary initialises a project, installs an asset and list
   expect((await run("list")).stdout).toContain("postgres@16");
   const failed = await execa(process.execPath, [cliPath, "nope"], { reject: false });
   expect(failed.exitCode).toBe(2);
+});
+
+it("AC-04.4, AC-04.6: the built binary runs programs with their own streams and exit code", async () => {
+  const root = await mkdtemp(join(tmpdir(), "lam-e2e-"));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const run = (...args: string[]) =>
+    execa(process.execPath, [cliPath, ...args], {
+      cwd: root,
+      env: { LAM_RUNTIME: "fake", LAM_HOME: join(root, "home"), GREETING: "host" },
+      reject: false,
+    });
+  await run("init", "--name", "shop");
+  const file = await readFile(join(root, "lam.yaml"), "utf8");
+  await writeFile(join(root, "lam.yaml"), `${file}  vars: { GREETING: "hello from lam" }\n`);
+
+  const script = "console.log(process.env.GREETING); console.error('problem'); process.exit(7)";
+  for (const flags of [[], ["--no-up"]]) {
+    const result = await run("run", ...flags, "--", "node", "-e", script);
+    expect(result).toMatchObject({ exitCode: 7, stdout: "hello from lam" });
+    expect(result.stderr).toMatch(/replaced variables of your environment: GREETING[^]*problem/);
+  }
+  const npm = await run("run", "--", "npm", "--version");
+  expect(npm).toMatchObject({ exitCode: 0 });
+  expect(npm.stdout).toMatch(/^\d+\.\d+\.\d+$/);
 });

@@ -37,6 +37,8 @@
     "@lam/runtime-docker": "workspace:*",
     "@lam/testkit": "workspace:*",
     "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "pg": "catalog:",
     "tsup": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
