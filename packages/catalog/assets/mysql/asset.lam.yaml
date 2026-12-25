@@ -22,13 +22,11 @@ spec:
       pattern: "^(?!root$)[a-zA-Z_][a-zA-Z0-9_]*$"
       description: Has all rights on the databases below; root has the same password
     password:
-      {
-        type: string,
-        default: lam,
-        secret: true,
-        pattern: ".",
-        description: Password of the user and of root,
-      }
+      type: string
+      default: lam
+      secret: true
+      pattern: "^[^'\\\\]+$"
+      description: Password of the user and of root, without quotes (') and backslashes
     databases:
       {
         type: array,

@@ -14,7 +14,7 @@
         "name": "mysql",
         "version": "1.0.0",
         "source": "builtin",
-        "digest": "sha256:626915d435d8227d25bcd1ce2542b99250612172c08b013cd59ae6567ea5eab0"
+        "digest": "sha256:cc1afb02ab2994a3705c63954d7ba2992910c91eb640e5d3fb7f48cbb03fce9b"
       },
       "services": [
         {
@@ -143,5 +143,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:85dafaad3877ed4ac5624ca27c0797a6a561ca30b5a71a19ec82da4ac97e6b61"
+  "hash": "sha256:b31e26641b0037f47eb194c50a99be10abe67a4d7f74df03309ca9bd8bfd0068"
 }

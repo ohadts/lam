@@ -3,11 +3,11 @@
   "assets": {
     "postgres": {
       "1.0.0": {
-        "manifest": "sha256:d1e730c3985c3bfb337858d497572075f5a87f6bd9af59eea4b73d58e08775f0",
+        "manifest": "sha256:58636c7d907469a79a3c671b3dd839d8cca5af44e21ee31ea0ab2dae0babc656",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:c2823db1eaad10e1b034c6d280004a1045a28405aa87227f3a0393b6eaa2ce4a"
+            "digest": "sha256:36f731de5c78e4ce1b5b6141444ba22706f9b96a4104f3c9b75a3cad0c8eabff"
           }
         ],
         "package": {
@@ -33,11 +33,11 @@
     },
     "mysql": {
       "1.0.0": {
-        "manifest": "sha256:626915d435d8227d25bcd1ce2542b99250612172c08b013cd59ae6567ea5eab0",
+        "manifest": "sha256:cc1afb02ab2994a3705c63954d7ba2992910c91eb640e5d3fb7f48cbb03fce9b",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:0e960ea6cd7d9e06fb530398c008201bb0f52b489322124967de4d47e2a7ab03"
+            "digest": "sha256:899e5514a4c9c5cb915ce0ec410220c938dc1481db885677d2fb5a46743c155a"
           }
         ],
         "package": {

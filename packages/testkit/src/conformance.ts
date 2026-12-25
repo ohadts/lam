@@ -9,7 +9,6 @@ import {
   type ObservedService,
   type Plan,
   type PlannedInstance,
-  type PlanInput,
   type PortProbe,
   Resolver,
   type Runtime,
@@ -36,7 +35,7 @@ import { describeDocker } from "./describe-docker.js";
 import type {} from "./docker-global-setup.js";
 
 const INSTANCE = "it";
-const SETTINGS: PlanInput["settings"] = { bindAddress: "127.0.0.1", portRange: [20000, 29999] };
+const BIND_ADDRESS = "127.0.0.1";
 
 /** What a conformance test can do with the running asset. */
 export interface Started {
@@ -204,8 +203,10 @@ class Project {
     files: Record<string, string> = {},
   ): Promise<Project> {
     const root = await realpath(await mkdtemp(join(tmpdir(), "lam-conformance-")));
+    // Other instances may be of the same asset, with the same variables.
+    const env = { include: [INSTANCE] };
     // JSON is YAML too.
-    const yaml = JSON.stringify({ lamVersion: 1, name: "conformance", assets });
+    const yaml = JSON.stringify({ lamVersion: 1, name: "conformance", assets, env });
     const id = `conformance-${process.pid}-${Date.now().toString(36)}-${count++}`;
     const project = new Project(root, catalogDir, yaml, id);
     for (const [path, content] of Object.entries({ "lam.yaml": yaml, ...files })) {
@@ -222,7 +223,7 @@ class Project {
   async plan(
     images: LockInput["images"],
     platform: string,
-    { probe = new SocketPortProbe(() => Promise.resolve([])) }: { probe?: PortProbe } = {},
+    { probe, portRange = [20_000, 29_999] }: { probe: PortProbe; portRange?: [number, number] },
   ) {
     const { doc, model, issues } = parseProjectFile(this.#yaml);
     if (!model) throw issuesToError(issues, "lam.yaml");
@@ -249,7 +250,7 @@ class Project {
       instances,
       selection: selectInstances(project, {}, instances),
       allocatedPorts: this.state.ports,
-      settings: SETTINGS,
+      settings: { bindAddress: BIND_ADDRESS, portRange },
       platform,
       hostEnv: {},
       probe,
@@ -259,7 +260,16 @@ class Project {
 
   async up(runtime: Runtime, waitTimeoutMs: number): Promise<Started> {
     const { platform } = await runtime.detect();
-    const { project, plan, ports, gate } = await this.plan(runtime.images, platform);
+    const sockets = new SocketPortProbe(() => Promise.resolve([]));
+    // Suites run at the same time. Usual ports and a shared range would make them collide.
+    const first = 22_000 + 200 * Number(process.env.VITEST_POOL_ID ?? 0);
+    const { project, plan, ports, gate } = await this.plan(runtime.images, platform, {
+      portRange: [first, first + 199],
+      probe: {
+        isFree: async (port, ...rest) => port >= first && (await sockets.isFree(port, ...rest)),
+        excludedRanges: () => Promise.resolve([]),
+      },
+    });
     const observed = await runtime.observe(this.state.projectId);
     const { state } = this;
     await applyPlan({
@@ -293,7 +303,7 @@ class Project {
     await stopServices({
       runtime,
       projectDir: this.dir,
-      bindAddress: SETTINGS.bindAddress,
+      bindAddress: BIND_ADDRESS,
       state: this.state,
       targets: services,
       all: services,

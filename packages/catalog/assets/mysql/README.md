@@ -12,7 +12,7 @@ lam install mysql@8.4 --as db --with databases=app,reports
 |---|---|---|
 | `version` | `8.4` | Release series |
 | `user` | `lam` | Has all rights on the databases below; root has the same password |
-| `password` | `lam` | Password of the user and of root |
+| `password` | `lam` | Password of the user and of root, without quotes (`'`) and backslashes |
 | `databases` | `["app"]` | Databases to create; the outputs point to the first |
 
 ## Outputs

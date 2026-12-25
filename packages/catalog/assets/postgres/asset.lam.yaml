@@ -17,7 +17,11 @@ spec:
   parameters:
     version:
       { type: string, default: "16", enum: ["14", "15", "16", "17"], description: Major version }
-    user: { type: string, default: lam, pattern: ".", description: Superuser }
+    user:
+      type: string
+      default: lam
+      pattern: "^[a-zA-Z_][a-zA-Z0-9_-]*$"
+      description: Superuser
     password:
       { type: string, default: lam, secret: true, pattern: ".", description: Password of the user }
     databases:

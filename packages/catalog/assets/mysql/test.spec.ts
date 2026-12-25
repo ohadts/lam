@@ -18,7 +18,7 @@ const read = async (started: Started) => {
 };
 
 describeAsset(import.meta.url, {
-  params: { password: "p@ss/w'rd $1", databases: ["app", "reports"] },
+  params: { password: 'p@ss/w:rd $1 #"', databases: ["app", "reports"] },
   readyWithinMs: 120_000,
   async use(started) {
     // Both databases belong to the user.

@@ -14,7 +14,7 @@
         "name": "postgres",
         "version": "1.0.0",
         "source": "builtin",
-        "digest": "sha256:d1e730c3985c3bfb337858d497572075f5a87f6bd9af59eea4b73d58e08775f0"
+        "digest": "sha256:58636c7d907469a79a3c671b3dd839d8cca5af44e21ee31ea0ab2dae0babc656"
       },
       "services": [
         {
@@ -149,5 +149,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:2bbfc0fae22095f0ac95a098d718c968d78dea30f6662e51b9a97714182d02e2"
+  "hash": "sha256:072041c8ee6caef06103a567f305a10c789093865f42ea408aacdbec92a835ce"
 }

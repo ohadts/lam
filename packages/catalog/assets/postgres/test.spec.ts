@@ -14,7 +14,7 @@ async function query({ outputs }: Started, sql: string, database = outputs.datab
 
 describeAsset(import.meta.url, {
   params: {
-    user: "o'neil",
+    user: "Shop-owner",
     password: "p@ss/w:rd #1",
     databases: ["app", "Reports"],
     extensions: ["pgcrypto", "uuid-ossp"],
