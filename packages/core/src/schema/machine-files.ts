@@ -51,6 +51,11 @@ const LockEntry = strict({
         .refine((value) => Object.keys(value).length > 0, "needs at least one platform digest"),
     }),
   ),
+  specs: z
+    .array(strict({ url: NonEmpty, digest: Digest }))
+    .superRefine(uniqueBy((spec) => spec.url, "URL", "url"))
+    .optional()
+    .describe("API descriptions from the internet, with everything they refer to"),
 }).superRefine((entry, ctx) => {
   for (const source of ["git", "npm"] as const) {
     const expected = entry.source === source;
@@ -90,6 +95,7 @@ const PendingOperation = z.looseObject({
     "reset",
     "snapshot",
     "restore",
+    "mock",
   ]),
   startedAt: Timestamp,
   targets: z.array(InstanceName),
@@ -181,7 +187,17 @@ export const StateFileSchema = z.looseObject({
     .default({})
     .describe("Files of env.outputs as LAM wrote them, relative to the project"),
   pendingOperation: PendingOperation.nullable().default(null),
-  mocks: z.record(InstanceName, z.looseObject({ mode: z.enum(["replay", "record"]) })).default({}),
+  mocks: z
+    .record(
+      InstanceName,
+      z.looseObject({
+        mode: z.enum(["replay", "record"]),
+        /** The API being recorded. */
+        target: NonEmpty.optional(),
+        startedAt: Timestamp.optional(),
+      }),
+    )
+    .default({}),
 });
 export type StateFile = z.output<typeof StateFileSchema>;
 

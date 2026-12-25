@@ -34,6 +34,10 @@ export class Reporter {
     return this.#options.json;
   }
 
+  get quiet(): boolean {
+    return this.#options.quiet;
+  }
+
   /** From now on, leave standard output to the program that this command runs. */
   reserveStdout(): void {
     this.#stdoutReserved = true;

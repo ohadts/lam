@@ -1,4 +1,5 @@
 import { Document } from "yaml";
+import type { LamErrorCode } from "../errors/codes.js";
 import { LamError } from "../errors/lam-error.js";
 import { type Issue, hasErrors, issuesToError } from "../issues.js";
 import { parseMachineFile } from "../load.js";
@@ -18,6 +19,7 @@ import {
   registryInput,
 } from "./instance.js";
 import { type Requirements, resolveRequirements } from "./requirements.js";
+import { type ApiDescription, type LockedSpec, isUrl } from "./api-descriptions.js";
 import type { ManifestCache } from "./manifest-cache.js";
 import type { Resolver } from "./resolver.js";
 import type { ImageMetadataSource } from "./sources.js";
@@ -35,6 +37,8 @@ export interface ResolvedInstance {
   providers: Readonly<Record<string, string>>;
   /** Owner, for a private instance LAM added (specs/04 §4). */
   managedBy?: string;
+  /** API descriptions by parameter, or why one in the project cannot be used. */
+  descriptions?: ReadonlyMap<string, ApiDescription | LamError>;
 }
 
 export type ResolvedInstances = ReadonlyMap<string, ResolvedInstance>;
@@ -49,6 +53,8 @@ export interface LockInput {
   gate: NetworkGate;
   /** Platform containers run on, such as linux/amd64. */
   platform: string;
+  /** Instances whose API descriptions are downloaded again, accepting what changed. */
+  refresh?: ReadonlySet<string>;
 }
 
 export interface LockResult {
@@ -108,6 +114,7 @@ export async function lockProject(input: LockInput): Promise<LockResult> {
   for (const entry of Object.values(previous?.assets ?? {})) {
     for (const image of Object.values(entry.images)) pins.set(image.ref, image);
   }
+  const specPins = Object.values(previous?.assets ?? {}).flatMap(({ specs = [] }) => specs);
   const lock: LockFile = { lockVersion: 1, assets: {} };
   const resolved = new Map<string, ResolvedInstance>();
   for (const [name, instance] of instances) {
@@ -130,8 +137,14 @@ export async function lockProject(input: LockInput): Promise<LockResult> {
       pins.set(ref, image);
       pinned[service] = image;
     }
-    lock.assets[name] = lockEntry(project, name, asset, params, pinned, managedBy.get(name));
-    resolved.set(name, { ...instance, images: pinned });
+    const refresh = input.refresh?.has(name) ?? false;
+    const ownSpecs = previous?.assets[name]?.specs ?? [];
+    const known = [...ownSpecs, ...specPins];
+    const descriptions = await loadDescriptions(instance, resolver, { known, refresh });
+    const entry = lockEntry(project, name, asset, params, pinned, managedBy.get(name));
+    const specs = lockedSpecs(descriptions, ownSpecs);
+    lock.assets[name] = { ...entry, ...(specs.length > 0 ? { specs } : {}) };
+    resolved.set(name, { ...instance, images: pinned, descriptions });
   }
   return { lock: LockFileSchema.parse(lock), project, instances: resolved, notices };
 }
@@ -223,16 +236,63 @@ export async function verifyLock(input: Omit<LockInput, "images" | "gate">): Pro
     }
     if (problems.length > 0) return fail(problems);
     if (assets.size === Object.keys(project.assets).length) {
-      const all = new Map(
-        [...instances].map(([name, instance]) => [
-          name,
-          { ...instance, images: previous.assets[name]!.images },
-        ]),
-      );
+      const all = new Map<string, ResolvedInstance>();
+      for (const [name, instance] of instances) {
+        const { images, specs = [] } = previous.assets[name]!;
+        const options = { known: specs, refresh: false, frozen: true };
+        const descriptions = await loadDescriptions(instance, resolver, options);
+        if (digestData(lockedSpecs(descriptions, specs)) !== digestData(sortedSpecs(specs))) {
+          problems.push(`${name}: its API descriptions are not locked completely`);
+        }
+        all.set(name, { ...instance, images, descriptions });
+      }
+      if (problems.length > 0) return fail(problems);
       return { lock: previous, project, instances: all, notices: [] };
     }
   }
   return fail(["some assets could not be loaded"]);
+}
+
+const PROJECT_MISTAKES: readonly LamErrorCode[] = [
+  "LAM_E_FILE_UNREADABLE",
+  "LAM_E_SCHEMA_INVALID",
+  "LAM_E_PATH_ESCAPE",
+];
+
+/** Read the API descriptions an instance refers to, downloading those that are not cached. */
+async function loadDescriptions(
+  { asset, params }: Pick<ResolvedInstance, "asset" | "params">,
+  { descriptions }: Resolver,
+  options: { known: readonly LockedSpec[]; refresh: boolean; frozen?: boolean },
+): Promise<Map<string, ApiDescription | LamError>> {
+  const found = new Map<string, ApiDescription | LamError>();
+  const files = Object.values(asset.manifest.spec.services).flatMap((service) => service.files);
+  for (const { openapi } of files) {
+    const source = openapi && params[openapi.document];
+    if (!openapi || typeof source !== "string") continue;
+    try {
+      found.set(openapi.document, await descriptions.load(source, options));
+    } catch (error) {
+      // A mistake in a file of the project only matters to whoever starts the instance.
+      if (!(error instanceof LamError) || isUrl(source)) throw error;
+      if (!PROJECT_MISTAKES.includes(error.code)) throw error;
+      found.set(openapi.document, error);
+    }
+  }
+  return found;
+}
+
+/** What to lock. Entries of a description that cannot be read now stay as they are. */
+function lockedSpecs(
+  descriptions: ReadonlyMap<string, ApiDescription | LamError>,
+  previous: readonly LockedSpec[],
+): LockedSpec[] {
+  const found = new Map<string, LockedSpec>();
+  for (const description of descriptions.values()) {
+    const specs = description instanceof LamError ? previous : description.specs;
+    for (const spec of specs) found.set(spec.url, spec);
+  }
+  return sortedSpecs([...found.values()]);
 }
 
 /** Store the files of every locked asset, so the project also starts after a CLI upgrade. */
@@ -286,6 +346,9 @@ function resolveInstances(
     }),
   );
 }
+
+const sortedSpecs = (specs: readonly LockedSpec[]): LockedSpec[] =>
+  [...specs].sort((a, b) => (a.url < b.url ? -1 : 1));
 
 function lockEntry(
   project: ProjectFile,

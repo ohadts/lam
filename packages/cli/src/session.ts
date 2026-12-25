@@ -21,6 +21,7 @@ import {
   rollBackRestores,
   runningPeers,
   selectInstances,
+  settleRecordings,
   writeFileAtomic,
 } from "@lam/core";
 import {
@@ -50,6 +51,8 @@ export interface RunOptions {
   allowGenerators?: boolean;
   /** Instances whose data is about to be replaced, so that it does not have to be usable. */
   isReplaced?: (instance: string) => boolean;
+  /** Leave the recording of this instance alone. */
+  recording?: string;
   /** Use restored data that is not confirmed yet. Otherwise the original data is used again. */
   restoring?: boolean;
 }
@@ -112,6 +115,7 @@ export async function prepareSession(
     allowGenerators = false,
     isReplaced = () => false,
     restoring = false,
+    recording,
   }: RunOptions,
 ): Promise<Session> {
   const { reporter, services, env } = context;
@@ -126,6 +130,9 @@ export async function prepareSession(
     reporter.warn(
       `the restore of ${rolledBack.join(", ")} did not finish; going back to the original data`,
     );
+  }
+  if (!preview) {
+    await endLostRecordings(context, project, state, observed.services, settings, recording);
   }
   const previous = await readLock(project.dir);
   const locked = await lockProject({
@@ -237,7 +244,7 @@ export async function prepareSession(
       `the volume ${name} is not in use; an interrupted lam restore left it behind. Delete it with docker volume rm ${name}`,
     );
   }
-  await checkMounts(plan);
+  await checkMounts(plan, { create: !preview });
   const envFiles = await planEnvFiles(project, plan.env, state);
   if (!preview) await approveEnvFiles(context, envFiles, approved);
   return {
@@ -255,6 +262,38 @@ export async function prepareSession(
     changes,
     envFiles,
   };
+}
+
+/**
+ * Settle recordings that ended without `lam mock replay`, see `settleRecordings`. Safe to repeat.
+ */
+export async function endLostRecordings(
+  context: Context,
+  project: Project,
+  state: StateFile,
+  services: Observation["services"],
+  { offline, bindAddress }: Pick<Toolbox["settings"], "offline" | "bindAddress">,
+  except?: string,
+): Promise<void> {
+  const { [except ?? ""]: own, ...mocks } = state.mocks;
+  const others = { ...state, mocks };
+  const createAdmin = context.services.mockAdmin;
+  const { ended } = await settleRecordings({
+    state: others,
+    services,
+    offline,
+    bindAddress,
+    createAdmin,
+  });
+  if (ended.length === 0) return;
+  state.mocks = { ...others.mocks, ...(own ? { [except!]: own } : {}) };
+  await stateWriter(project)(state);
+  for (const name of ended) {
+    const why = offline ? "lam is offline" : "its container was stopped or replaced";
+    context.reporter.warn(
+      `the recording of ${name} was discarded, because ${why}; it answers from its files again`,
+    );
+  }
 }
 
 export const stateWriter = (project: Project) => (state: StateFile) =>

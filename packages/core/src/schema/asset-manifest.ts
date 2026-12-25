@@ -4,13 +4,14 @@ import {
   ContainerPathTemplate,
   Duration,
   EnvName,
+  EnvNameTemplate,
   HeaderName,
   Key,
   NonEmpty,
   Platform,
   Port,
   PositiveDuration,
-  PropertyName,
+  PropertyNameTemplate,
   RegexSource,
   RelativePath,
   RelativePathTemplate,
@@ -117,17 +118,25 @@ const FileEntry = strict({
     .optional(),
   template: z.string().optional(),
   generated: RelativePath.optional().describe("Path of a file the generator returns"),
-}).superRefine(exactlyOne(["source", "template", "generated"], "a file entry"));
+  openapi: strict({
+    document: ParameterName.describe("Parameter with the path or URL of the description"),
+    validateRequests: ParameterName.optional().describe(
+      "Boolean parameter; false removes what requests are checked against",
+    ),
+  })
+    .optional()
+    .describe("Folder with an API description as openapi.json, and everything it refers to"),
+}).superRefine(exactlyOne(["source", "template", "generated", "openapi"], "a file entry"));
 
 /** A mount whose source is an optional path parameter is left out when the parameter is. */
-const MountEntry = strict({ source: RelativePathTemplate, target: ContainerPathTemplate }, [
-  "readOnly",
-  "readonly",
-  "read_only",
-  "writable",
-  "mode",
-  "rw",
-]);
+const MountEntry = strict(
+  {
+    source: RelativePathTemplate,
+    target: ContainerPathTemplate,
+    create: z.boolean().default(false).describe("Create an empty folder when it is missing"),
+  },
+  ["readOnly", "readonly", "read_only", "writable", "mode", "rw"],
+);
 
 /** Compose settings that would give a container access to the host or extra privileges. */
 const FORBIDDEN_SERVICE_FIELDS = [
@@ -249,12 +258,12 @@ const Seed = strict({
 /** Blocks of default app-facing variables. Formats without their own block use `common`. */
 export const ENV_BLOCKS = ["common", "dotenv", "shell", "json", "spring", "dotnet"] as const;
 const envBlocks = strict({
-  common: z.record(EnvName, Scalar).optional(),
-  dotenv: z.record(EnvName, Scalar).optional(),
-  shell: z.record(EnvName, Scalar).optional(),
-  json: z.record(EnvName, Scalar).optional(),
-  spring: z.record(PropertyName, Scalar).optional(),
-  dotnet: z.record(PropertyName, Scalar).optional(),
+  common: z.record(EnvNameTemplate, Scalar).optional(),
+  dotenv: z.record(EnvNameTemplate, Scalar).optional(),
+  shell: z.record(EnvNameTemplate, Scalar).optional(),
+  json: z.record(EnvNameTemplate, Scalar).optional(),
+  spring: z.record(PropertyNameTemplate, Scalar).optional(),
+  dotnet: z.record(PropertyNameTemplate, Scalar).optional(),
 });
 
 const Spec = strict({

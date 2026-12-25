@@ -51,6 +51,9 @@ produce/consume from **both** views.
 | `http-mock` | `wiremock/wiremock:3.x` | Mappings from a project folder (`mappings/`, `__files/`, created if missing) mounted read-only via `mounts[]`. Recordings stay in WireMock's memory; LAM sanitizes them and writes the fixtures. Params: `mappings` (path), `recordTarget` (url), `globalResponseTemplating` (bool), `latency` (ms, optional fixed delay), `strict` (unmatched → 404 with diff body). Outputs: `baseUrl`, `adminUrl`. UI: admin `/__admin`. |
 | `openapi-mock` | `stoplight/prism:5` | `spec` (path or URL cached at install), `dynamic` (bool, faker-generated responses), `validateRequests` (bool). Outputs: `baseUrl`. |
 
+> NOTE (ADR-148): Prism cannot turn request validation off, so LAM removes what it would check
+> from its copy of the description. The image is published for amd64 only.
+
 ### Stage 08 — Azure (Azure-first is a v1 product goal)
 
 | Asset | Image | Notes |

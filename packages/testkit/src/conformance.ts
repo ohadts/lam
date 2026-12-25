@@ -22,6 +22,7 @@ import {
   bindVolumes,
   canonicalJson,
   captureData,
+  checkMounts,
   createPlan,
   dataIdentity,
   ensureImages,
@@ -64,6 +65,8 @@ export interface ConformanceOptions {
   url: string;
   /** Creates the runtime. Testkit does not depend on one. */
   runtime: (options: { imageCacheDir: string; labels: Record<string, string> }) => Runtime;
+  /** What the asset cannot do without: parameters and files for every step. */
+  required?: { params: Record<string, unknown>; files?: Record<string, string> };
   /** Parameters for the steps that need Docker. The plan snapshot uses the defaults. */
   params?: Record<string, unknown>;
   /** More instances in the same project, as in lam.yaml. */
@@ -103,13 +106,13 @@ export function describeConformance(options: ConformanceOptions): void {
   const name = basename(folder);
   const suite = `${name} conformance`;
   if ((inject("dockerAvailable") as boolean | undefined) === undefined) {
-    describe(suite, () => describeStatic(folder, name));
+    describe(suite, () => describeStatic(folder, name, options));
   } else {
     describeDocker(suite, () => describeRunning(folder, name, options));
   }
 }
 
-function describeStatic(folder: string, name: string): void {
+function describeStatic(folder: string, name: string, { required }: ConformanceOptions): void {
   it("AC-05.1: step 1, the manifest is valid", async () => {
     const { issues, model } = await loadAssetManifest(join(folder, "asset.lam.yaml"));
     expect(issues).toEqual([]);
@@ -118,7 +121,12 @@ function describeStatic(folder: string, name: string): void {
 
   it("AC-05.1: step 2, the plan for the default parameters is stable", async () => {
     const plan = async () => {
-      const project = await Project.create(dirname(folder), { [INSTANCE]: { use: name } });
+      const instance = { use: name, ...(required ? { with: required.params } : {}) };
+      const project = await Project.create(
+        dirname(folder),
+        { [INSTANCE]: instance },
+        required?.files,
+      );
       try {
         const resolve = (ref: string) => Promise.resolve(fixtureDigests([ref])[ref]!);
         const { plan } = await project.plan({ resolve }, "linux/amd64", {
@@ -143,6 +151,7 @@ function describeStatic(folder: string, name: string): void {
 
 function describeRunning(folder: string, name: string, options: ConformanceOptions): void {
   const {
+    required,
     params = {},
     others = {},
     files = {},
@@ -162,12 +171,12 @@ function describeRunning(folder: string, name: string, options: ConformanceOptio
       {
         [INSTANCE]: {
           use: name,
-          with: params,
+          with: { ...required?.params, ...params },
           ...("sources" in seed ? { seed: seed.sources } : {}),
         },
         ...others,
       },
-      files,
+      { ...required?.files, ...files },
     );
     runtime = options.runtime({
       imageCacheDir: join(project.root, "images"),
@@ -428,6 +437,7 @@ class Project {
   async up(runtime: Runtime, waitTimeoutMs: number): Promise<Started> {
     const { project, plan, ports, gate, observed, volumes } = await this.#prepare(runtime);
     const { state } = this;
+    await checkMounts(plan, { create: true });
     await applyPlan({
       runtime,
       gate,

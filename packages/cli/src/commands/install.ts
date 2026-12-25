@@ -408,7 +408,12 @@ export async function uninstall(
     // Ports become free again. Records of data stay for as long as the data.
     const state = await recoverState(context, { dir, doc, model: parsed.model });
     const ports = Object.entries(state.ports).filter(([key]) => !isRemoved(key.split(".")[0]!));
-    await new StateStore(dir).write({ ...state, ports: Object.fromEntries(ports) });
+    const mocks = Object.entries(state.mocks).filter(([name]) => !isRemoved(name));
+    await new StateStore(dir).write({
+      ...state,
+      ports: Object.fromEntries(ports),
+      mocks: Object.fromEntries(mocks),
+    });
     await refreshEnvFiles(context, { dir, doc, model: parsed.model });
     const deleted = removed?.volumes ?? [];
     for (const name of unique) {

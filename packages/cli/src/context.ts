@@ -3,6 +3,7 @@ import {
   type Environment,
   type EffectiveSettings,
   LamError,
+  type MockAdminFactory,
   type GlobalConfig,
   type LoadedFile,
   type LockFile,
@@ -56,6 +57,8 @@ export interface Services {
   registries?: readonly RegistrySource[];
   runtime: (options: RuntimeOptions) => Runtime;
   probe: PortProbe;
+  /** Connects to the server of an http-mock. */
+  mockAdmin: MockAdminFactory;
   /** Platform to assume while Docker is not asked, such as linux/amd64. */
   platform: string;
   /** Ask the user. Missing when there is no terminal. */

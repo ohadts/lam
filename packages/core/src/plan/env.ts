@@ -2,6 +2,7 @@ import { LamError } from "../errors/lam-error.js";
 import { type Evaluated, type Scope, evaluate } from "../interpolation/evaluate.js";
 import { referencesIn } from "../interpolation/references.js";
 import type { AssetSpec } from "../schema/asset-manifest.js";
+import { envNameOf, variableName } from "../schema/common.js";
 import type { EnvFormat, ProjectFile } from "../schema/project-file.js";
 import { getIn } from "../util/data.js";
 import type { PlannedEnv, PlannedVariable } from "./plan.js";
@@ -65,7 +66,7 @@ function automaticVariables(
   for (const { name: instance, spec, scope } of sources) {
     const block = spec.env[BLOCKS[format]] ?? spec.env.common ?? {};
     for (const [plain, template] of Object.entries(block)) {
-      const name = `${prefixes[instance] ?? ""}${plain}`;
+      const name = `${prefixes[instance] ?? ""}${variableName(plain, instance)}`;
       const other = variables.get(name.toLowerCase());
       if (other) {
         collisions.push({ variable: name, owners: [other[1].instance!, instance] });
@@ -82,7 +83,7 @@ function automaticVariables(
   if (first) {
     const [owner, instance] = first.owners;
     const names = [...new Set(collisions.map(({ variable }) => variable))].join(", ");
-    const suggestion = `${instance.replaceAll("-", "_").toUpperCase()}_`;
+    const suggestion = `${envNameOf(instance)}_`;
     throw new LamError(
       "LAM_E_ENV_COLLISION",
       `instances \`${owner}\` and \`${instance}\` both produce ${names}`,

@@ -140,6 +140,9 @@ spec:
   - `template: |` — `${}` interpolation, then Handlebars. Write `\{{` to emit a literal `{{` (needed
     when the target is itself a template, e.g. WireMock response templating).
   > NOTE (ADR-133): a third form, `generated: path`, takes a file returned by the generator.
+> NOTE (ADR-146): `files[]` also accepts `openapi`, `mounts[]` accepts `create`, and names in
+> `env` blocks may contain the name of the instance.
+
 - **`mounts[]`** (per service) entries declare `source` (project-relative, usually from a path
   parameter) and `target` (absolute container path). Always read-only, like `files[]`; there is
   no writable host mount. Validate after interpolation. The source must exist before apply.

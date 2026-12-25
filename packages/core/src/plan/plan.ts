@@ -68,7 +68,7 @@ export interface PlannedService {
   /** Written below `.lam/` and mounted read-only. */
   files: PlannedMount[];
   /** Folders and files of the project, mounted read-only. */
-  mounts: { source: string; target: string }[];
+  mounts: { source: string; target: string; create?: true }[];
   readiness?: PlannedReadiness;
   memory?: string;
   dependsOn: string[];

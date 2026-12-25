@@ -26,13 +26,26 @@ import {
   withProviders,
   withProjectLock,
 } from "@lam/core";
-import { type Context, type Project, createToolbox, openProject, readProject } from "../context.js";
+import {
+  type Context,
+  type Project,
+  createToolbox,
+  openProject,
+  previewState,
+  readProject,
+} from "../context.js";
 import { confirm } from "../confirm.js";
 import { noteOmitted } from "../connections.js";
 import { describeEnvFiles, envFileConflict, writeEnvFiles } from "../env-files.js";
 import type { Reporter } from "../reporter.js";
 import { table } from "../reporter.js";
-import { type Session, inspectProject, prepareSession, stateWriter } from "../session.js";
+import {
+  type Session,
+  endLostRecordings,
+  inspectProject,
+  prepareSession,
+  stateWriter,
+} from "../session.js";
 
 export interface UpOptions {
   recreate?: boolean;
@@ -114,7 +127,7 @@ export async function applySession(
   context: Context,
   session: Session,
   { waitTimeout, seeds = { mode: "auto" }, continues = false }: ApplyOptions,
-  kind: "up" | "restart" | "install" | "seed" | "reset" | "restore" | "snapshot",
+  kind: "up" | "restart" | "install" | "seed" | "reset" | "restore" | "snapshot" | "mock",
 ): Promise<boolean> {
   const { reporter, signal } = context;
   const { project, toolbox, runtime, plan, changes, observed, state, volumes, ports } = session;
@@ -171,8 +184,23 @@ export async function applySession(
     throw error;
   }
   await rememberProject(context, state);
+  if (Object.values(state.mocks).some(({ mode }) => mode === "record")) {
+    const { services } = await runtime.observe(plan.project.id);
+    await endLostRecordings(context, project, state, services, toolbox.settings);
+    noteRecordings(context, state);
+  }
   if (!changed && kind === "up") reporter.success("everything is already running");
   return changed;
+}
+
+/** A mock that records answers from the real API, which nobody should overlook. */
+function noteRecordings({ reporter }: Context, { mocks }: StateFile): void {
+  for (const [name, { mode, target }] of Object.entries(mocks)) {
+    if (mode !== "record") continue;
+    reporter.notice(
+      `${name} is recording ${target ?? "its API"}; run lam mock replay ${name} to finish`,
+    );
+  }
 }
 
 function parseTimeout(text: string): number {
@@ -326,6 +354,7 @@ export async function printStatus(
 export async function status(context: Context): Promise<void> {
   const project = await openProject(context.cwd);
   const { session, runtime, projectId } = await previewOrObserve(context, project);
+  noteRecordings(context, session?.state ?? (await previewState(context, project)));
   const rows = await describeServices(context, { runtime, plan: session?.plan }, projectId);
   context.reporter.result(
     { project: { id: projectId, name: project.model.name, dir: project.dir }, services: rows },
@@ -451,6 +480,8 @@ export async function stopInstances(
   } finally {
     await save(state);
   }
+  const { services: left } = await runtime.observe(state.projectId);
+  await endLostRecordings(context, project, state, left, settings);
   if (volumes.length > 0) {
     // Recorded first: data of which only a part is left must never be used.
     for (const name of affected) {

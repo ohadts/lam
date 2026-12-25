@@ -178,7 +178,7 @@ export class DockerRuntime implements Runtime {
       }),
     );
     // Private, because it contains credentials.
-    const text = renderCompose(plan, input, this.#labels);
+    const text = renderCompose(plan, input, { os: this.#docker.platform, labels: this.#labels });
     await writeFileAtomic(composePath(plan), text, { mode: 0o600 });
   }
 

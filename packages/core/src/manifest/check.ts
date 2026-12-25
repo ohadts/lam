@@ -131,6 +131,20 @@ function checkStructure(spec: AssetSpec, raw: unknown): Issue[] {
       seenVolumes.add(volume.name);
     });
 
+    service.files.forEach(({ openapi }, index) => {
+      const known = keysIn(raw, ["spec", "parameters"]);
+      for (const field of ["document", "validateRequests"] as const) {
+        const parameter = openapi?.[field];
+        if (parameter === undefined || known.includes(parameter)) continue;
+        add(
+          "LAM_E_REFERENCE_UNKNOWN",
+          `parameter \`${parameter}\` is not declared`,
+          [...base, "files", index, "openapi", field],
+          suggestionHint(parameter, known, "parameters"),
+        );
+      }
+    });
+
     service.files.forEach(({ generated }, index) => {
       if (generated === undefined || spec.generator) return;
       add(

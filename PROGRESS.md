@@ -18,7 +18,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 04 | Connections & env | done | 7517a87 | All ACs pass with Docker 28.4.0 on Windows; macOS signals run in CI |
 | 05 | Core catalog | done | a194e29 | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 06 | Data lifecycle | done | e5cd59e | All ACs pass with Docker 28.4.0 on Windows (amd64) |
-| 07 | HTTP mocks | todo | | |
+| 07 | HTTP mocks | in-progress | | |
 | 08 | Azure assets | todo | | |
 | 09 | Offline mode | todo | | |
 | 10 | Custom assets & registries | todo | | |
@@ -236,6 +236,32 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - An asset with `data.seed` or volumes must give `seed` and `data` in its conformance test, or say why it does not apply.
 - Docker tests run in parallel files. `dockerProject()` gives each worker its own range for automatic ports; pinned ones must be unique (18301–18306 are taken).
 - Only PostgreSQL has a dump that moves between versions; the other assets need `lam reset` for an engine upgrade.
+
+## Stage 07 — HTTP mocks
+**Plan:**
+- [x] Manifest additions, API descriptions in the lock, `extra_hosts` on Linux
+- [x] Redactor, recording sanitizer, fixture publisher, WireMock client
+- [x] `http-mock` and `openapi-mock` with README and conformance test
+- [x] `lam mock record|replay|requests`, `lam update` for API descriptions
+- [x] Docs and ADRs
+
+**Acceptance criteria:**
+- [x] AC-07.1, AC-07.2, AC-07.5, AC-07.6, AC-07.9, AC-07.14, AC-07.15 — `packages/cli/src/mock.integration.test.ts`
+- [x] AC-07.3 — `packages/core/src/mocks/recording.test.ts`; on disk in `mock.test.ts` and `mock.integration.test.ts`
+- [x] AC-07.4 — `packages/core/src/mocks/recording.test.ts`, `packages/cli/src/mock.test.ts`
+- [x] AC-07.7, AC-07.11 — `packages/cli/src/mock.test.ts`
+- [x] AC-07.8 — `packages/cli/src/lifecycle.test.ts`
+- [x] AC-07.10 — `packages/core/src/mocks/*.test.ts`, `packages/cli/src/mock.test.ts`
+- [x] AC-07.12 — `mock.integration.test.ts`, `mock.test.ts`, `packages/catalog/assets/http-mock/test.spec.ts`
+- [x] AC-07.13 — both `test.spec.ts` and `mock.integration.test.ts`
+
+**Notes for next stage:**
+- An asset with a required parameter gives it as `required` in its conformance test.
+- Assets can mount an API description with `files[].openapi` and create folders in the project with `mounts[].create`.
+- Stage 09: `lam pull` and bundles must include `.lam/cache/specs` (lock field `specs`) and the `HELPER_IMAGE`.
+- Stage 10: `lam update` exists for API descriptions only (`packages/cli/src/commands/update.ts`).
+- While an asset is new and unreleased, a changed manifest needs its entry removed from `release-index.json` before `pnpm generate`.
+- `extra_hosts` and recording from `localhost` were not run on Linux; the test server listens on all addresses there.
 
 ## Session log
 | Date | Docker | Stages touched | Summary |

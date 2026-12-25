@@ -8,6 +8,7 @@ import type { ReleaseIndex } from "../schema/machine-files.js";
 import { digestData } from "../util/digest.js";
 import { pathKind } from "../util/files.js";
 import { closest } from "../util/suggest.js";
+import { ApiDescriptions } from "./api-descriptions.js";
 import {
   type LockEntry,
   type ResolvedAsset,
@@ -35,11 +36,13 @@ export interface ResolverOptions {
 
 /** Turns asset references and lock entries into manifests with their files. */
 export class Resolver {
+  readonly descriptions: ApiDescriptions;
   readonly #options: ResolverOptions;
   readonly #builtins = new Map<string, Promise<ResolvedAsset>>();
 
   constructor(options: ResolverOptions) {
     this.#options = options;
+    this.descriptions = new ApiDescriptions(options);
   }
 
   async builtinNames(): Promise<string[]> {

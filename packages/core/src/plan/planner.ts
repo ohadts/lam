@@ -6,6 +6,7 @@ import {
   assetScope,
   containerPorts,
   isOmittedMount,
+  mocksDirOf,
 } from "../interpolation/asset-scope.js";
 import { type Evaluated, type Scope, evaluate, evaluateDeep } from "../interpolation/evaluate.js";
 import { isSecretParameter } from "../params/parameters.js";
@@ -292,7 +293,10 @@ function viewOf(
     seed,
     instance: { name },
     project: { name: project.name, dir: location.dir },
-    lam: { generatedDir: location.join(location.dir, ".lam", "generated", name) },
+    lam: {
+      generatedDir: location.join(location.dir, ".lam", "generated", name),
+      mocksDir: mocksDirOf(name),
+    },
   };
   return assetScope(spec, data, ([alias, kind, ...path]) => {
     const provider = providers[String(alias)];
@@ -539,7 +543,11 @@ function planService(input: {
       .map((mount) => {
         const source = plain(evaluate(mount.source, scope), `${key}: a mount source`);
         assertInsideProject(source, `${key}: mount`);
-        return { source: posix.normalize(source), target: target(mount.target) };
+        return {
+          source: posix.normalize(source),
+          target: target(mount.target),
+          ...(mount.create ? { create: true as const } : {}),
+        };
       }),
     ...(definition.readiness ? { readiness: planReadiness(definition.readiness, scope) } : {}),
     ...(definition.resources.memory === undefined ? {} : { memory: definition.resources.memory }),
@@ -565,7 +573,7 @@ function planFile(
   key: string,
   file: ServiceDefinition["files"][number],
   target: string,
-  { asset }: ResolvedInstance,
+  { asset, params, descriptions }: ResolvedInstance,
   scope: Scope,
   generated: { result: GeneratorResult | undefined; secret: boolean },
 ): PlannedMount {
@@ -595,6 +603,18 @@ function planFile(
     }
     const content = { value: found.content, secret: generated.secret };
     return { target, path, directory: false, entries: [{ path, encoding: "utf8", content }] };
+  }
+  if (file.openapi !== undefined) {
+    const { document, validateRequests } = file.openapi;
+    const description = descriptions?.get(document);
+    if (!description) throw new LamError("LAM_E_INTERNAL", `${key}: ${document} was not resolved`);
+    if (description instanceof LamError) throw description;
+    const relaxed = validateRequests !== undefined && params[validateRequests] === false;
+    const documents = description.render({ validateRequests: !relaxed });
+    const entries = [...documents].map(([name, text]) =>
+      copyOf(`${path}/${name}`, Buffer.from(text)),
+    );
+    return { target, path, directory: true, entries };
   }
   const source = posix.normalize(file.source!);
   const single = asset.files.get(source);

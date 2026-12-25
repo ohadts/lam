@@ -74,6 +74,28 @@ export const Key = name(/^[a-zA-Z][a-zA-Z0-9_-]*$/, "name");
 export const EnvName = name(/^[a-zA-Z_][a-zA-Z0-9_]*$/, "environment variable name");
 /** Also allows Spring (`a.b-c`) and .NET (`A:B`) property names. */
 export const PropertyName = name(/^[^\s=#"'\\$]+$/, "variable name");
+/**
+ * Names of default variables may contain the name of the instance, because an application often
+ * uses several instances of the same asset.
+ */
+const INSTANCE_PART = /\$\{instance\.(name|envName)\}/g;
+export const EnvNameTemplate = name(
+  /^([a-zA-Z_]|\$\{instance\.envName\})([a-zA-Z0-9_]|\$\{instance\.envName\})*$/,
+  "environment variable name",
+);
+export const PropertyNameTemplate = name(
+  /^([^\s=#"'\\$]|\$\{instance\.(name|envName)\})+$/,
+  "variable name",
+);
+
+/** `payments-api` as a part of a variable name: `PAYMENTS_API`. */
+export const envNameOf = (instance: string): string => instance.replaceAll("-", "_").toUpperCase();
+
+export const variableName = (template: string, instance: string): string =>
+  template.replace(INSTANCE_PART, (_, part: string) =>
+    part === "name" ? instance : envNameOf(instance),
+  );
+
 export const HeaderName = name(/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/, "HTTP header name");
 
 const DURATION = /^(\d+)(ms|s|m|h)$/;

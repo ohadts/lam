@@ -1,4 +1,9 @@
-import { assetScope, containerPorts, isOmittedMount } from "../interpolation/asset-scope.js";
+import {
+  assetScope,
+  containerPorts,
+  isOmittedMount,
+  mocksDirOf,
+} from "../interpolation/asset-scope.js";
 import { type Evaluated, type Scope, evaluate } from "../interpolation/evaluate.js";
 import { outputGraph, outputsScope } from "../interpolation/outputs.js";
 import type { PathSegment } from "../interpolation/parser.js";
@@ -40,7 +45,10 @@ function placeholderScope(spec: AssetSpec, params: Record<string, unknown>): Sco
     seed,
     instance: { name: "example" },
     project: { name: "example", dir: "/project" },
-    lam: { generatedDir: "/project/.lam/generated/example" },
+    lam: {
+      generatedDir: "/project/.lam/generated/example",
+      mocksDir: mocksDirOf("example"),
+    },
   });
 }
 

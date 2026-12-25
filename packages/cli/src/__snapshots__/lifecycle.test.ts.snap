@@ -1,5 +1,118 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`compose file > AC-03.1, AC-03.3: is the same on every machine and labels every service > AC-07.8: linux 1`] = `
+"# Written by lam into .lam/. Contains credentials. Do not edit or commit it.
+
+name: "lam-shop-000000"
+services:
+  db-main:
+    image: "postgres:16-alpine@sha256:4a022c07005f0f654d527cd28c63dcff8f39c1a31013f70ba58ed81f836059c3"
+    pull_policy: "never"
+    hostname: "db-main"
+    restart: "no"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      POSTGRES_USER: "lam"
+      POSTGRES_PASSWORD: "lam"
+      POSTGRES_DB: "app"
+      PGDATABASE: "app"
+    ports:
+      - target: 5432
+        published: "5432"
+        host_ip: "127.0.0.1"
+        protocol: "tcp"
+    volumes:
+      - type: "volume"
+        source: "db-data"
+        target: "/var/lib/postgresql/data"
+      - type: "bind"
+        source: "./generated/db/main/d60639cd-00-lam-databases.sql"
+        target: "/docker-entrypoint-initdb.d/00-lam-databases.sql"
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - "CMD"
+        - "pg_isready"
+        - "-h"
+        - "127.0.0.1"
+        - "-U"
+        - "lam"
+        - "-d"
+        - "app"
+      interval: "30s"
+      timeout: "3000ms"
+      retries: 60
+      start_period: "0ms"
+    labels:
+      dev.lam.project: "shop-000000"
+      dev.lam.instance: "db"
+      dev.lam.service: "main"
+      dev.lam.asset: "postgres"
+      dev.lam.version: "1.0.0"
+      dev.lam.path: "/work/shop"
+      dev.lam.fingerprint: "sha256:8a75cce5acd2890ff5e485ef702a71ad7a1499f88b5e0ee70f80c9c45760005b"
+  cache-main:
+    image: "redis:7-alpine@sha256:312e09b413dbdfba925743c6d781bd7f87fb22e493eff39dae03515d36dedd9e"
+    pull_policy: "never"
+    hostname: "cache-main"
+    restart: "no"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command:
+      - "redis-server"
+      - "/usr/local/etc/redis/redis.conf"
+    environment:
+      LAM_PASSWORD: ""
+    ports:
+      - target: 6379
+        published: "6379"
+        host_ip: "127.0.0.1"
+        protocol: "tcp"
+    volumes:
+      - type: "volume"
+        source: "cache-data"
+        target: "/data"
+      - type: "bind"
+        source: "./generated/cache/main/fdc38c94-redis.conf"
+        target: "/usr/local/etc/redis/redis.conf"
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - "CMD"
+        - "sh"
+        - "-c"
+        - "redis-cli ping | grep -Eq 'PONG|NOAUTH'"
+      interval: "30s"
+      timeout: "3000ms"
+      retries: 60
+      start_period: "0ms"
+    labels:
+      dev.lam.project: "shop-000000"
+      dev.lam.instance: "cache"
+      dev.lam.service: "main"
+      dev.lam.asset: "redis"
+      dev.lam.version: "1.0.0"
+      dev.lam.path: "/work/shop"
+      dev.lam.fingerprint: "sha256:7254c82029a1ebbd80a6db52edb5b89d07106278087fd73e88bf30d37982d7e0"
+volumes:
+  db-data:
+    name: "lam-shop-000000-db-data"
+    external: true
+  cache-data:
+    name: "lam-shop-000000-cache-data"
+    external: true
+networks:
+  default:
+    name: "lam-shop-000000"
+    external: true
+"
+`;
+
 exports[`compose file > AC-03.1, AC-03.3: is the same on every machine and labels every service 1`] = `
 "# Written by lam into .lam/. Contains credentials. Do not edit or commit it.
 

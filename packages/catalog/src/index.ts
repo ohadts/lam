@@ -14,6 +14,8 @@ export const BUILTIN_ASSETS: readonly string[] = [
   "mailpit",
   "minio",
   "keycloak",
+  "http-mock",
+  "openapi-mock",
 ];
 
 /**

@@ -4,6 +4,7 @@ LAM is in early development. User documentation is added here with each feature.
 
 - [Command line](cli.md): commands, flags, exit codes and settings
 - [Using LAM with Spring Boot](spring-boot.md)
+- [Mocking third-party APIs](mocks.md): record once, replay offline
 - [File formats](files.md): `lam.yaml`, asset manifests, references and expressions
 - [Error codes](errors.md)
 

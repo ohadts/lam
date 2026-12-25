@@ -98,11 +98,13 @@ export async function exportToCompose(
 }
 
 async function copyTree(source: string, target: string): Promise<void> {
-  if ((await pathKind(source)) !== "directory") {
+  if ((await pathKind(source)) === "file") {
     await mkdir(dirname(target), { recursive: true });
     await copyFile(source, target);
     return;
   }
   await mkdir(target, { recursive: true });
+  // Folders LAM creates for the user may not be there yet.
+  if ((await pathKind(source)) === undefined) return;
   for (const name of await readdir(source)) await copyTree(join(source, name), join(target, name));
 }

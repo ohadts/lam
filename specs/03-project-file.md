@@ -143,6 +143,9 @@ Rules:
   one-line notice (file assets are local; no surprise there).
 - A `git`/`npm` source digest mismatch on fetch → `LAM_E_LOCK_MISMATCH` (supply-chain guard);
   `lam update <instance>` is the explicit way to accept new content.
+
+> NOTE (ADR-147): API descriptions from a URL are locked per instance as `specs: [{ url, digest }]`.
+
 - Every service and helper image has a tag and a `digests` map by target platform.
   Prefer `ref@digest` for the selected platform. Never trust a tag alone.
   Resolve supported platforms at lock time and verify the local image identity before use.

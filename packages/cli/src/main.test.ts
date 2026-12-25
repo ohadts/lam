@@ -2,6 +2,7 @@ import { mkdir, readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { LamError } from "@lam/core";
 import { InfoOutputSchema, ListOutputSchema } from "@lam/testkit";
+import { BUILTIN_ASSETS } from "@lam/catalog";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { fakeImageRuntime } from "./fake-images.js";
@@ -286,7 +287,7 @@ describe("reading commands", () => {
     expect(table).toMatch(/^rabbitmq +Message broker .* messaging, queue, broker, amqp$/m);
     expect((await box.ok("search", "nothing-like-this")).stdout).toContain("No asset matches");
     const all = JSON.parse((await box.ok("search", "--json")).stdout) as { assets: unknown[] };
-    expect(all.assets).toHaveLength(9);
+    expect(all.assets).toHaveLength(BUILTIN_ASSETS.length);
   });
 
   it("info shows parameters and outputs as tables", async () => {

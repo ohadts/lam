@@ -25,6 +25,8 @@ import {
   status,
   up,
 } from "./commands/lifecycle.js";
+import { type MockRequestsOptions, mockRecord, mockReplay, mockRequests } from "./commands/mock.js";
+import { update } from "./commands/update.js";
 import { readCliVersion } from "./version.js";
 
 /** A command. It may return an exit code. */
@@ -93,6 +95,14 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
     .option("--purge", "also delete their data and snapshots, after a confirmation")
     .action((names: string[], options: { purge?: boolean }, command: Command) =>
       start(command, (context) => uninstall(context, names, options)),
+    );
+
+  program
+    .command("update")
+    .description("download API descriptions from the internet again, and accept what changed")
+    .argument("[instances...]")
+    .action((names: string[], _options: unknown, command: Command) =>
+      start(command, (context) => update(context, names)),
     );
 
   program
@@ -277,6 +287,32 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
     .command("clean")
     .description("remove containers and networks of projects and instances that are gone")
     .action((_options: unknown, command: Command) => start(command, clean));
+
+  const mock = program.command("mock").description("record and inspect the mocks of HTTP APIs");
+  mock
+    .command("record")
+    .description("pass requests on to the real API and remember its answers")
+    .argument("<instance>")
+    .option("--target <url>", "address of the real API; default: recordTarget in lam.yaml")
+    .action((name: string, options: { target?: string }, command: Command) =>
+      start(command, (context) => mockRecord(context, name, options)),
+    );
+  mock
+    .command("replay")
+    .description("stop recording and save what was recorded, without secrets")
+    .argument("<instance>")
+    .action((name: string, _options: unknown, command: Command) =>
+      start(command, (context) => mockReplay(context, name)),
+    );
+  mock
+    .command("requests")
+    .description("show the requests a mock received, and how unknown ones differ from its stubs")
+    .argument("<instance>")
+    .option("--unmatched", "only requests that no stub answered")
+    .option("--since <duration>", "only the latest requests, for example 5m")
+    .action((name: string, options: MockRequestsOptions, command: Command) =>
+      start(command, (context) => mockRequests(context, name, options)),
+    );
 
   const exporting = program.command("export").description("convert the project to other formats");
   exporting

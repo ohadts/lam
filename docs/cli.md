@@ -61,6 +61,11 @@ or a file it uses, is locked again with a notice.
 Two instances of one asset produce the same variables. `lam install` then warns and suggests a
 prefix to add under `env.prefix`.
 
+### `lam update [instances…]`
+
+Downloads API descriptions that `lam.yaml` refers to by URL again, and accepts what changed.
+Newer versions of assets are not looked for yet.
+
 ### `lam uninstall <instances…> [--purge]` (`rm`)
 
 Stops the containers of instances and removes them from `lam.yaml` and `lam.lock`. Their data is kept
@@ -262,6 +267,22 @@ unless you pass `--show-secrets`.
 Lists containers and networks that nothing uses any more and removes them after you agree: those of
 projects whose folder is gone, and of instances that left this project. Data stays, and so does
 everything whose owner is not certain.
+
+### `lam mock record <instance> [--target <url>]`
+
+Passes requests on to the real API and remembers the answers. The target defaults to
+`recordTarget` in `lam.yaml`. Fails while offline. See [Mocking third-party APIs](mocks.md).
+
+### `lam mock replay <instance>`
+
+Stops recording and saves the answers in the folder of the mock, without secrets. Without a
+recording, it only makes the mock read its files again. Exits with 3 and saves nothing when a
+secret might remain.
+
+### `lam mock requests <instance> [--unmatched] [--since <duration>]`
+
+Lists the requests a mock received, the latest first. For those no stub answered, it shows the
+closest stub and what differs.
 
 ### `lam export compose [-o <file>]`
 

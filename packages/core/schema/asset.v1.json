@@ -256,6 +256,26 @@
                     "generated": {
                       "description": "Path of a file the generator returns",
                       "type": "string"
+                    },
+                    "openapi": {
+                      "description": "Folder with an API description as openapi.json, and everything it refers to",
+                      "type": "object",
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$",
+                          "description": "Parameter with the path or URL of the description"
+                        },
+                        "validateRequests": {
+                          "description": "Boolean parameter; false removes what requests are checked against",
+                          "type": "string",
+                          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+                        }
+                      },
+                      "required": [
+                        "document"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -275,6 +295,11 @@
                     },
                     "target": {
                       "type": "string"
+                    },
+                    "create": {
+                      "default": false,
+                      "description": "Create an empty folder when it is missing",
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -511,7 +536,7 @@
               "type": "object",
               "propertyNames": {
                 "type": "string",
-                "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+                "pattern": "^([a-zA-Z_]|\\$\\{instance\\.envName\\})([a-zA-Z0-9_]|\\$\\{instance\\.envName\\})*$"
               },
               "additionalProperties": {
                 "type": [
@@ -525,7 +550,7 @@
               "type": "object",
               "propertyNames": {
                 "type": "string",
-                "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+                "pattern": "^([a-zA-Z_]|\\$\\{instance\\.envName\\})([a-zA-Z0-9_]|\\$\\{instance\\.envName\\})*$"
               },
               "additionalProperties": {
                 "type": [
@@ -539,7 +564,7 @@
               "type": "object",
               "propertyNames": {
                 "type": "string",
-                "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+                "pattern": "^([a-zA-Z_]|\\$\\{instance\\.envName\\})([a-zA-Z0-9_]|\\$\\{instance\\.envName\\})*$"
               },
               "additionalProperties": {
                 "type": [
@@ -553,7 +578,7 @@
               "type": "object",
               "propertyNames": {
                 "type": "string",
-                "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+                "pattern": "^([a-zA-Z_]|\\$\\{instance\\.envName\\})([a-zA-Z0-9_]|\\$\\{instance\\.envName\\})*$"
               },
               "additionalProperties": {
                 "type": [
@@ -567,7 +592,7 @@
               "type": "object",
               "propertyNames": {
                 "type": "string",
-                "pattern": "^[^\\s=#\"'\\\\$]+$"
+                "pattern": "^([^\\s=#\"'\\\\$]|\\$\\{instance\\.(name|envName)\\})+$"
               },
               "additionalProperties": {
                 "type": [
@@ -581,7 +606,7 @@
               "type": "object",
               "propertyNames": {
                 "type": "string",
-                "pattern": "^[^\\s=#\"'\\\\$]+$"
+                "pattern": "^([^\\s=#\"'\\\\$]|\\$\\{instance\\.(name|envName)\\})+$"
               },
               "additionalProperties": {
                 "type": [

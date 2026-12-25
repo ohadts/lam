@@ -336,6 +336,11 @@ export const ERROR_CODES = {
     description: "Volumes of an instance are missing, for example after an interrupted reset.",
     hint: "run lam reset <instance> to start with new data",
   },
+  LAM_E_RECORDING_STATE: {
+    exitCode: EXIT.conflict,
+    description: "A mock is already recording, or its recording was lost.",
+    hint: "run lam mock record <instance> to start again",
+  },
   LAM_E_SNAPSHOT_EXISTS: {
     exitCode: EXIT.conflict,
     description: "The instance already has a snapshot with this name.",

@@ -140,6 +140,36 @@
           "version": "0.0.0"
         }
       }
+    },
+    "http-mock": {
+      "1.0.0": {
+        "manifest": "sha256:131610eaf85aec3108d609fca07b8cc41329935bb529397a15df083c9df0607b",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:bdaaccfc950678b87b5115025ba8492572698af460af1bff6836606fa486bead"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    },
+    "openapi-mock": {
+      "1.0.0": {
+        "manifest": "sha256:0d609406370e75132e75b51cfcc91e5a08a0d5877d2930d7fd910177da147577",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:8291d05a148225afad1af93653982cb89669839b3912eb5542411a1cce51b079"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
     }
   }
 }

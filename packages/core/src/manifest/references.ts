@@ -40,7 +40,7 @@ export function interpolatedStrings(spec: AssetSpec): [DataPath, string][] {
       return !(
         path[1] === "services" &&
         path[3] === "files" &&
-        ["source", "generated"].includes(String(path[5]))
+        ["source", "generated", "openapi"].includes(String(path[5]))
       );
     });
 }
@@ -138,7 +138,7 @@ export function checkManifestReferences(spec: AssetSpec, raw: unknown): Issue[] 
       case "project":
         return exactly(["name", "dir"]);
       case "lam":
-        return exactly(["generatedDir"]);
+        return exactly(["generatedDir", "mocksDir"]);
       default:
         return undefined;
     }

@@ -67,6 +67,7 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | `LAM_E_PROVIDER_IN_USE` | 7 | An instance cannot be stopped or removed, because others need it. | include the instances that use it |
 | `LAM_E_VOLUME_INCOMPATIBLE` | 7 | Existing data does not match the engine version. | go back to the previous version and take a snapshot, or run lam reset to discard the data |
 | `LAM_E_DATA_INCOMPLETE` | 7 | Volumes of an instance are missing, for example after an interrupted reset. | run lam reset &lt;instance> to start with new data |
+| `LAM_E_RECORDING_STATE` | 7 | A mock is already recording, or its recording was lost. | run lam mock record &lt;instance> to start again |
 | `LAM_E_SNAPSHOT_EXISTS` | 7 | The instance already has a snapshot with this name. | choose another name; lam snapshots lists them |
 | `LAM_E_SNAPSHOT_INCOMPATIBLE` | 7 | The snapshot is from another manifest major version, asset or engine. | use --force to restore it anyway |
 | `LAM_E_SNAPSHOT_FAILED` | 8 | A snapshot could not be taken or restored. | check the message above and lam logs &lt;instance> |

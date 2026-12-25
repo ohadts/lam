@@ -411,3 +411,50 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 ### ADR-145 — Conformance steps 5 and 6
 **Status:** provisional
 **Decision:** Steps 5 and 6 run in the `integration` project next to 3, 4 and 7 (ADR-138). The test of an asset either gives its seed files and a way to destroy data, or a reason why the step does not apply; the harness then checks that the manifest declares no seed or volumes. Docker tests run at most eight files at a time and unit tests six. More make single tests so slow that they exceed the limits of specs/06, without finishing sooner. Test processes share the image digests they looked up for a day, in the temporary directory, because Docker Hub limits anonymous lookups; CI starts without them and always asks.
+
+### ADR-146 — Additions to the manifest format for mocks
+**Status:** spec-deviation
+**Context:** specs/05 asks for folders that LAM creates, variables named after the instance, and mounted API descriptions. specs/04 has no fields for them.
+**Decision:**
+- `mounts[].create: true` lets LAM create a missing folder in the project. A preview does not create it.
+- `${lam.mocksDir}` is `lam/mocks/<instance>`. Names in `env` blocks may contain `${instance.envName}` or `${instance.name}`.
+- `files[].openapi` names a parameter with a path or URL and mounts the description as a folder, main file `openapi.json`, with all references pointing into it.
+
+### ADR-147 — API descriptions from the internet
+**Status:** spec-deviation
+**Context:** specs/03 locks files of an asset in `files[]`. A description belongs to an instance, not to its asset.
+**Decision:**
+- Each downloaded document is stored in `.lam/cache/specs` by digest and listed for its instance as `specs: [{ url, digest }]` in lam.lock.
+- Locked and cached means no request. When the cached copy is missing, the download must have the locked digest, otherwise `LAM_E_DIGEST_MISMATCH`.
+- `lam update [instance…]` downloads them again and accepts changes. Stage 10 adds newer asset versions to this command.
+- Addresses with a user name or password are refused, since they would be committed. Limits: 200 documents, 20 MB each.
+- Problems with a description in the project only stop the instance that uses it.
+
+### ADR-148 — Prism always validates requests
+**Status:** spec-deviation
+**Context:** Prism 5 answers 422 to invalid requests with and without `--errors`. Its image is published for amd64 only.
+**Decision:** With `validateRequests: false`, LAM removes parameters, request bodies and security from its copy of the description. The manifest declares `linux/amd64` only.
+
+### ADR-149 — What a recording keeps
+**Status:** provisional
+**Decision:**
+- Secrets are recognised by names (a built-in list plus `mockRecord.redact`, without regard to case) and by typical formats. Every secret found is then removed everywhere else in the recording. If one would remain, nothing is written.
+- JSON is edited in its original text, so number formats and white space survive. Numbers become `0` and booleans `false`.
+- Secret predicates only require that the field is present. All others are exact, including the order of lists.
+- Refused with `LAM_E_RECORDING_UNSAFE`: binary requests and uploads, markup, CSV or YAML with a secret field, unknown binary answers, and secrets in the path. Pictures, sound, video and fonts are accepted.
+- Requests that only differ in secrets collapse into the newest, with a warning.
+- Bodies over 2 KB, binary ones and those with `{{` get their own file with templating turned off. File names contain a hash of the request matcher.
+- Recorded stubs have a priority number near 100, so hand-written ones win.
+
+### ADR-150 — Life of a recording
+**Status:** provisional
+**Decision:**
+- `state.json` says `record` before the proxy starts and `replay` only after WireMock has dropped it. Every command that changes the project settles recordings first: offline, or after the container was stopped or replaced, the recording is discarded with a warning.
+- `lam mock replay` without a recording only makes WireMock read its files again.
+- New code `LAM_E_RECORDING_STATE` (7).
+- A target on `localhost` is reached as `host.docker.internal`. On Linux every service gets `extra_hosts` for this name; Docker Desktop has it built in.
+
+### ADR-151 — Diff of unmatched requests
+**Status:** provisional
+**Context:** WireMock returns the closest stubs without saying what differs.
+**Decision:** LAM asks WireMock about each predicate of the closest stub alone, and compares JSON bodies field by field. The result passes the same redaction as recordings, with `••••`.

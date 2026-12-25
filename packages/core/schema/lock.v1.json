@@ -154,6 +154,28 @@
               ],
               "additionalProperties": false
             }
+          },
+          "specs": {
+            "description": "API descriptions from the internet, with everything they refer to",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "url",
+                "digest"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [

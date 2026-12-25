@@ -10,9 +10,11 @@ import { BUILTIN_ASSETS, RELEASE_INDEX, catalogDir } from "./index.js";
 const load = async (name: string): Promise<AssetManifest> =>
   (await loadAssetManifest(join(catalogDir(), name, "asset.lam.yaml"))).model!;
 
-it("AC-05.1: has the nine core assets, each with a conformance test", async () => {
+it("AC-05.1: has the core and mock assets, each with a conformance test", async () => {
   expect([...BUILTIN_ASSETS].sort()).toEqual(
-    "kafka keycloak mailpit minio mongo mysql postgres rabbitmq redis".split(" "),
+    "http-mock kafka keycloak mailpit minio mongo mysql openapi-mock postgres rabbitmq redis".split(
+      " ",
+    ),
   );
   expect((await readdir(catalogDir())).sort()).toEqual([...BUILTIN_ASSETS].sort());
   for (const name of BUILTIN_ASSETS) {
@@ -66,7 +68,9 @@ describe.each(BUILTIN_ASSETS)("AC-05.13: %s", (name) => {
   it("pins its images and says which versions share data", async () => {
     const manifest = await load(name);
     const { services, data, platforms } = manifest.spec;
-    expect(platforms).toEqual(["linux/amd64", "linux/arm64"]);
+    // Upstream does not publish Prism for ARM.
+    const arm = name === "openapi-mock" ? [] : ["linux/arm64"];
+    expect(platforms).toEqual(["linux/amd64", ...arm]);
     for (const image of imagesOf(manifest)) expect(image).toMatch(/:[^:/]*\d[^:/]*$/);
     const keepsData = Object.values(services).some(({ volumes }) => volumes.length > 0);
     expect(data.compatibility !== undefined).toBe(keepsData);
@@ -76,7 +80,9 @@ describe.each(BUILTIN_ASSETS)("AC-05.13: %s", (name) => {
     const known = springLibraries.flatMap(({ properties }) => properties);
     const { spring = {} } = (await load(name)).spec.env;
     expect(Object.keys(spring).length).toBeGreaterThan(0);
-    expect(known).toEqual(expect.arrayContaining(Object.keys(spring)));
+    // Spring has nothing for the address of another API, so mocks use a prefix of LAM.
+    const names = Object.keys(spring).filter((key) => !key.startsWith("lam.mocks."));
+    expect(known).toEqual(expect.arrayContaining(names));
   });
 });
 

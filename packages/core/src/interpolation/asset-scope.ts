@@ -20,7 +20,11 @@ export interface AssetScopeData {
   seed?: Readonly<Record<string, string>>;
   instance: { name: string };
   project: { name: string; dir: string };
-  lam: { generatedDir: string };
+  lam: {
+    generatedDir: string;
+    /** Folder for the mocks of this instance, relative to the project. */
+    mocksDir: string;
+  };
 }
 
 /** Looks up `requires.<alias>.…`. The path is given without its root. */
@@ -54,6 +58,9 @@ export function isOmittedMount(source: string, params: Readonly<Record<string, u
   const [, name] = /^\$\{\s*params\.(\w+)\s*\}$/.exec(source) ?? [];
   return name !== undefined && (params[name] ?? null) === null;
 }
+
+/** Where the mocks of an instance are kept unless lam.yaml says otherwise. */
+export const mocksDirOf = (instance: string): string => `lam/mocks/${instance}`;
 
 export function containerPorts(spec: AssetSpec): Record<string, number> {
   return Object.fromEntries(

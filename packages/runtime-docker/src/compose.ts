@@ -84,13 +84,13 @@ const bind = (source: string, target: string) => ({
 
 /**
  * `.lam/compose.yaml` for a plan. Host paths are relative to the file, so apart from one label
- * the result is the same on every machine. Network and volumes are external: LAM creates them,
+ * the result only depends on the operating system. Network and volumes are external: LAM creates them,
  * because Compose offers to delete a volume whose definition changed.
  */
 export function renderCompose(
   plan: Plan,
   { volumes, images }: PrepareInput,
-  extraLabels: Readonly<Record<string, string>> = {},
+  { os, labels = {} }: { os: NodeJS.Platform; labels?: Readonly<Record<string, string>> },
 ): string {
   const services = Object.fromEntries(
     plan.instances.flatMap(({ name, asset, services: items }) =>
@@ -112,6 +112,8 @@ export function renderCompose(
             pull_policy: "never",
             hostname: service.hostname,
             restart: "no",
+            // Docker Desktop provides this name itself. On Linux it has to be asked for.
+            ...(os === "linux" ? { extra_hosts: ["host.docker.internal:host-gateway"] } : {}),
             ...common(service, plan.bindAddress),
             ...(mounts.length > 0 ? { volumes: mounts } : {}),
             ...(check ? { healthcheck: check } : {}),
@@ -124,7 +126,7 @@ export function renderCompose(
                 [LABEL.version]: asset.version,
                 [LABEL.path]: plan.project.dir,
                 [LABEL.fingerprint]: service.fingerprint,
-                ...extraLabels,
+                ...labels,
               }).map(([label, value]) => [label, literal(value)]),
             ),
           },

@@ -1,0 +1,126 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "openapi-mock",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:0d609406370e75132e75b51cfcc91e5a08a0d5877d2930d7fd910177da147577"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "stoplight/prism:5.15.10",
+            "digest": "sha256:059d44265bb13db94dde28ad747775e200321bacb57c6a4c92711adc41a91514",
+            "reference": "stoplight/prism:5.15.10@sha256:059d44265bb13db94dde28ad747775e200321bacb57c6a4c92711adc41a91514"
+          },
+          "env": {},
+          "command": [
+            "mock",
+            "--host=0.0.0.0",
+            "--port=4010",
+            "--multiprocess=false",
+            "--dynamic=false",
+            "/spec/openapi.json"
+          ],
+          "ports": [
+            {
+              "name": "http",
+              "container": 4010,
+              "host": 4010,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [],
+          "files": [
+            {
+              "target": "/spec",
+              "path": "generated/it/main/98723657-spec",
+              "directory": true,
+              "entries": [
+                {
+                  "path": "generated/it/main/98723657-spec/openapi.json",
+                  "encoding": "utf8",
+                  "content": "{\n  \"openapi\": \"3.0.3\",\n  \"info\": {\n    \"title\": \"Petstore\",\n    \"version\": \"1.0.0\"\n  },\n  \"paths\": {\n    \"/pets\": {\n      \"get\": {\n        \"parameters\": [\n          {\n            \"name\": \"limit\",\n            \"in\": \"query\",\n            \"schema\": {\n              \"type\": \"integer\",\n              \"maximum\": 100\n            }\n          }\n        ],\n        \"responses\": {\n          \"200\": {\n            \"description\": \"All pets\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"type\": \"array\",\n                  \"items\": {\n                    \"$ref\": \"ref-c3797416c4e3.json#/Pet\"\n                  }\n                },\n                \"example\": [\n                  {\n                    \"id\": 1,\n                    \"name\": \"Rex\"\n                  }\n                ]\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}\n"
+                },
+                {
+                  "path": "generated/it/main/98723657-spec/ref-c3797416c4e3.json",
+                  "encoding": "utf8",
+                  "content": "{\n  \"Pet\": {\n    \"type\": \"object\",\n    \"required\": [\n      \"id\",\n      \"name\"\n    ],\n    \"properties\": {\n      \"id\": {\n        \"type\": \"integer\"\n      },\n      \"name\": {\n        \"type\": \"string\"\n      }\n    }\n  }\n}\n"
+                }
+              ]
+            }
+          ],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "log": {
+                  "pattern": "Prism is listening"
+                }
+              },
+              {
+                "tcp": {
+                  "port": "http"
+                }
+              }
+            ],
+            "intervalMs": 500,
+            "timeoutMs": 3000,
+            "retries": 60,
+            "startPeriodMs": 0
+          },
+          "memory": "512Mi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:d0789855fdb61034b52d530e1061c8882e5944c687b6ab45ba28714dec7cbd0a",
+            "env": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "command": "sha256:a083d5e042f522dc99dbf6abe4acd2cfad0da921c104098a11f56eb82c1521d7",
+            "ports": "sha256:f5bd0fae2ccdef99ef38764ab8a080b3bab7298e146ee80a4e41d6006b974776",
+            "volumes": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "files": "sha256:f030a9f29c9cd71c509181122f0fb78b70df9f814e0aba3631f7bf9a03de07a3",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:ca59077d6440bd5dc90ee9c004074062d92f88e9274e9f3dcde58892a9c038f0"
+          },
+          "fingerprint": "sha256:8261d3ccececea7f84af86fdfd6467d2de0054a9166ce96825641e49d484ef0a"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "baseUrl": "http://127.0.0.1:4010"
+        },
+        "internal": {
+          "baseUrl": "http://it-main:4010"
+        }
+      },
+      "hooks": {
+        "postStart": [],
+        "preStop": []
+      },
+      "secrets": [],
+      "snapshot": {
+        "strategy": "volume"
+      }
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "IT_BASE_URL": "http://127.0.0.1:4010"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:d0fa80e36541b2acfaff3502747034eb1305e8618d41be8dc7640eedf72da08e"
+}

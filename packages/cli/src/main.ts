@@ -1,6 +1,13 @@
 import { resolve } from "node:path";
 import { RELEASE_INDEX, catalogDir } from "@lam/catalog";
-import { EXIT, type Environment, LamError, SocketPortProbe, pathKind } from "@lam/core";
+import {
+  EXIT,
+  type Environment,
+  LamError,
+  SocketPortProbe,
+  WireMockAdmin,
+  pathKind,
+} from "@lam/core";
 import { DockerRuntime } from "@lam/runtime-docker";
 import { type Command, CommanderError } from "commander";
 import type { Services } from "./context.js";
@@ -68,6 +75,7 @@ export async function main(options: MainOptions): Promise<number> {
         env.LAM_RUNTIME === "fake"
           ? fakeImageRuntime(env)
           : new DockerRuntime({ env, platform, ...own }),
+      mockAdmin: (base) => new WireMockAdmin(base, signal),
       probe: new SocketPortProbe(() => readExcludedPorts(platform)),
       platform: `linux/${ARCHITECTURES[options.arch] ?? options.arch}`,
       ask: stdin && terminalPrompt(stdin, stderr, signal),

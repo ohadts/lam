@@ -100,8 +100,13 @@ describe("compose file", () => {
         { ...volume, name: `lam-shop-000000-${key.replace("/", "-")}` },
       ]),
     );
-    const text = renderCompose(fixed, { ...input, volumes });
+    const text = renderCompose(fixed, { ...input, volumes }, { os: "win32" });
     expect(text).toMatchSnapshot();
+    const on = (os: NodeJS.Platform) => renderCompose(fixed, { ...input, volumes }, { os });
+    expect(on("darwin")).toBe(text);
+    expect(on("linux")).toMatchSnapshot("AC-07.8: linux");
+    expect(text).not.toContain("extra_hosts");
+    expect(on("linux").match(/- "host\.docker\.internal:host-gateway"/g)).toHaveLength(2);
     expect(text.match(/dev\.lam\.project: "shop-000000"/g)).toHaveLength(2);
     expect(text.match(/dev\.lam\.instance: /g)).toHaveLength(2);
     expect(text.match(/host_ip: "127\.0\.0\.1"/g)).toHaveLength(2);

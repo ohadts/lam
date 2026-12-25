@@ -222,3 +222,28 @@ export {
   ProjectFileSchema,
   RESERVED_INSTANCE_NAMES,
 } from "./schema/project-file.js";
+export {
+  type HttpMockAdmin,
+  type JournalEntry,
+  type RawRequest,
+  type RawStub,
+  WireMockAdmin,
+  waitForStubs,
+} from "./mocks/admin.js";
+export { publishFixtures, removeLeftovers } from "./mocks/fixtures.js";
+export { type Difference, type ReceivedRequest, describeJournal } from "./mocks/journal.js";
+export {
+  type MockAdminFactory,
+  baseAddress,
+  mockAddress,
+  settleRecordings,
+} from "./mocks/reconcile.js";
+export {
+  CAPTURED_HEADERS,
+  type Fixture,
+  type RecordingRules,
+  sanitizeRecording,
+} from "./mocks/recording.js";
+export { REDACTED, Redactor } from "./mocks/redactor.js";
+export type { ApiDescription, LockedSpec } from "./resolve/api-descriptions.js";
+export { mocksDirOf } from "./interpolation/asset-scope.js";
