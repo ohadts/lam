@@ -14,7 +14,7 @@
         "name": "mongo",
         "version": "1.0.0",
         "source": "builtin",
-        "digest": "sha256:1d2f7ef7e7146971826c527fc92f8cf71b266dc7824c9bed3d84db4a1c5e41f0"
+        "digest": "sha256:c2a5160c04405d4a0bb3d1a2583c57bfc687d93f34500a0f94ab0403c8d5369d"
       },
       "services": [
         {
@@ -34,7 +34,7 @@
           "command": [
             "bash",
             "-c",
-            "if [ \"$LAM_REPLICA_SET\" = true ]; then\n  openssl rand -base64 756 > /data/configdb/lam.key\n  chmod 400 /data/configdb/lam.key\n  chown mongodb:mongodb /data/configdb/lam.key\n  set -- --replSet rs0 --keyFile /data/configdb/lam.key\nfi\nexec docker-entrypoint.sh mongod \"$@\"\n",
+            "if [ \"$LAM_REPLICA_SET\" = true ]; then\n  openssl rand -base64 756 > /data/configdb/lam.key\n  chmod 400 /data/configdb/lam.key\n  chown mongodb:mongodb /data/configdb/lam.key\n  set -- --replSet rs0 --keyFile /data/configdb/lam.key\nfi\nmkdir -p /tmp/lam\ncat > /tmp/lam/mongod <<'END'\n#!/bin/bash\ncase \" $* \" in\n  *\" --fork \"* | *\" --shutdown \"*) ;;\n  *)\n    for try in {1..100}; do\n      (exec 3<>/dev/tcp/127.0.0.1/27017) 2>/dev/null || break\n      sleep 0.1\n    done\n    ;;\nesac\nexec /usr/bin/mongod \"$@\"\nEND\nchmod 755 /tmp/lam /tmp/lam/mongod\nexport PATH=\"/tmp/lam:$PATH\"\nexec docker-entrypoint.sh mongod \"$@\"\n",
             "lam"
           ],
           "ports": [
@@ -87,14 +87,14 @@
           "parts": {
             "image": "sha256:5d681bacaea9d6dad95f375e9746d06d725f234bec00aee1e35a7aaabdbd063e",
             "env": "sha256:26a194e8dff64c3fb3ab600705d5c830f39e957eddc63c9dad5d94489586348a",
-            "command": "sha256:7a726ca6c1a8759a941b09858cd886068bd7d8cc48bbc70b95ffda00e710d8bf",
+            "command": "sha256:3263a0e55f3aa9ce7a13ae385f2d6a431862bfa76d9d759e31e3ddd76c2d2058",
             "ports": "sha256:626d52ae9ae92482569cc054e481801c6343a9e62d84efd18e14dbea068f61dc",
             "volumes": "sha256:90ba072c59a5b0ecc85b019864b0e190263965b881699a271990a54a152a8933",
             "files": "sha256:542813a35d6b5e76a0844c40d32553e29595950248eb7fb02a53b6218c1f4bec",
             "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
             "resources": "sha256:e3011aa0bfa33bc017412af0792114086560e6ef2f3ba9b60bbaf82ad004617f"
           },
-          "fingerprint": "sha256:c26d9b4f3510d38ae62898aaba1a26acd6450bf213978ff26e2cfde5cca74d09"
+          "fingerprint": "sha256:39f9f9ae88dfc91cb6d969ab827f308133338830aa4e8b4c24bde7a81b18cfdd"
         }
       ],
       "outputs": {
@@ -161,5 +161,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:01bb0e775512a66f6ba8b5dc33ad3c3ba9bdcb1f14f51e91a0ad39dee2944fd3"
+  "hash": "sha256:3797e80f60d78c08be974cf493c89fc44ff5bf63385c1d5f675e9c69ac0cae10"
 }

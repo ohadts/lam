@@ -1,11 +1,12 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { execa } from "execa";
 
 /** With clients of the services in the example project, and what the traffic test needs. */
 const DOCKERFILE = `FROM docker:28-dind
-RUN apk add --no-cache nodejs util-linux-misc nftables postgresql16-client redis \\
+RUN apk add --no-cache nodejs npm git util-linux-misc nftables postgresql16-client redis \\
   && adduser -D -u 1000 -G docker dev \\
   && mkdir -p /work /home/lam && chown dev /work /home/lam \\
   && printf '#!/bin/sh\\nexec node /lam/dist/cli.mjs "$@"\\n' > /usr/local/bin/lam \\
@@ -13,6 +14,13 @@ RUN apk add --no-cache nodejs util-linux-misc nftables postgresql16-client redis
 ENV LAM_HOME=/home/lam
 `;
 const TAG = "lam-test-dind:28";
+/** Also builds Java programs. */
+const JAVA_DOCKERFILE = `FROM ${TAG}
+RUN apk add --no-cache openjdk21-jdk
+`;
+const JAVA_TAG = "lam-test-dind-java:28";
+/** What Maven downloaded, which is not part of what the tests are about. */
+const MAVEN_CACHE = "lam-test-maven:/home/dev/.m2";
 const LABEL = "dev.lam.test=true";
 
 /** Keeps what Docker Hub sent, which allows only a hundred anonymous downloads in an hour. */
@@ -23,12 +31,15 @@ const MIRROR = "lam-test-mirror";
 export const STORES = { classic: "false", containerd: "true" } as const;
 export type Store = keyof typeof STORES;
 
-export async function buildNestedDocker(): Promise<void> {
+export async function buildNestedDocker({ java = false } = {}): Promise<void> {
   const root = await mkdtemp(join(tmpdir(), "lam-dind-"));
   try {
     await mkdir(join(root, "image"));
     await writeFile(join(root, "image", "Dockerfile"), DOCKERFILE);
     await execa("docker", ["build", "-q", "--label", LABEL, "-t", TAG, join(root, "image")]);
+    if (!java) return;
+    await writeFile(join(root, "image", "Dockerfile"), JAVA_DOCKERFILE);
+    await execa("docker", ["build", "-q", "--label", LABEL, "-t", JAVA_TAG, join(root, "image")]);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -38,7 +49,7 @@ export async function buildNestedDocker(): Promise<void> {
  * Start the cache for images of Docker Hub, or use the one of another test file. It ends by itself.
  * Without it, Docker asks Docker Hub directly. Returns its address.
  */
-async function startMirror(): Promise<string> {
+async function startMirror(tries = 20): Promise<string> {
   const started = await execa(
     "docker",
     [
@@ -53,9 +64,19 @@ async function startMirror(): Promise<string> {
   if (started.exitCode !== 0 && !started.stderr.includes("already in use")) {
     throw new Error(started.stderr);
   }
-  const { stdout } = await execa("docker", [
-    ...["inspect", "--format", "{{.NetworkSettings.Networks.bridge.IPAddress}}", MIRROR],
-  ]);
+  const { stdout } = await execa(
+    "docker",
+    [
+      ...["container", "inspect", "--format"],
+      ...["{{.NetworkSettings.Networks.bridge.IPAddress}}", MIRROR],
+    ],
+    { reject: false },
+  );
+  // One that is starting has no address yet, and one that just ended is gone.
+  if (stdout.trim() === "" && tries > 0) {
+    await delay(500);
+    return startMirror(tries - 1);
+  }
   return `http://${stdout.trim()}:5000`;
 }
 
@@ -72,14 +93,15 @@ export class NestedDocker {
 
   static async start(
     label: string,
-    options: { store: Store; bundle: string; offline?: boolean; daemon?: string[] },
+    options: { store: Store; bundle: string; offline?: boolean; daemon?: string[]; java?: boolean },
   ): Promise<NestedDocker> {
     const machine = new NestedDocker(`lam-test-${label}-${process.pid}`);
     const mirror = options.offline ? [] : ["--registry-mirror", await startMirror()];
     await execa("docker", [
       ...["run", "--detach", "--rm", "--privileged", "--name", machine.name, "--label", LABEL],
       ...(options.offline ? ["--network", "none"] : []),
-      ...["--env", "DOCKER_TLS_CERTDIR=", TAG],
+      ...["--env", "DOCKER_TLS_CERTDIR="],
+      ...(options.java ? ["--volume", MAVEN_CACHE, JAVA_TAG] : [TAG]),
       ...["--feature", `containerd-snapshotter=${STORES[options.store]}`],
       ...mirror,
       ...(options.daemon ?? []),

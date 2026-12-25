@@ -549,3 +549,15 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 ### ADR-166 — Scope of `lam registry`
 **Status:** accepted
 **Decision:** Without `--global` the commands only deal with `lam.yaml`; `list` mentions global registries that apply as well. `add` fetches first and writes nothing when that fails. `remove` refuses while an instance names the registry. `sync` has nothing to do for npm, whose packages are looked up when needed.
+
+### ADR-167 — The orders service of the example
+**Status:** accepted
+**Decision:** The service is in `examples/` itself, since `lam.yaml` there writes to `src/main/resources`. It uses Spring Boot 4.1 and the plain Azure clients, with the property names LAM writes. The bean for Service Bus only exists when its connection string does, so the example can be tried before anyone accepts the licence.
+- `DELETE /orders/{id}` asks the mock for a refund that nobody recorded. That is the unmatched request of the acceptance flow.
+- The flow runs in nested Linux machines with a JDK, so it needs neither JDK nor Maven on the host. Maven's downloads are in a volume of the tests, which also serves the machine without a network. Service Bus takes part when `LAM_ACCEPT_EULA` names it (ADR-157).
+- The table `orders` got the column `correlation_id`.
+
+### ADR-168 — MongoDB waits for its port
+**Status:** accepted
+**Context:** One run of the test suite ended with `Address already in use` (exit code 48) inside a new MongoDB container. The image prepares data with a temporary server and then starts the real one; under load the first can still hold the port. The failure could be forced by holding the port, but did not come back in 60 normal starts.
+**Decision:** The asset starts `mongod` through a small script that first waits up to 10 s until nothing answers on the port.

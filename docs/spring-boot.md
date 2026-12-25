@@ -63,3 +63,8 @@ configuration. The file stays up to date, also when a port changes.
   variable such as `SPRING_DATASOURCE_URL` in your shell.
 - Spring replaces `${…}` inside values. Avoid that text in passwords.
 - For `.properties` files, use the format `spring-properties`.
+
+## A complete example
+
+[`examples/`](../examples/README.md) is a small orders service that uses PostgreSQL, Redis, Service Bus,
+Blob Storage and two mocked APIs, with a test for each of them.

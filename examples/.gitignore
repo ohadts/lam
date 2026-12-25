@@ -1,0 +1,5 @@
+target/
+# Written by LAM
+.lam/
+.env.lam
+src/main/resources/application-lam.yml

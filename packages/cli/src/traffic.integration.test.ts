@@ -3,43 +3,10 @@ import { join } from "node:path";
 import { describeDocker } from "@lam/testkit";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { NestedDocker, buildNestedDocker } from "./dind.test-support.js";
+import { CONTAINER_DNS, DOCKER_CONTROL, attempts, blockTraffic } from "./egress.test-support.js";
 import { buildStandalone, removeStandalone } from "./docker-sandbox.test-support.js";
 import { repo } from "./postgres.test-support.js";
 
-/** Only containers use this nameserver, so that their queries differ from those of Docker. */
-const CONTAINER_DNS = "10.99.0.53";
-/** An address for documentation, which only the check of the instruments contacts. */
-const DOCKER_CONTROL = "192.0.2.2";
-/** Notes every name it is asked for and never answers, like a cable that is unplugged. */
-const DNS_SINK = `const { appendFileSync } = require("fs");
-const socket = require("dgram").createSocket("udp4");
-socket.on("message", (query) => {
-  const labels = [];
-  for (let at = 12; query[at]; at += query[at] + 1) labels.push(query.toString("latin1", at + 1, at + 1 + query[at]));
-  appendFileSync("/dns.log", labels.join(".") + "\\n");
-});
-socket.bind(53, "${CONTAINER_DNS}", () => appendFileSync("/dns.log", ""));`;
-/**
- * Drops everything that would leave the machine and notes who sent it: the user who runs LAM, the
- * Docker daemon, or a container. Loopback, bridges and the socket of Docker stay usable.
- */
-const RULES = `table inet lamtest {
-  set lam { type ipv4_addr . inet_proto . inet_service; flags dynamic; size 1000; }
-  set docker { type ipv4_addr . inet_proto . inet_service; flags dynamic; size 1000; }
-  set containers { type ipv4_addr . ipv4_addr . inet_proto . inet_service; flags dynamic; size 1000; }
-  chain output { type filter hook output priority -10;
-    oifname != "eth0" accept
-    ct state new meta l4proto { tcp, udp } meta skuid 1000 add @lam { ip daddr . meta l4proto . th dport }
-    ct state new meta l4proto { tcp, udp } meta skuid != 1000 add @docker { ip daddr . meta l4proto . th dport }
-    drop
-  }
-  chain forward { type filter hook forward priority -10;
-    oifname != "eth0" accept
-    ct state new meta l4proto { tcp, udp } add @containers { ip saddr . ip daddr . meta l4proto . th dport }
-    drop
-  }
-}
-`;
 /** Stores a blob with the published key of Azurite, and reads it back. */
 const BLOB_CLIENT = `const { createHmac } = require("crypto");
 const [, endpoint] = /BlobEndpoint=([^;]+)/.exec(process.env.AZURE_STORAGE_CONNECTION_STRING);
@@ -79,40 +46,16 @@ describeDocker("a computer without a network", () => {
       yaml.replace("use: azure-service-bus", "use: azure-service-bus\n    enabled: false"),
     );
     await machine.copyIn(join(repo, "examples", "lam"), "/work/lam");
-    await machine.write("rules", RULES);
-    await machine.write("sink.cjs", DNS_SINK);
     await machine.write("blob.cjs", BLOB_CLIENT);
-    await machine.root("chown -R dev /work; ip address add 10.99.0.53/32 dev lo");
+    await machine.root("chown -R dev /work");
     await machine.run("lam pull");
-    await machine.root(
-      "nohup node sink.cjs >/dev/null 2>&1 & until [ -e /dns.log ]; do sleep 0.1; done",
-    );
-    await machine.root("nft -f rules");
+    await blockTraffic(machine);
   }, 600_000);
 
   afterAll(async () => {
     await machine?.remove();
     await removeStandalone(bundle);
   });
-
-  /** Who tried to reach what since the last call. */
-  async function attempts(controlled = false) {
-    const { stdout } = await machine.root(
-      "for set in lam docker containers; do nft -j list set inet lamtest $set; nft flush set inet lamtest $set; done; cat /dns.log; : > /dns.log",
-    );
-    const lines = stdout.split("\n");
-    const [lam, daemon, containers] = lines.slice(0, 3).map((line) => {
-      const { nftables } = JSON.parse(line) as {
-        nftables: { set?: { elem?: { concat: (string | number)[] }[] } }[];
-      };
-      const elements = nftables.flatMap(({ set }) => set?.elem ?? []);
-      return elements.map(({ concat }) => concat.join(" "));
-    });
-    const names = [...new Set(lines.slice(3).filter((line) => line !== ""))].sort();
-    // Docker goes on trying after the client has left. Nothing else uses this address.
-    const docker = daemon!.filter((target) => controlled || !target.startsWith(DOCKER_CONTROL));
-    return { lam: lam!, docker, containers: containers!, names };
-  }
 
   /** What programs of the project do with their services, without any help from LAM. */
   async function useServices(): Promise<void> {
@@ -141,15 +84,19 @@ describeDocker("a computer without a network", () => {
   it("AC-09.2: neither LAM nor Docker tries to reach anything", { timeout: 300_000 }, async () => {
     // The instruments notice each of the three.
     await machine.run(`timeout 1 node -e 'require("net").connect(443, "192.0.2.1")' || true`);
-    expect(await attempts()).toMatchObject({ lam: ["192.0.2.1 tcp 443"], docker: [], names: [] });
+    expect(await attempts(machine)).toMatchObject({
+      lam: ["192.0.2.1 tcp 443"],
+      docker: [],
+      names: [],
+    });
     await machine.run(`timeout 3 docker pull ${DOCKER_CONTROL}/nothing:1 || true`);
-    const pulled = await attempts(true);
+    const pulled = await attempts(machine, true);
     expect(pulled.docker).toEqual([`${DOCKER_CONTROL} tcp 443`]);
     expect(pulled.containers).toEqual([]);
     await machine.root(
       `docker network create probe; docker run --rm --network probe --pull never $(docker image ls -q busybox | head -1) sh -c 'wget -T 1 -q -O- http://192.0.2.1; timeout 2 nslookup probe.example.; true'; docker network rm probe`,
     );
-    const contained = await attempts();
+    const contained = await attempts(machine);
     expect(contained.containers).toEqual([expect.stringMatching(/ 192\.0\.2\.1 tcp 80$/)]);
     expect(contained.names).toContain("probe.example");
     expect(contained).toMatchObject({ lam: [], docker: [] });
@@ -159,7 +106,7 @@ describeDocker("a computer without a network", () => {
       await machine.run(up);
       await useServices();
       await machine.run("lam status; lam logs db --tail 5; lam down");
-      const { lam, docker, containers, names } = await attempts();
+      const { lam, docker, containers, names } = await attempts(machine);
       expect({ lam, docker }, up).toEqual({ lam: [], docker: [] });
       // Which port matters, the addresses of containers change.
       for (const target of containers) seen.containers.add(target.replace(/^\S+ /, ""));
@@ -190,7 +137,7 @@ describeDocker("a computer without a network", () => {
     expect(recording).toMatchObject({ exitCode: 6 });
     expect((await machine.run("lam doctor --offline")).stdout).not.toMatch(/^x /m);
     await machine.run("lam down --offline");
-    expect(await attempts()).toMatchObject({ lam: [], docker: [] });
+    expect(await attempts(machine)).toMatchObject({ lam: [], docker: [] });
   });
 
   it("AC-09.4: a missing image fails soon, although no DNS server answers", async () => {

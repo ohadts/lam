@@ -1,0 +1,10 @@
+# Nothing here says where the dependencies are. The profile "lam" comes from application-lam.yml,
+# which `lam up` writes.
+spring:
+  application:
+    name: orders-service
+
+orders:
+  queue: orders.created
+  invoices: invoices
+  cache-ttl: 10m

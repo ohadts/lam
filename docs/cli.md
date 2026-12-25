@@ -165,7 +165,8 @@ says how to start them.
 
 ### `lam snapshot <instance> [name]` and `lam snapshot --all [name]`
 
-Saves the data of an instance in `.lam/snapshots`. The name defaults to the current time. With
+Saves the data of an instance in `.lam/snapshots`. Only data on disk counts: `redis` keeps its entries
+there when it has `persistence: aof`. The name defaults to the current time. With
 `--all`, every instance that keeps data is saved under the same name. If one fails, the others are
 still saved, and the command fails at the end.
 

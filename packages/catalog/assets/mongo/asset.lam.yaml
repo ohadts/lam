@@ -36,6 +36,8 @@ spec:
       image: "mongo:${params.version}"
       # A replica set with passwords also needs a key that its members share. There is one
       # member, so every start can make its own.
+      # The image prepares new data with a temporary server, which now and then holds the port a
+      # moment too long. So the real one starts through a script that waits for the port.
       command:
         - bash
         - -c
@@ -46,6 +48,22 @@ spec:
             chown mongodb:mongodb /data/configdb/lam.key
             set -- --replSet rs0 --keyFile /data/configdb/lam.key
           fi
+          mkdir -p /tmp/lam
+          cat > /tmp/lam/mongod <<'END'
+          #!/bin/bash
+          case " $* " in
+            *" --fork "* | *" --shutdown "*) ;;
+            *)
+              for try in {1..100}; do
+                (exec 3<>/dev/tcp/127.0.0.1/27017) 2>/dev/null || break
+                sleep 0.1
+              done
+              ;;
+          esac
+          exec /usr/bin/mongod "$@"
+          END
+          chmod 755 /tmp/lam /tmp/lam/mongod
+          export PATH="/tmp/lam:$PATH"
           exec docker-entrypoint.sh mongod "$@"
         - lam
       env:

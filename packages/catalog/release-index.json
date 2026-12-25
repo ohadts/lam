@@ -48,11 +48,11 @@
     },
     "mongo": {
       "1.0.0": {
-        "manifest": "sha256:1d2f7ef7e7146971826c527fc92f8cf71b266dc7824c9bed3d84db4a1c5e41f0",
+        "manifest": "sha256:c2a5160c04405d4a0bb3d1a2583c57bfc687d93f34500a0f94ab0403c8d5369d",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:824e701155ec987f11e86fe79dabac9afe7cc0976a4c480b22ab6b58beb8c557"
+            "digest": "sha256:3b921ac53d628ecd3ed3f50b9786f11f342a48509296499daeedec3519f0fdfe"
           }
         ],
         "package": {

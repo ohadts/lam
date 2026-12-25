@@ -21,7 +21,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 07 | HTTP mocks | done | e38b6be | All ACs pass with Docker 28.4.0 on Windows (amd64); recording from `localhost` on Linux not run |
 | 08 | Azure assets | done (human-pending) | a29282d | Azurite, licences, generators and the example without Service Bus pass; tests of the Microsoft emulators wait for a person to accept their licences |
 | 09 | Offline mode | done | 2412ed3 | All ACs pass with Docker 28.4.0 on Windows; the isolated tests run in nested Linux machines with both image stores (amd64) |
-| 10 | Custom assets & registries | in-progress | | |
+| 10 | Custom assets & registries | done (human-pending) | b41fdd2 | All ACs pass with Docker 28.4.0; the message step of AC-10.13 and AC-10.14 waits for the Service Bus licence |
 | 11 | DX polish | todo | | |
 | 12 | Release v1.0.0 | todo | | |
 
@@ -32,6 +32,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 ## Human-required items
 - AC-12.6: macOS + Windows smoke runs (docs/smoke-results/1.0.0.md)
 - AC-08.3, 08.4, 08.5, 08.7, 08.8, 08.10, 08.11, 08.13: accept the licences of the Service Bus, Event Hubs and Cosmos DB emulators, then run their tests (ADR-157)
+- AC-10.13, AC-10.14: accept the licence of the Service Bus emulator, then run `acceptance.integration.test.ts` with `LAM_ACCEPT_EULA=azure-service-bus`. On Windows also `lam run -- ./mvnw.cmd test` in `examples/` with JDK 17 or later
 - npm publish credentials / scope ownership (ADR-010)
 
 ---
@@ -312,6 +313,28 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - `dind.test-support.ts` starts nested machines; `lam-test-mirror` caches Docker Hub for them, because of its limit of 100 downloads per hour.
 - AC-10.11 has to extend `traffic` and `stores` by Git and npm assets.
 
+## Stage 10 — Custom assets & registries
+**Plan:**
+- [x] Git and npm sources, registries, lock checks, bundles
+- [x] `lam asset new|validate|test`, `lam registry`, `lam update` with a comparison, search over all sources
+- [x] Registry template with workflow
+- [x] Orders service and the product acceptance flow
+- [x] Guide and ADRs
+
+**Acceptance criteria:**
+- [x] AC-10.1, AC-10.7, AC-10.12 — `packages/cli/src/asset.test.ts`, `asset.integration.test.ts`, `tests/repo/ci-workflow.test.ts` (actionlint 1.7.7 run by hand and in CI)
+- [x] AC-10.2, AC-10.3, AC-10.5, AC-10.6, AC-10.9, AC-10.10 — `registries.test.ts`, `registry-changes.test.ts`, `npm-packages.test.ts`
+- [x] AC-10.4, AC-10.15 — `npm-packages.test.ts` (real npm, packages from a local server)
+- [x] AC-10.8 — `asset.integration.test.ts`
+- [x] AC-10.11 — `remote.integration.test.ts`
+- [ ] AC-10.13, AC-10.14 — `acceptance.integration.test.ts`: pass for five of six dependencies; the message needs the licence
+- [x] AC-10.16 — `update.test.ts`
+
+**Notes for next stage:**
+- `FakeGit` and `FakeNpm` in `core/src/test-support.ts`; the CLI tests use the real programs with local repositories.
+- Nested machines: `buildNestedDocker({ java: true })` for Java, `egress.test-support.ts` for blocked traffic.
+- `lam update` prints with `reporter.nested()`; `lam asset test` runs the normal commands the same way.
+
 ## Session log
 | Date | Docker | Stages touched | Summary |
 |---|---|---|---|
@@ -327,3 +350,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-25 | yes (28.4.0) | 07 | HTTP mocks with recording, API descriptions in the lock, `lam mock`; fixed a start-up race of the RabbitMQ asset; lint, types, unit, e2e and all 24 Docker suites (100 tests) green, RabbitMQ after its fix in a run of its own |
 | 2026-12-26 | yes (28.4.0) | 08 | Licence and memory checks, four Azure assets, guide; Azurite and the example without Service Bus pass with Docker, tests of the Microsoft emulators skipped for lack of an accepted licence |
 | 2026-12-26 | yes (28.4.0) | 09 | Pull, cache, bundles, doctor; nested Linux machines prove offline starts on both image stores and that nothing goes out; lint, types, unit, e2e and all Docker suites green (115 passed, 22 wait for Microsoft licences) |
+| 2026-12-26 | yes (28.4.0) | 10 | Git and npm registries, asset authoring, update comparison, registry template, orders service with the acceptance flow in nested machines |
