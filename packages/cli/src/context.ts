@@ -3,6 +3,7 @@ import {
   type Environment,
   type EffectiveSettings,
   LamError,
+  type GlobalConfig,
   type LoadedFile,
   type LockFile,
   ManifestCache,
@@ -87,6 +88,8 @@ export interface Toolbox {
   cache: ManifestCache;
   resolver: Resolver;
   runtime: Runtime;
+  /** Generators this user approved earlier. */
+  generatorApprovals: GlobalConfig["generatorApprovals"];
 }
 
 export async function createToolbox(
@@ -94,11 +97,12 @@ export async function createToolbox(
   project?: Project,
   { forceOffline = false } = {},
 ): Promise<Toolbox> {
+  const global = await loadGlobalConfig(lamHome(env));
   const settings = resolveSettings({
     cli: flags.offline ? { offline: true } : {},
     env,
     project: project?.model.settings,
-    global: await loadGlobalConfig(lamHome(env)),
+    global,
   });
   const gate = new NetworkGate({
     offline: forceOffline || settings.offline,
@@ -109,7 +113,8 @@ export async function createToolbox(
   const projectDir = project?.dir ?? cwd;
   const resolver = new Resolver({ projectDir, catalogDir, releaseIndex, registries, cache, gate });
   const runtime = services.runtime({ imageCacheDir: join(settings.cacheDir, "images"), signal });
-  return { settings, gate, cache, resolver, runtime };
+  const { generatorApprovals } = global;
+  return { settings, gate, cache, resolver, runtime, generatorApprovals };
 }
 
 export interface Project {
@@ -151,6 +156,12 @@ export function requireValid<Model>(file: LoadedFile<Model>): { doc: YamlFile; m
 
 export function readLock(dir: string): Promise<LockFile | undefined> {
   return loadLockFile(lockPath(dir));
+}
+
+/** The declared instance a private one belongs to, or the name itself. */
+export function ownerOf(lock: LockFile | undefined, name: string): string {
+  const parent = lock?.assets[name]?.managedBy;
+  return parent === undefined ? name : ownerOf(lock, parent);
 }
 
 /** The state as it would be used, without writing anything. A damaged file counts as missing. */

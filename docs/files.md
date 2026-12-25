@@ -52,6 +52,28 @@ env:
 An instance has `use` (required), `with` (parameters), `ports` (host port pins by port name),
 `seed` and `enabled`.
 
+### Requirements
+
+Some assets need another one. If your project has exactly one enabled instance of it, that one is used.
+With several, name one:
+
+```yaml
+assets:
+  storage: { use: minio }
+  archive: { use: minio }
+  reports:
+    use: ./lam/assets/reports.lam.yaml
+    with:
+      _requires: { files: storage } # the manifest calls it `files`
+```
+
+If there is none, some assets bring their own. It is not in `lam.yaml`, but `lam list` shows it as
+`reports-files (managed by reports)`. It starts and stops with its owner, and its data stays until you
+delete it.
+
+LAM starts what an instance requires first, and refuses to stop or uninstall it while it is in use.
+When it has to be replaced, the instances that use it are restarted with it.
+
 ### Asset references
 
 | Form                              | Example                                                  |
@@ -118,6 +140,35 @@ files:
 
 `source` copies a file or folder next to the manifest instead, byte for byte except that Windows line endings
 in text files become Unix ones.
+
+## Generators
+
+A manifest can name a JavaScript module that turns parameters into files:
+
+```yaml
+spec:
+  generator: ./generator.mjs
+  services:
+    main:
+      files:
+        - { target: /etc/app/config.json, generated: config.json }
+```
+
+```js
+export default function generate({ params, instance, project, ports }) {
+  return {
+    files: [{ path: "config.json", content: JSON.stringify({ users: params.users }) }],
+    env: { APP_USERS: String(params.users.length) }, // optional, for every service
+  };
+}
+```
+
+The module cannot import anything, use promises, or read the clock, and has 100 ms to finish.
+
+This runs code on your computer, so LAM only does it for the assets it ships and for those you
+approved. Review the files and pass `--allow-generators` to `lam install` or `lam up`. LAM remembers
+this in `~/.lam/config.yaml`, for you only, and asks again when any file of the asset changes.
+`--yes` is not an approval.
 
 ## Errors
 

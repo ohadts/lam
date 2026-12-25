@@ -25,12 +25,16 @@ export interface Plan {
 export interface PlannedInstance {
   name: string;
   asset: { name: string; version: string; source: AssetSource; digest: string };
+  /** Owner of a private instance LAM added (specs/04 §4). */
+  managedBy?: string;
   /** In start order: a service comes after the ones it depends on. */
   services: PlannedService[];
   outputs: { host: Record<string, Evaluated>; internal: Record<string, Evaluated> };
   shell?: { service: string; command: Evaluated };
   ui?: { service: string; url: string };
   hooks: { postStart: Evaluated[]; preStop: Evaluated[] };
+  /** Values of secret parameters, which may show up inside other text such as logs. */
+  secrets: Evaluated[];
   /** Identifies which engine versions can use the same stored data. */
   compatibility?: Evaluated;
 }

@@ -38,6 +38,8 @@ from LAM and Docker traffic. A container passes the offline test by functioning 
 | `minio` | `minio/minio` | accessKey, secretKey, buckets[] | endpoint, accessKey, secretKey, s3 env vars | `files` dir → bucket | mc | console :9001 |
 | `keycloak` | `quay.io/keycloak/keycloak:<v>` (start-dev) | adminUser, adminPassword, realmImport (file) | issuerUrl, adminUrl, jwksUrl | realm JSON import | — | :8080 |
 
+> NOTE (ADR-135): MinIO stopped publishing `minio/minio`; the asset uses the community build `pgsty/minio`.
+
 Kafka note: dual listeners are mandatory — one advertised as `127.0.0.1:<hostPort>` for the
 app on the host, one as `<instance>-main:9092` for other containers. Conformance test must
 produce/consume from **both** views.

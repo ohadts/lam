@@ -18,6 +18,11 @@ it("AC-00.6: ci.yml is valid against GitHub's workflow schema", () => {
   expect(workflowErrors(content.replaceAll("runs-on:", "runs-onn:"))).not.toEqual([]);
 });
 
+it("AC-05.8: the integration job checks the images of the catalog", () => {
+  const integration = readFileSync(path, "utf8").split(/^ {2}integration:$/m)[1];
+  expect(integration).toContain("- run: pnpm catalog:check-images");
+});
+
 it("AC-00.6: ci.yml passes actionlint when it is installed", async ({ skip }) => {
   const version = await execa("actionlint", ["-version"], { reject: false });
   if (version.failed) skip("actionlint is not installed; CI runs it");

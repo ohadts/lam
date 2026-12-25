@@ -17,7 +17,8 @@
     "test:smoke": "vitest run --project smoke --passWithNoTests",
     "verify": "pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:integration",
     "format": "prettier --write .",
-    "generate": "pnpm -F @lam/core run generate"
+    "generate": "pnpm -F @lam/core run generate && pnpm -F @lam/catalog run index",
+    "catalog:check-images": "pnpm -F @lam/catalog run check-images"
   },
   "devDependencies": {
     "@actions/workflow-parser": "^0.3.0",

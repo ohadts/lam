@@ -158,6 +158,9 @@ it("AC-01.6: the source runs no dynamic code", () => {
   const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter(
     (file) => file.endsWith(".ts") && !file.endsWith(".test.ts"),
   );
+  // Generators are code on purpose (specs/04 §5). Nothing else may run any.
+  const allowed = files.findIndex((file) => /resolve.generator\.ts$/.test(file));
+  expect(files.splice(allowed, 1)).toHaveLength(1);
   expect(files.some((file) => /interpolation.parser\.ts$/.test(file))).toBe(true);
   for (const file of files) {
     const text = readFileSync(`${src}/${file}`, "utf8");

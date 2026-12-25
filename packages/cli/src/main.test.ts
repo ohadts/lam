@@ -281,9 +281,21 @@ describe("reading commands", () => {
   it("search finds built-in assets by name, tag and description", async () => {
     const box = await Sandbox.create();
     expect((await box.ok("search", "cache")).stdout).toContain("redis");
+    const table = (await box.ok("search", "broker")).stdout;
+    expect(table).toMatch(/^NAME +DESCRIPTION +TAGS$/m);
+    expect(table).toMatch(/^rabbitmq +Message broker .* messaging, queue, broker, amqp$/m);
     expect((await box.ok("search", "nothing-like-this")).stdout).toContain("No asset matches");
     const all = JSON.parse((await box.ok("search", "--json")).stdout) as { assets: unknown[] };
-    expect(all.assets).toHaveLength(2);
+    expect(all.assets).toHaveLength(9);
+  });
+
+  it("info shows parameters and outputs as tables", async () => {
+    const box = await Sandbox.create();
+    const { stdout } = await box.ok("info", "kafka");
+    expect(stdout).toMatch(/^PARAMETER +TYPE +DEFAULT +DESCRIPTION$/m);
+    expect(stdout).toMatch(/^topics +array +\[\] +Topics to create/m);
+    expect(stdout).toMatch(/^OUTPUT +SECRET +DESCRIPTION$/m);
+    expect(stdout).toMatch(/^bootstrapServers +no +-$/m);
   });
 
   it("AC-02.19, AC-02.21: plan shows no secrets and changes no bytes", async () => {

@@ -1,4 +1,4 @@
-import { assetScope, containerPorts } from "../interpolation/asset-scope.js";
+import { assetScope, containerPorts, isOmittedMount } from "../interpolation/asset-scope.js";
 import { type Evaluated, type Scope, evaluate } from "../interpolation/evaluate.js";
 import { outputGraph, outputsScope } from "../interpolation/outputs.js";
 import type { PathSegment } from "../interpolation/parser.js";
@@ -26,7 +26,8 @@ function placeholderScope(spec: AssetSpec, params: Record<string, unknown>): Sco
   const service = Object.fromEntries(
     Object.entries(spec.services).map(([name, definition]) => {
       const ports = definition.ports.map((port) => [port.name, port.container] as const);
-      return [name, { host: PLACEHOLDER_HOST, ports: Object.fromEntries(ports) }];
+      const byName = Object.fromEntries(ports);
+      return [name, { host: PLACEHOLDER_HOST, ports: byName, hostPorts: byName }];
     }),
   );
   const seed = Object.fromEntries(
@@ -142,7 +143,10 @@ export function evaluateDefaults(
       issues.push(issueFrom(error, path));
     }
   };
-  for (const [path, text] of interpolatedStrings(spec)) evaluateAt(path, text);
+  for (const [path, text] of interpolatedStrings(spec)) {
+    if (path[3] === "mounts" && path[5] === "source" && isOmittedMount(text, params)) continue;
+    evaluateAt(path, text);
+  }
   for (const [name, service] of Object.entries(spec.services)) {
     service.files.forEach(({ template }, index) => {
       const path = ["spec", "services", name, "files", index, "template"];
@@ -211,10 +215,10 @@ export function checkManifestDefaults(spec: AssetSpec, evaluation: DefaultEvalua
   return issues;
 }
 
-/** A single file may sit inside a volume. Every other overlap would hide content. */
+/** Files and mounts may sit inside a volume. Every other overlap would hide content. */
 function clashes(kindA: string, a: string, kindB: string, b: string): boolean {
   const kinds = new Set([kindA, kindB]);
-  if (kinds.size === 2 && kinds.has("volumes") && kinds.has("files")) return samePath(a, b);
+  if (kinds.size === 2 && kinds.has("volumes")) return samePath(a, b);
   return pathsOverlap(a, b);
 }
 

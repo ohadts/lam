@@ -1,0 +1,114 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: mysql
+  version: 1.0.0
+  title: MySQL
+  description: Relational database.
+  tags: [database, sql]
+  homepage: https://www.mysql.com
+  license: GPL-2.0-only
+  maintainers: [lam-core]
+
+spec:
+  versionParam: version
+  platforms: [linux/amd64, linux/arm64]
+
+  parameters:
+    version: { type: string, default: "8.4", enum: ["8.4"], description: Release series }
+    user:
+      type: string
+      default: lam
+      pattern: "^(?!root$)[a-zA-Z_][a-zA-Z0-9_]*$"
+      description: Has all rights on the databases below; root has the same password
+    password:
+      {
+        type: string,
+        default: lam,
+        secret: true,
+        pattern: ".",
+        description: Password of the user and of root,
+      }
+    databases:
+      {
+        type: array,
+        items: { type: string, pattern: "^[a-zA-Z_][a-zA-Z0-9_]*$" },
+        default: [app],
+        description: Databases to create; the outputs point to the first,
+      }
+
+  services:
+    main:
+      image: "mysql:${params.version}"
+      env:
+        MYSQL_USER: "${params.user}"
+        MYSQL_PASSWORD: "${params.password}"
+        MYSQL_ROOT_PASSWORD: "${params.password}"
+        MYSQL_DATABASE: "${params.databases[0]}"
+      ports:
+        - { name: mysql, container: 3306, preferredHost: 3306 }
+      volumes:
+        - { name: data, path: /var/lib/mysql }
+      files:
+        - target: /docker-entrypoint-initdb.d/00-lam-databases.sql
+          template: |
+            {{#each params.databases}}
+            CREATE DATABASE IF NOT EXISTS `{{this}}`;
+            GRANT ALL PRIVILEGES ON `{{this}}`.* TO '{{@root.params.user}}'@'%';
+            {{/each}}
+      readiness:
+        # Over TCP: while the image prepares the data, its server only listens on a socket.
+        exec:
+          - sh
+          - -c
+          - 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$MYSQL_USER" -e "SELECT 1" "$MYSQL_DATABASE"'
+        interval: 1s
+        timeout: 5s
+        retries: 120
+      resources: { memory: 1Gi }
+
+  outputs:
+    host: "${service.main.host}"
+    port: "${service.main.ports.mysql}"
+    user: "${params.user}"
+    password: { value: "${params.password}", secret: true }
+    database: "${params.databases[0]}"
+    url: "mysql://${params.user | urlencode}:${params.password | urlencode}@${outputs.host}:${outputs.port}/${outputs.database}"
+    jdbcUrl: "jdbc:mysql://${outputs.host}:${outputs.port}/${outputs.database}"
+
+  env:
+    common:
+      DATABASE_URL: "${outputs.url}"
+      MYSQL_HOST: "${outputs.host}"
+      MYSQL_PORT: "${outputs.port}"
+      MYSQL_USER: "${outputs.user}"
+      MYSQL_PASSWORD: "${outputs.password}"
+      MYSQL_DATABASE: "${outputs.database}"
+    spring:
+      spring.datasource.url: "${outputs.jdbcUrl}"
+      spring.datasource.username: "${outputs.user}"
+      spring.datasource.password: "${outputs.password}"
+    dotnet:
+      ConnectionStrings:Default: "Server=${outputs.host};Port=${outputs.port};Database=${outputs.database};User ID=${outputs.user};Password=${outputs.password}"
+
+  shell:
+    service: main
+    command:
+      - sh
+      - -c
+      - 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"'
+
+  data:
+    compatibility: "mysql-${params.version}"
+    seed:
+      accepts:
+        sql: { kind: directory, glob: "*.sql" }
+      run:
+        - copyTo: { service: main, from: "${seed.sql}", to: /tmp/lam-seed }
+        - exec:
+            service: main
+            command:
+              - sh
+              - -c
+              - 'for f in /tmp/lam-seed/*.sql; do MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE" < "$f" || exit 1; done'
+    snapshot: { strategy: volume }

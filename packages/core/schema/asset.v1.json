@@ -190,6 +190,12 @@
                       "minimum": 1,
                       "maximum": 65535
                     },
+                    "internal": {
+                      "description": "Port other containers use, when it differs from the one behind the host port",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535
+                    },
                     "preferredHost": {
                       "type": "integer",
                       "minimum": 1,
@@ -245,6 +251,10 @@
                       "type": "string"
                     },
                     "template": {
+                      "type": "string"
+                    },
+                    "generated": {
+                      "description": "Path of a file the generator returns",
                       "type": "string"
                     }
                   },

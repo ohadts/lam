@@ -1,0 +1,33 @@
+import { Redis } from "ioredis";
+import { expect } from "vitest";
+import { type Started, describeAsset } from "../../src/conformance.test-support.js";
+
+async function withClient(url: string, use: (client: Redis) => Promise<void>): Promise<void> {
+  const client = new Redis(url, { lazyConnect: true, maxRetriesPerRequest: 1 });
+  try {
+    await client.connect();
+    await use(client);
+  } finally {
+    client.disconnect();
+  }
+}
+
+const read = ({ outputs }: Started) =>
+  withClient(outputs.url!, async (client) => {
+    expect(await client.get("note")).toBe("kept");
+  });
+
+describeAsset(import.meta.url, {
+  params: { password: 'p@ss "w:rd', persistence: "aof" },
+  others: { open: { use: "redis" } },
+  async use(started) {
+    await withClient(started.outputs.url!, async (client) => {
+      await client.set("note", "kept");
+    });
+    await read(started);
+    // Without a password.
+    const answer = await started.exec(["redis-cli", "ping"], { instance: "open" });
+    expect(answer.trim()).toBe("PONG");
+  },
+  persists: read,
+});

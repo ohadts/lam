@@ -1,0 +1,118 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: minio
+  version: 1.0.0
+  title: MinIO
+  description: Object storage with the S3 API.
+  tags: [storage, s3, files]
+  homepage: https://github.com/minio/minio
+  license: AGPL-3.0-only
+  maintainers: [lam-core]
+
+spec:
+  platforms: [linux/amd64, linux/arm64]
+
+  parameters:
+    accessKey:
+      { type: string, default: lam-access, pattern: "^.{3,}$", description: At least 3 characters }
+    secretKey:
+      {
+        type: string,
+        default: lam-secret,
+        pattern: "^.{8,}$",
+        secret: true,
+        description: At least 8 characters,
+      }
+    buckets:
+      type: array
+      items: { type: string, pattern: "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$" }
+      default: [app]
+      description: Buckets to create; the outputs point to the first
+
+  services:
+    main:
+      image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+      command: [server, /data, --console-address, ":9001"]
+      env:
+        MINIO_ROOT_USER: "${params.accessKey}"
+        MINIO_ROOT_PASSWORD: "${params.secretKey}"
+        MINIO_UPDATE: "off"
+        MINIO_CALLHOME_ENABLE: "off"
+        LAM_BUCKETS: "${params.buckets | join(' ')}"
+      ports:
+        - { name: s3, container: 9000, preferredHost: 9000 }
+        - { name: console, container: 9001, preferredHost: 9001 }
+      volumes:
+        - { name: data, path: /data }
+      readiness:
+        http: { port: s3, path: /minio/health/ready }
+      resources: { memory: 512Mi }
+
+  hooks:
+    postStart:
+      - name: create the buckets
+        exec:
+          service: main
+          command:
+            - sh
+            - -ec
+            - |
+              export MC_CONFIG_DIR=/tmp/lam-mc MC_UPDATE=off
+              mc --quiet alias set local http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
+              for bucket in $LAM_BUCKETS; do mc --quiet mb --ignore-existing "local/$bucket"; done
+
+  outputs:
+    host: "${service.main.host}"
+    port: "${service.main.ports.s3}"
+    endpoint: "http://${outputs.host}:${outputs.port}"
+    accessKey: "${params.accessKey}"
+    secretKey: { value: "${params.secretKey}", secret: true }
+    region: us-east-1
+    bucket: "${params.buckets[0]}"
+    consoleUrl: "http://${service.main.host}:${service.main.ports.console}"
+
+  env:
+    common:
+      AWS_ENDPOINT_URL_S3: "${outputs.endpoint}"
+      AWS_ACCESS_KEY_ID: "${outputs.accessKey}"
+      AWS_SECRET_ACCESS_KEY: "${outputs.secretKey}"
+      AWS_REGION: "${outputs.region}"
+      S3_BUCKET: "${outputs.bucket}"
+    spring:
+      spring.cloud.aws.s3.endpoint: "${outputs.endpoint}"
+      spring.cloud.aws.s3.path-style-access-enabled: true
+      spring.cloud.aws.credentials.access-key: "${outputs.accessKey}"
+      spring.cloud.aws.credentials.secret-key: "${outputs.secretKey}"
+      spring.cloud.aws.region.static: "${outputs.region}"
+
+  shell:
+    service: main
+    command:
+      - sh
+      - -c
+      - |
+        export MC_CONFIG_DIR=/tmp/lam-mc MC_UPDATE=off
+        mc --quiet alias set local http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
+        echo 'Try mc ls local'
+        exec sh
+
+  ui: { service: main, port: console }
+
+  data:
+    compatibility: minio-1
+    seed:
+      accepts:
+        files: { kind: directory }
+      run:
+        - copyTo: { service: main, from: "${seed.files}", to: /tmp/lam-seed }
+        - exec:
+            service: main
+            command:
+              - sh
+              - -ec
+              - |
+                export MC_CONFIG_DIR=/tmp/lam-mc MC_UPDATE=off
+                mc --quiet alias set local http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
+                mc --quiet mirror --overwrite /tmp/lam-seed "local/${params.buckets[0]}"
+    snapshot: { strategy: volume }

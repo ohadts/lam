@@ -1,0 +1,145 @@
+{
+  "indexVersion": 1,
+  "assets": {
+    "postgres": {
+      "1.0.0": {
+        "manifest": "sha256:d1e730c3985c3bfb337858d497572075f5a87f6bd9af59eea4b73d58e08775f0",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:c2823db1eaad10e1b034c6d280004a1045a28405aa87227f3a0393b6eaa2ce4a"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    },
+    "redis": {
+      "1.0.0": {
+        "manifest": "sha256:e54f46e59fd0f7ee9573589c74492f2fd92bac41f2d8286d2897b725ddac06dc",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:9e4b53e72c65bb344f6eb823e00ff72df1d82927e33204c13f9a2971a3403569"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    },
+    "mysql": {
+      "1.0.0": {
+        "manifest": "sha256:626915d435d8227d25bcd1ce2542b99250612172c08b013cd59ae6567ea5eab0",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:0e960ea6cd7d9e06fb530398c008201bb0f52b489322124967de4d47e2a7ab03"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    },
+    "mongo": {
+      "1.0.0": {
+        "manifest": "sha256:597aae4e088ccbea4c489d43952cb0e2be4635d3c6bde736459ca458eea07101",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:d0938b08d189f6a13668b6e85219f7c63623dd1745485139760d35c76679a489"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    },
+    "rabbitmq": {
+      "1.0.0": {
+        "manifest": "sha256:f30c35d689037932934a7760307c64bf2f4b2228c1bfb88f20db659961dc75f3",
+        "generator": "sha256:d9de46890812d859d432c02aed07b87c65921acc222ed394a4bee35525c702ab",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:6b5c861073b5a8cccedf21ea10a32ae1d2ea7ca1ec3d210d1cdf08ee54090d60"
+          },
+          {
+            "path": "generator.mjs",
+            "digest": "sha256:d9de46890812d859d432c02aed07b87c65921acc222ed394a4bee35525c702ab"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    },
+    "kafka": {
+      "1.0.0": {
+        "manifest": "sha256:08a0eb8948e190257b8bff5a4cd397ea9731b675713a172ef1d8c67a5349bc7c",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:7580e99b1b5f5d795d9787217c97c471ddd43b1ebf395c7c94c71eeb3c481bbc"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    },
+    "mailpit": {
+      "1.0.0": {
+        "manifest": "sha256:f78d4d7ff5276a3ca827cfbbd16fdec3c54c96bc5fedd1a6d1b19b8e108d88d8",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:9f8553b28df81cc0c95f1d2bd7e251d46f303f7a3a55dbcb0460062f56c66a0c"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    },
+    "minio": {
+      "1.0.0": {
+        "manifest": "sha256:9bc1b60633b485f153b21e9eb828fc2f12a8bc00b7edca9eefe30de38fbef73b",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:4fffb8377f29e6cd3510424e3bb27c72bc5d65c6755ef8d529a7b4ed2b4e7dbf"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    },
+    "keycloak": {
+      "1.0.0": {
+        "manifest": "sha256:7ef68e3c6f875a564fa45d339c9a42f2e5bbdc62fa2f6b43eac30cce9082063e",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:4cfcaceef12fa7524006a1dbf71df39b6ade59556ad6d232f911ab71a5712daf"
+          }
+        ],
+        "package": {
+          "name": "@lam/cli",
+          "version": "0.0.0"
+        }
+      }
+    }
+  }
+}

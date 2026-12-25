@@ -128,6 +128,12 @@ export const ERROR_CODES = {
     description: "Services or assets depend on each other in a circle.",
     hint: "remove one of the dependencies in the cycle",
   },
+  LAM_E_REQUIREMENT_UNMET: {
+    exitCode: EXIT.validation,
+    description:
+      "An asset requires another one that is missing, disabled, unsuitable or ambiguous.",
+    hint: "install the required asset, or name an instance under with._requires in lam.yaml",
+  },
   LAM_E_REGEX_INVALID: {
     exitCode: EXIT.validation,
     description: "A pattern is not a valid regular expression.",
@@ -249,6 +255,11 @@ export const ERROR_CODES = {
     description: "A generator did not finish in time.",
     hint: "generators must be small pure functions; check it for endless loops",
   },
+  LAM_E_GENERATOR_FAILED: {
+    exitCode: EXIT.validation,
+    description: "A generator failed or returned something LAM cannot use.",
+    hint: "check the parameters of the instance, and the generator of the asset",
+  },
   LAM_E_RECORDING_UNSAFE: {
     exitCode: EXIT.validation,
     description: "A recorded payload cannot be sanitized.",
@@ -299,6 +310,11 @@ export const ERROR_CODES = {
     exitCode: EXIT.conflict,
     description: "A pinned host port is in use by something else.",
     hint: "pin another port under ports: in lam.yaml",
+  },
+  LAM_E_PROVIDER_IN_USE: {
+    exitCode: EXIT.conflict,
+    description: "An instance cannot be stopped or removed, because others need it.",
+    hint: "include the instances that use it",
   },
   LAM_E_VOLUME_INCOMPATIBLE: {
     exitCode: EXIT.conflict,

@@ -13,7 +13,8 @@ const SCOPE = "@lam";
 const PACKAGES = {
   core: { imports: [], types: [] },
   "runtime-docker": { imports: ["core"], types: [] },
-  catalog: { imports: [], types: ["core"] },
+  // Its conformance tests start the assets for real.
+  catalog: { imports: [], types: ["core"], tests: ["core", "runtime-docker"] },
   testkit: { imports: ["core"], types: [] },
   cli: { imports: ["core", "runtime-docker", "catalog"], types: [] },
 };
@@ -34,9 +35,9 @@ const MAY_SPAWN = [
 const TEST_FILES = "**/*.{test,test-support}.ts";
 
 function restrictedImports(pkg, { maySpawn, isTest }) {
-  const { imports, types } = PACKAGES[pkg];
+  const { imports, types, tests = [] } = PACKAGES[pkg];
   // Tests may use testkit, except in core: testkit depends on core, so that would be a cycle.
-  const allowed = isTest && pkg !== "core" ? [...imports, "testkit"] : imports;
+  const allowed = isTest && pkg !== "core" ? [...imports, ...tests, "testkit"] : imports;
   const patterns = [];
   for (const other of Object.keys(PACKAGES)) {
     if (other === pkg || allowed.includes(other)) continue;

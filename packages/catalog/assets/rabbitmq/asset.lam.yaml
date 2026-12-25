@@ -1,0 +1,116 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: rabbitmq
+  version: 1.0.0
+  title: RabbitMQ
+  description: Message broker (AMQP 0-9-1) with a management interface.
+  tags: [messaging, queue, broker, amqp]
+  homepage: https://www.rabbitmq.com
+  license: MPL-2.0
+  maintainers: [lam-core]
+
+spec:
+  platforms: [linux/amd64, linux/arm64]
+
+  parameters:
+    user: { type: string, default: lam, pattern: ".", description: Administrator }
+    password:
+      { type: string, default: lam, secret: true, pattern: ".", description: Password of the user }
+    vhost:
+      { type: string, default: /, pattern: ".", description: Virtual host for everything below }
+    queues:
+      type: array
+      default: []
+      description: "Names, or objects with name, durable (true) and arguments"
+      items:
+        type: [string, object]
+        properties:
+          name: { type: string, required: true, pattern: "." }
+          durable: { type: boolean, default: true }
+          arguments: { type: object, default: {} }
+    exchanges:
+      type: array
+      default: []
+      description: "Names, or objects with name, type (direct), durable (true) and arguments"
+      items:
+        type: [string, object]
+        properties:
+          name: { type: string, required: true, pattern: "." }
+          type: { type: string, default: direct, enum: [direct, fanout, topic, headers] }
+          durable: { type: boolean, default: true }
+          arguments: { type: object, default: {} }
+    bindings:
+      type: array
+      default: []
+      description: From an exchange to a queue, or to another exchange
+      items:
+        type: object
+        properties:
+          source: { type: string, required: true, pattern: "." }
+          destination: { type: string, required: true, pattern: "." }
+          destinationType: { type: string, default: queue, enum: [queue, exchange] }
+          routingKey: { type: string, default: "" }
+          arguments: { type: object, default: {} }
+
+  services:
+    main:
+      image: rabbitmq:3.13-management-alpine
+      env:
+        # The data belongs to a node name, which would otherwise follow the container.
+        RABBITMQ_NODENAME: rabbit@localhost
+      ports:
+        - { name: amqp, container: 5672, preferredHost: 5672 }
+        - { name: management, container: 15672, preferredHost: 15672 }
+      volumes:
+        - { name: data, path: /var/lib/rabbitmq }
+      files:
+        - target: /etc/rabbitmq/conf.d/90-lam.conf
+          template: |
+            loopback_users = none
+            load_definitions = /etc/rabbitmq/lam/definitions.json
+        - { target: /etc/rabbitmq/lam/definitions.json, generated: definitions.json }
+      readiness:
+        exec: [rabbitmq-diagnostics, -q, check_port_connectivity]
+        interval: 2s
+        timeout: 15s
+        retries: 60
+      resources: { memory: 512Mi }
+
+  generator: ./generator.mjs
+
+  outputs:
+    host: "${service.main.host}"
+    port: "${service.main.ports.amqp}"
+    user: "${params.user}"
+    password: { value: "${params.password}", secret: true }
+    vhost: "${params.vhost}"
+    amqpUrl: "amqp://${params.user | urlencode}:${params.password | urlencode}@${outputs.host}:${outputs.port}/${params.vhost | urlencode}"
+    mgmtUrl: "http://${service.main.host}:${service.main.ports.management}"
+
+  env:
+    common:
+      RABBITMQ_URL: "${outputs.amqpUrl}"
+      RABBITMQ_HOST: "${outputs.host}"
+      RABBITMQ_PORT: "${outputs.port}"
+      RABBITMQ_USER: "${outputs.user}"
+      RABBITMQ_PASSWORD: "${outputs.password}"
+      RABBITMQ_VHOST: "${outputs.vhost}"
+    spring:
+      spring.rabbitmq.host: "${outputs.host}"
+      spring.rabbitmq.port: "${outputs.port}"
+      spring.rabbitmq.username: "${outputs.user}"
+      spring.rabbitmq.password: "${outputs.password}"
+      spring.rabbitmq.virtual-host: "${outputs.vhost}"
+    dotnet:
+      ConnectionStrings:RabbitMQ: "${outputs.amqpUrl}"
+
+  shell:
+    service: main
+    command: [sh, -c, "echo 'Try rabbitmqctl list_queues'; exec sh"]
+
+  ui: { service: main, port: management }
+
+  data:
+    compatibility: rabbitmq-3.13
+    snapshot: { strategy: volume }

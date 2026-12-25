@@ -116,8 +116,10 @@ const FileEntry = strict({
     .pipe(RelativePath)
     .optional(),
   template: z.string().optional(),
-}).superRefine(exactlyOne(["source", "template"], "a file entry"));
+  generated: RelativePath.optional().describe("Path of a file the generator returns"),
+}).superRefine(exactlyOne(["source", "template", "generated"], "a file entry"));
 
+/** A mount whose source is an optional path parameter is left out when the parameter is. */
 const MountEntry = strict({ source: RelativePathTemplate, target: ContainerPathTemplate }, [
   "readOnly",
   "readonly",
@@ -156,6 +158,9 @@ const Service = strict(
         strict({
           name: Key,
           container: Port,
+          internal: Port.optional().describe(
+            "Port other containers use, when it differs from the one behind the host port",
+          ),
           preferredHost: Port.optional(),
           protocol: z.enum(["tcp", "udp"]).default("tcp"),
         }),

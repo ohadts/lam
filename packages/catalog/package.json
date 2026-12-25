@@ -17,18 +17,35 @@
   },
   "files": [
     "assets",
+    "!assets/*/test.spec.ts",
+    "!assets/*/fixtures",
     "dist"
   ],
   "scripts": {
     "build": "tsup src/index.ts --format esm --target node20 --dts --clean",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "index": "tsx --conditions lam-source scripts/release-index.ts",
+    "check-images": "tsx --conditions lam-source scripts/check-images.ts"
   },
   "dependencies": {
     "@lam/core": "workspace:*"
   },
   "devDependencies": {
+    "@lam/runtime-docker": "workspace:*",
+    "@lam/testkit": "workspace:*",
     "@types/node": "catalog:",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "catalog:",
+    "amqplib": "^2.4.5",
+    "ioredis": "^6.2.0",
+    "kafkajs": "^2.2.4",
+    "minio": "^8.0.7",
+    "mongodb": "^7.10.1",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^11.2.0",
+    "pg": "catalog:",
     "tsup": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

@@ -21,12 +21,16 @@ export async function exportToCompose(
 ): Promise<void> {
   const project = await openProject(context.cwd);
   const { reporter, services, env, flags } = context;
-  const { resolver, gate, settings, runtime } = await createToolbox(context, project, {
-    forceOffline: true,
-  });
+  const { resolver, gate, settings, runtime, generatorApprovals } = await createToolbox(
+    context,
+    project,
+    {
+      forceOffline: true,
+    },
+  );
   const { model, doc, dir } = project;
   const { platform } = services;
-  const { instances } = await lockProject({
+  const { instances, project: complete } = await lockProject({
     doc,
     project: model,
     previous: await readLock(dir),
@@ -37,11 +41,12 @@ export async function exportToCompose(
   });
   const state = await previewState(context, project);
   const { plan } = await createPlan({
-    project: model,
+    project: complete,
     projectDir: dir,
     projectId: state.projectId,
     instances,
-    selection: selectInstances(model, { profile: flags.profile }),
+    selection: selectInstances(complete, { profile: flags.profile }, instances),
+    generatorApprovals,
     allocatedPorts: state.ports,
     settings,
     platform,

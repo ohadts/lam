@@ -1,0 +1,45 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: mailpit
+  version: 1.0.0
+  title: Mailpit
+  description: Mail server for development that keeps every message and shows it in the browser.
+  tags: [mail, smtp]
+  homepage: https://mailpit.axllent.org
+  license: MIT
+  maintainers: [lam-core]
+
+spec:
+  platforms: [linux/amd64, linux/arm64]
+
+  services:
+    main:
+      image: axllent/mailpit:v1.35.1
+      env:
+        # Any user name and password will do, also without TLS.
+        MP_SMTP_AUTH_ACCEPT_ANY: true
+        MP_SMTP_AUTH_ALLOW_INSECURE: true
+        MP_DISABLE_VERSION_CHECK: true
+        MP_BLOCK_REMOTE_CSS_AND_FONTS: true
+      ports:
+        - { name: smtp, container: 1025, preferredHost: 1025 }
+        - { name: http, container: 8025, preferredHost: 8025 }
+      readiness:
+        http: { port: http, path: /readyz }
+      resources: { memory: 128Mi }
+
+  outputs:
+    smtpHost: "${service.main.host}"
+    smtpPort: "${service.main.ports.smtp}"
+    uiUrl: "http://${service.main.host}:${service.main.ports.http}"
+
+  env:
+    common:
+      SMTP_HOST: "${outputs.smtpHost}"
+      SMTP_PORT: "${outputs.smtpPort}"
+    spring:
+      spring.mail.host: "${outputs.smtpHost}"
+      spring.mail.port: "${outputs.smtpPort}"
+
+  ui: { service: main, port: http }

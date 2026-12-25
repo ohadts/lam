@@ -1,0 +1,166 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "rabbitmq",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:f30c35d689037932934a7760307c64bf2f4b2228c1bfb88f20db659961dc75f3"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "rabbitmq:3.13-management-alpine",
+            "digest": "sha256:7ccb3664377de5d2a77e728e98f5d6f824cc9e8e165d243f7e9481377952771e",
+            "reference": "rabbitmq:3.13-management-alpine@sha256:7ccb3664377de5d2a77e728e98f5d6f824cc9e8e165d243f7e9481377952771e"
+          },
+          "env": {
+            "RABBITMQ_NODENAME": "rabbit@localhost"
+          },
+          "command": [],
+          "ports": [
+            {
+              "name": "amqp",
+              "container": 5672,
+              "host": 5672,
+              "protocol": "tcp"
+            },
+            {
+              "name": "management",
+              "container": 15672,
+              "host": 15672,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [
+            {
+              "key": "it/data",
+              "name": "data",
+              "target": "/var/lib/rabbitmq"
+            }
+          ],
+          "files": [
+            {
+              "target": "/etc/rabbitmq/conf.d/90-lam.conf",
+              "path": "generated/it/main/95a0a40d-90-lam.conf",
+              "directory": false,
+              "entries": [
+                {
+                  "path": "generated/it/main/95a0a40d-90-lam.conf",
+                  "encoding": "utf8",
+                  "content": "loopback_users = none\nload_definitions = /etc/rabbitmq/lam/definitions.json\n"
+                }
+              ]
+            },
+            {
+              "target": "/etc/rabbitmq/lam/definitions.json",
+              "path": "generated/it/main/054b8aef-definitions.json",
+              "directory": false,
+              "entries": [
+                {
+                  "path": "generated/it/main/054b8aef-definitions.json",
+                  "encoding": "utf8",
+                  "content": "••••"
+                }
+              ]
+            }
+          ],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "exec": [
+                  "rabbitmq-diagnostics",
+                  "-q",
+                  "check_port_connectivity"
+                ]
+              }
+            ],
+            "intervalMs": 2000,
+            "timeoutMs": 15000,
+            "retries": 60,
+            "startPeriodMs": 0
+          },
+          "memory": "512Mi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:f311c7917582ab252aa459dd7b03ab421e340afdf2a558da6ff83a7366b94365",
+            "env": "sha256:28aecb1a7780fcbfeddef70886d2fc73ab98a3c13a569f03cefe82c1b64dab1c",
+            "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "ports": "sha256:7815712527b635491beaa60da67c55658b7ada0b92dcb7add6c0a4d4170fc3f3",
+            "volumes": "sha256:3124195e724fc35fe155d31603607ebd52656542ce8068e0fd525457b8ff6395",
+            "files": "sha256:44363e4b6354648dea0dc10cc57103d758f232ed22c8c7cf52f6de1414aec612",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:ca59077d6440bd5dc90ee9c004074062d92f88e9274e9f3dcde58892a9c038f0"
+          },
+          "fingerprint": "sha256:5127d6128a61f1b56740d361709e7abca458c3d8878c66f5bfe910f538ec0673"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "host": "127.0.0.1",
+          "port": 5672,
+          "user": "lam",
+          "password": "••••",
+          "vhost": "/",
+          "amqpUrl": "••••",
+          "mgmtUrl": "http://127.0.0.1:15672"
+        },
+        "internal": {
+          "host": "it-main",
+          "port": 5672,
+          "user": "lam",
+          "password": "••••",
+          "vhost": "/",
+          "amqpUrl": "••••",
+          "mgmtUrl": "http://it-main:15672"
+        }
+      },
+      "shell": {
+        "service": "main",
+        "command": [
+          "sh",
+          "-c",
+          "echo 'Try rabbitmqctl list_queues'; exec sh"
+        ]
+      },
+      "ui": {
+        "service": "main",
+        "url": "http://127.0.0.1:15672/"
+      },
+      "hooks": {
+        "postStart": [],
+        "preStop": []
+      },
+      "secrets": [
+        "••••"
+      ],
+      "compatibility": "rabbitmq-3.13"
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "RABBITMQ_URL": "••••",
+        "RABBITMQ_HOST": "127.0.0.1",
+        "RABBITMQ_PORT": 5672,
+        "RABBITMQ_USER": "lam",
+        "RABBITMQ_PASSWORD": "••••",
+        "RABBITMQ_VHOST": "/"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:e80ac313880bc6b616af8d9dbd39854399aebeb8d3cec52c353acccd8770e17e"
+}

@@ -34,6 +34,8 @@ services:
       test:
         - "CMD"
         - "pg_isready"
+        - "-h"
+        - "127.0.0.1"
         - "-U"
         - "lam"
         - "-d"
@@ -47,9 +49,9 @@ services:
       dev.lam.instance: "db"
       dev.lam.service: "main"
       dev.lam.asset: "postgres"
-      dev.lam.version: "0.1.0"
+      dev.lam.version: "1.0.0"
       dev.lam.path: "/work/shop"
-      dev.lam.fingerprint: "sha256:ec731c58c491c04d98aa40ab6c9c447ec8e0cc18ee7538b2b6151b187fbb919a"
+      dev.lam.fingerprint: "sha256:8a75cce5acd2890ff5e485ef702a71ad7a1499f88b5e0ee70f80c9c45760005b"
   cache-main:
     image: "redis:7-alpine@sha256:312e09b413dbdfba925743c6d781bd7f87fb22e493eff39dae03515d36dedd9e"
     pull_policy: "never"
@@ -58,6 +60,8 @@ services:
     command:
       - "redis-server"
       - "/usr/local/etc/redis/redis.conf"
+    environment:
+      LAM_PASSWORD: ""
     ports:
       - target: 6379
         published: "6379"
@@ -73,14 +77,24 @@ services:
         read_only: true
         bind:
           create_host_path: false
+    healthcheck:
+      test:
+        - "CMD"
+        - "sh"
+        - "-c"
+        - "redis-cli ping | grep -Eq 'PONG|NOAUTH'"
+      interval: "30s"
+      timeout: "3000ms"
+      retries: 60
+      start_period: "0ms"
     labels:
       dev.lam.project: "shop-000000"
       dev.lam.instance: "cache"
       dev.lam.service: "main"
       dev.lam.asset: "redis"
-      dev.lam.version: "0.1.0"
+      dev.lam.version: "1.0.0"
       dev.lam.path: "/work/shop"
-      dev.lam.fingerprint: "sha256:415aba30bc7e14b62540dbe6d9afb513c14ee66fef9d7213cbde822f0cdf0533"
+      dev.lam.fingerprint: "sha256:7254c82029a1ebbd80a6db52edb5b89d07106278087fd73e88bf30d37982d7e0"
 volumes:
   db-data:
     name: "lam-shop-000000-db-data"

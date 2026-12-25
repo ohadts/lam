@@ -37,7 +37,11 @@ export function interpolatedStrings(spec: AssetSpec): [DataPath, string][] {
     .flatMap(([field, value]) => [...stringsIn(value, ["spec", field])])
     .filter(([path]) => {
       if (path[1] === "data" && path[3] === "accepts") return false;
-      return !(path[1] === "services" && path[3] === "files" && path[5] === "source");
+      return !(
+        path[1] === "services" &&
+        path[3] === "files" &&
+        ["source", "generated"].includes(String(path[5]))
+      );
     });
 }
 
@@ -81,10 +85,14 @@ export function checkManifestReferences(spec: AssetSpec, raw: unknown): Issue[] 
     const endpoint = (parts: readonly PathSegment[], ports: string[] | undefined) => {
       const [field, port, ...extra] = parts;
       if (field === "host" && port === undefined) return undefined;
-      if (field === "ports" && port !== undefined && extra.length === 0) {
+      if (
+        ["ports", "hostPorts"].includes(String(field)) &&
+        port !== undefined &&
+        extra.length === 0
+      ) {
         return ports && oneOf(port, ports, "port");
       }
-      return { message: `\`${text}\` must end in .host or .ports.<name>` };
+      return { message: `\`${text}\` must end in .host, .ports.<name> or .hostPorts.<name>` };
     };
     const exactly = (names: string[]) =>
       rest.length === 0 && names.includes(String(name))

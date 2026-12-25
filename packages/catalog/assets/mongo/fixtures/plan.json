@@ -1,0 +1,162 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "mongo",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:597aae4e088ccbea4c489d43952cb0e2be4635d3c6bde736459ca458eea07101"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "mongo:7.0",
+            "digest": "sha256:5336befa77aaff833f14c383a4186f44714d6e8f7e6db6461886051f1a87778c",
+            "reference": "mongo:7.0@sha256:5336befa77aaff833f14c383a4186f44714d6e8f7e6db6461886051f1a87778c"
+          },
+          "env": {
+            "MONGO_INITDB_ROOT_USERNAME": "lam",
+            "MONGO_INITDB_ROOT_PASSWORD": "••••",
+            "MONGO_INITDB_DATABASE": "app",
+            "LAM_REPLICA_SET": false
+          },
+          "command": [
+            "bash",
+            "-c",
+            "if [ \"$LAM_REPLICA_SET\" = true ]; then\n  openssl rand -base64 756 > /data/configdb/lam.key\n  chmod 400 /data/configdb/lam.key\n  chown mongodb:mongodb /data/configdb/lam.key\n  set -- --replSet rs0 --keyFile /data/configdb/lam.key\nfi\nexec docker-entrypoint.sh mongod \"$@\"\n",
+            "lam"
+          ],
+          "ports": [
+            {
+              "name": "mongo",
+              "container": 27017,
+              "host": 27017,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [
+            {
+              "key": "it/data",
+              "name": "data",
+              "target": "/data/db"
+            }
+          ],
+          "files": [
+            {
+              "target": "/etc/mongosh.conf",
+              "path": "generated/it/main/5536e52e-mongosh.conf",
+              "directory": false,
+              "entries": [
+                {
+                  "path": "generated/it/main/5536e52e-mongosh.conf",
+                  "encoding": "utf8",
+                  "content": "mongosh:\n  enableTelemetry: false\n  updateURL: \"\"\n"
+                }
+              ]
+            }
+          ],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "exec": [
+                  "sh",
+                  "-c",
+                  "mongosh --quiet --host \"$(hostname)\" -u \"$MONGO_INITDB_ROOT_USERNAME\" -p \"$MONGO_INITDB_ROOT_PASSWORD\" --eval \"db.version()\""
+                ]
+              }
+            ],
+            "intervalMs": 1000,
+            "timeoutMs": 10000,
+            "retries": 60,
+            "startPeriodMs": 0
+          },
+          "memory": "1Gi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:b0fcd90b8f0253074d1c7cb6884c8bfd71325430c86e59e56908f479295c5a24",
+            "env": "sha256:26a194e8dff64c3fb3ab600705d5c830f39e957eddc63c9dad5d94489586348a",
+            "command": "sha256:7a726ca6c1a8759a941b09858cd886068bd7d8cc48bbc70b95ffda00e710d8bf",
+            "ports": "sha256:626d52ae9ae92482569cc054e481801c6343a9e62d84efd18e14dbea068f61dc",
+            "volumes": "sha256:90ba072c59a5b0ecc85b019864b0e190263965b881699a271990a54a152a8933",
+            "files": "sha256:542813a35d6b5e76a0844c40d32553e29595950248eb7fb02a53b6218c1f4bec",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:e3011aa0bfa33bc017412af0792114086560e6ef2f3ba9b60bbaf82ad004617f"
+          },
+          "fingerprint": "sha256:350941e49893b67475ea9f233cf916dd04972bc5597a52f34b5d9a18fd8186e6"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "host": "127.0.0.1",
+          "port": 27017,
+          "user": "lam",
+          "password": "••••",
+          "database": "app",
+          "url": "••••"
+        },
+        "internal": {
+          "host": "it-main",
+          "port": 27017,
+          "user": "lam",
+          "password": "••••",
+          "database": "app",
+          "url": "••••"
+        }
+      },
+      "shell": {
+        "service": "main",
+        "command": [
+          "sh",
+          "-c",
+          "exec mongosh -u \"$MONGO_INITDB_ROOT_USERNAME\" -p \"$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin \"$MONGO_INITDB_DATABASE\""
+        ]
+      },
+      "hooks": {
+        "postStart": [
+          {
+            "name": "start the replica set",
+            "exec": {
+              "service": "main",
+              "command": [
+                "sh",
+                "-c",
+                "[ \"$LAM_REPLICA_SET\" = true ] || exit 0\nexec mongosh --quiet -u \"$MONGO_INITDB_ROOT_USERNAME\" -p \"$MONGO_INITDB_ROOT_PASSWORD\" --eval '\n  try { rs.status(); } catch (error) {\n    if (error.codeName !== \"NotYetInitialized\") throw error;\n    rs.initiate({ _id: \"rs0\", members: [{ _id: 0, host: \"localhost:27017\" }] });\n  }\n  for (let tries = 0; !db.hello().isWritablePrimary; tries++) {\n    if (tries > 300) throw new Error(\"the replica set has no primary\");\n    sleep(100);\n  }'\n"
+              ]
+            }
+          }
+        ],
+        "preStop": []
+      },
+      "secrets": [
+        "••••"
+      ],
+      "compatibility": "mongo-7.0"
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "MONGODB_URL": "••••",
+        "MONGODB_HOST": "127.0.0.1",
+        "MONGODB_PORT": 27017,
+        "MONGODB_USER": "lam",
+        "MONGODB_PASSWORD": "••••",
+        "MONGODB_DATABASE": "app"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:bf051c5ea38b3624fc550ccf6f8435b4527abd74c1936b4f490ff3bc381b07db"
+}

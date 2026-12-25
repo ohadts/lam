@@ -1,4 +1,6 @@
 import { LamError } from "../errors/lam-error.js";
+import type { ResolvedInstances } from "../resolve/lock.js";
+import { withProviders } from "../resolve/requirements.js";
 import type { ProjectFile } from "../schema/project-file.js";
 import { suggestionHint } from "../util/suggest.js";
 
@@ -22,8 +24,10 @@ export function runningPeers(
   selected: readonly string[],
   running: ReadonlySet<string>,
   profile?: string,
+  resolved?: ResolvedInstances,
 ): string[] {
-  const members = profile === undefined ? undefined : profiles[profile];
+  const named = profile === undefined ? undefined : profiles[profile];
+  const members = named && [...expand(named, resolved)];
   return Object.keys(assets).filter(
     (name) =>
       assets[name]!.enabled &&
@@ -33,10 +37,19 @@ export function runningPeers(
   );
 }
 
-/** Decide which instances a command concerns (specs/03 §5). */
+/** Instances with everything they require, directly or not. */
+function expand(names: readonly string[], resolved?: ResolvedInstances): Set<string> {
+  return withProviders(names, (name) => Object.values(resolved?.get(name)?.providers ?? {}));
+}
+
+/**
+ * Decide which instances a command concerns (specs/03 §5). With `resolved`, the result includes
+ * what the chosen instances require.
+ */
 export function selectInstances(
   project: ProjectFile,
   { targets = [], profile }: { targets?: readonly string[]; profile?: string | undefined } = {},
+  resolved?: ResolvedInstances,
 ): Selection {
   const { assets, profiles } = project;
   if (profile !== undefined && !Object.hasOwn(profiles, profile)) {
@@ -67,9 +80,15 @@ export function selectInstances(
   const applied = profile ?? (implicit ? DEFAULT_PROFILE : undefined);
   const wanted =
     targets.length > 0 ? targets : applied === undefined ? undefined : profiles[applied]!;
+  const members =
+    wanted &&
+    expand(
+      wanted.filter((name) => assets[name]!.enabled),
+      resolved,
+    );
   return {
     instances: Object.keys(assets).filter(
-      (name) => assets[name]!.enabled && (wanted?.includes(name) ?? true),
+      (name) => assets[name]!.enabled && (members?.has(name) ?? true),
     ),
     ...(applied === undefined ? {} : { profile: applied }),
     scoped: targets.length > 0 || profile !== undefined,

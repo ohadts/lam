@@ -17,6 +17,7 @@ import {
   instanceParameters,
   registryInput,
 } from "./instance.js";
+import { type Requirements, resolveRequirements } from "./requirements.js";
 import type { ManifestCache } from "./manifest-cache.js";
 import type { Resolver } from "./resolver.js";
 import type { ImageMetadataSource } from "./sources.js";
@@ -30,6 +31,10 @@ export interface ResolvedInstance {
   spec: InstanceSpec;
   params: Record<string, unknown>;
   images: LockEntry["images"];
+  /** Instance behind each requirement, by alias. */
+  providers: Readonly<Record<string, string>>;
+  /** Owner, for a private instance LAM added (specs/04 §4). */
+  managedBy?: string;
 }
 
 export type ResolvedInstances = ReadonlyMap<string, ResolvedInstance>;
@@ -48,6 +53,8 @@ export interface LockInput {
 
 export interface LockResult {
   lock: LockFile;
+  /** lam.yaml with the private instances. Use it wherever instances are selected or planned. */
+  project: ProjectFile;
   instances: ResolvedInstances;
   /** Changes the user did not ask for, such as an edited local manifest. */
   notices: string[];
@@ -77,30 +84,34 @@ export function renderLock(lock: LockFile): string {
  * including image pins whose tag has moved since (specs/03 §2).
  */
 export async function lockProject(input: LockInput): Promise<LockResult> {
-  const { project, previous, resolver, gate, images, platform } = input;
+  const { previous, resolver, gate, images, platform } = input;
   const notices: string[] = [];
-  const assets = new Map<string, ResolvedAsset>();
-  for (const [name, { use }] of Object.entries(project.assets)) {
+  const load = async (name: string, use: string): Promise<ResolvedAsset> => {
     const entry = previous?.assets[name];
     // A built-in keeps its locked manifest even if its software version changes: only an
     // explicit update moves it.
     const keep = entry && (entry.ref === use || sameBuiltin(entry, use));
-    let asset = keep ? await resolver.locked(entry, { fetch: true }) : undefined;
+    const asset = keep ? await resolver.locked(entry, { fetch: true }) : undefined;
     if (asset && entry?.source === "file" && !matchesLock(asset, entry)) {
       notices.push(`${name}: ${use} has changed, lam.lock is updated`);
     }
-    asset ??= await resolver.resolve(use);
-    assets.set(name, asset);
+    return asset ?? (await resolver.resolve(use));
+  };
+  const assets = new Map<string, ResolvedAsset>();
+  for (const [name, { use }] of Object.entries(input.project.assets)) {
+    assets.set(name, await load(name, use));
   }
-
-  const instances = resolveInstances(input, assets);
+  const requirements = await resolveRequirements(input.project, assets, load);
+  const { project, managedBy } = requirements;
+  const instances = resolveInstances(input.doc, requirements, assets);
   const pins = new Map<string, LockEntry["images"][string]>();
   for (const entry of Object.values(previous?.assets ?? {})) {
     for (const image of Object.values(entry.images)) pins.set(image.ref, image);
   }
   const lock: LockFile = { lockVersion: 1, assets: {} };
   const resolved = new Map<string, ResolvedInstance>();
-  for (const [name, { asset, spec, params }] of instances) {
+  for (const [name, instance] of instances) {
+    const { asset, params } = instance;
     const own = previous?.assets[name]?.images ?? {};
     const pinned: LockEntry["images"] = {};
     const platforms = asset.manifest.spec.platforms ?? DEFAULT_PLATFORMS;
@@ -119,10 +130,10 @@ export async function lockProject(input: LockInput): Promise<LockResult> {
       pins.set(ref, image);
       pinned[service] = image;
     }
-    lock.assets[name] = lockEntry(project, name, asset, params, pinned);
-    resolved.set(name, { asset, spec, params, images: pinned });
+    lock.assets[name] = lockEntry(project, name, asset, params, pinned, managedBy.get(name));
+    resolved.set(name, { ...instance, images: pinned });
   }
-  return { lock: LockFileSchema.parse(lock), instances: resolved, notices };
+  return { lock: LockFileSchema.parse(lock), project, instances: resolved, notices };
 }
 
 /**
@@ -130,7 +141,7 @@ export async function lockProject(input: LockInput): Promise<LockResult> {
  * found locally are reported before anything is downloaded.
  */
 export async function verifyLock(input: Omit<LockInput, "images" | "gate">): Promise<LockResult> {
-  const { project, previous, resolver, platform } = input;
+  const { previous, resolver, platform } = input;
   const fail = (problems: string[]): never => {
     throw new LamError(
       "LAM_E_LOCK_MISMATCH",
@@ -141,28 +152,62 @@ export async function verifyLock(input: Omit<LockInput, "images" | "gate">): Pro
   if (!previous) return fail(["lam.lock is missing"]);
 
   const problems: string[] = [];
-  for (const name of Object.keys(previous.assets)) {
-    if (!Object.hasOwn(project.assets, name)) problems.push(`${name}: is not in lam.yaml`);
+  for (const [name, { managedBy }] of Object.entries(previous.assets)) {
+    if (managedBy !== undefined || Object.hasOwn(input.project.assets, name)) continue;
+    problems.push(`${name}: is not in lam.yaml`);
   }
-  const assets = new Map<string, ResolvedAsset>();
+  const loaded = new Map<string, ResolvedAsset>();
   for (const fetch of [false, true]) {
-    for (const [name, { use }] of Object.entries(project.assets)) {
+    const load = async (name: string, use: string): Promise<ResolvedAsset | undefined> => {
       const entry = previous.assets[name];
-      if (assets.has(name)) continue;
+      const known = loaded.get(name);
+      if (known) return known;
       if (!entry) problems.push(`${name}: is not locked`);
       else if (entry.ref !== use) problems.push(`${name}: is locked as ${entry.ref}, not ${use}`);
       else {
         const asset = await resolver.locked(entry, { fetch });
-        if (!asset) continue;
+        if (!asset) return undefined;
         if (!matchesLock(asset, entry)) problems.push(`${name}: ${use} has changed`);
-        assets.set(name, asset);
+        loaded.set(name, asset);
+        return asset;
       }
+      return undefined;
+    };
+    const assets = new Map<string, ResolvedAsset>();
+    for (const [name, { use }] of Object.entries(input.project.assets)) {
+      const asset = await load(name, use);
+      if (asset) assets.set(name, asset);
     }
     if (problems.length > 0) return fail(problems);
-    const instances = resolveInstances(input, assets);
+    // A provider that is not loaded yet looks as if it were missing.
+    const complete = assets.size === Object.keys(input.project.assets).length;
+    const requirements = complete
+      ? await resolveRequirements(input.project, assets, load)
+      : {
+          project: input.project,
+          providers: new Map<string, Record<string, string>>(),
+          managedBy: new Map<string, string>(),
+          issues: [],
+        };
+    if (problems.length > 0) return fail(problems);
+    const { project, managedBy } = requirements;
+    const instances = resolveInstances(input.doc, requirements, assets);
+    if (complete) {
+      for (const [name, entry] of Object.entries(previous.assets)) {
+        if (entry.managedBy === managedBy.get(name)) continue;
+        problems.push(`${name}: is locked for ${entry.managedBy ?? "lam.yaml"}, which changed`);
+      }
+    }
     for (const [name, { asset, params }] of instances) {
       const entry = previous.assets[name]!;
-      const { inputDigest } = lockEntry(project, name, asset, params, entry.images);
+      const { inputDigest } = lockEntry(
+        project,
+        name,
+        asset,
+        params,
+        entry.images,
+        managedBy.get(name),
+      );
       if (inputDigest !== entry.inputDigest) {
         problems.push(`${name}: its settings changed what must be locked`);
         continue;
@@ -178,13 +223,13 @@ export async function verifyLock(input: Omit<LockInput, "images" | "gate">): Pro
     }
     if (problems.length > 0) return fail(problems);
     if (assets.size === Object.keys(project.assets).length) {
-      const complete = new Map(
+      const all = new Map(
         [...instances].map(([name, instance]) => [
           name,
           { ...instance, images: previous.assets[name]!.images },
         ]),
       );
-      return { lock: previous, instances: complete, notices: [] };
+      return { lock: previous, project, instances: all, notices: [] };
     }
   }
   return fail(["some assets could not be loaded"]);
@@ -202,10 +247,11 @@ export async function cacheAssets(
 
 /** Validate instances against their manifests and fill in parameters. Reports every problem. */
 function resolveInstances(
-  { doc, project }: Pick<LockInput, "doc" | "project">,
+  doc: YamlFile,
+  { project, providers, managedBy, issues: unmet }: Requirements,
   assets: ReadonlyMap<string, ResolvedAsset>,
 ): Map<string, Omit<ResolvedInstance, "images">> {
-  const issues: Issue[] = [];
+  const issues: Issue[] = [...unmet];
   const specs: Record<string, InstanceSpec> = {};
   for (const [name, spec] of Object.entries(project.assets)) {
     const asset = assets.get(name);
@@ -224,9 +270,19 @@ function resolveInstances(
     );
   }
   return new Map(
-    [...assets].map(([name, asset]) => {
-      const spec = specs[name]!;
-      return [name, { asset, spec, params: instanceParameters(spec, asset.manifest) }];
+    Object.entries(specs).map(([name, spec]) => {
+      const asset = assets.get(name)!;
+      const owner = managedBy.get(name);
+      return [
+        name,
+        {
+          asset,
+          spec,
+          params: instanceParameters(spec, asset.manifest),
+          providers: providers.get(name) ?? {},
+          ...(owner === undefined ? {} : { managedBy: owner }),
+        },
+      ];
     }),
   );
 }
@@ -237,6 +293,7 @@ function lockEntry(
   asset: ResolvedAsset,
   params: Record<string, unknown>,
   images: LockEntry["images"],
+  managedBy: string | undefined,
 ): LockEntry {
   const { use } = project.assets[name]!;
   const { metadata, spec } = asset.manifest;
@@ -244,6 +301,7 @@ function lockEntry(
   return {
     ref: use,
     source,
+    ...(managedBy === undefined ? {} : { managedBy }),
     ...(git ? { git } : {}),
     ...(npm ? { npm } : {}),
     // Only what decides which artifacts are locked. Other parameters may change freely.

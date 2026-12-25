@@ -16,7 +16,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 02 | CLI shell & install | done | e251f2a | All ACs pass; none needs Docker. Image digests come from fixtures until stage 03 (ADR-121) |
 | 03 | Runtime engine | done | 8effb72 | All ACs pass with Docker 28.4.0 on Windows and 28.5 on Linux; the Compose snapshot on macOS and Linux runs in CI |
 | 04 | Connections & env | done | 7517a87 | All ACs pass with Docker 28.4.0 on Windows; macOS signals run in CI |
-| 05 | Core catalog | todo | | |
+| 05 | Core catalog | in-progress | | |
 | 06 | Data lifecycle | todo | | |
 | 07 | HTTP mocks | todo | | |
 | 08 | Azure assets | todo | | |
@@ -180,6 +180,15 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - `applyPlan` writes env files last (`writeOutputs`). Seeds of stage 06 belong before that.
 - Assets with `requires` are still refused in the planner. When they come, `runningPeers` must add the providers of a profile (specs/03 §5).
 - `examples/spring-minimal` is the reduced example; stage 08 exercises `examples/lam.yaml`.
+
+## Stage 05 — Core catalog
+**Plan:**
+- [x] Requirements: named, shared and private providers; start, stop and replacement order
+- [x] Generator runtime, approvals and `--allow-generators`
+- [x] Conformance harness in testkit
+- [x] The nine assets with README and conformance test
+- [x] Release index, `pnpm catalog:check-images` and its CI step
+- [ ] All Docker suites green
 
 <!-- Copy this block for each stage as you start it -->
 

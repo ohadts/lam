@@ -1,4 +1,7 @@
 import { homedir } from "node:os";
+import { isSeq, parseDocument } from "yaml";
+import { withSharedFileLock } from "../state/project-lock.js";
+import { writeFileAtomic } from "../util/atomic.js";
 import { isAbsolute, join, resolve } from "node:path";
 import { LamError } from "../errors/lam-error.js";
 import { fromZodIssues, issuesToError } from "../issues.js";
@@ -21,6 +24,33 @@ export async function loadGlobalConfig(home: string): Promise<GlobalConfig> {
   const { model, issues } = parseMachineFile("config", text, path);
   if (!model) throw issuesToError(issues, path);
   return model;
+}
+
+/**
+ * Add entries to a list in the global configuration. The file may have been written by hand, so
+ * its comments and everything else stay.
+ */
+export async function updateGlobalConfig(
+  home: string,
+  field: "generatorApprovals" | "acceptedEulas",
+  entries: readonly GlobalConfig["generatorApprovals" | "acceptedEulas"][number][],
+): Promise<void> {
+  const path = join(home, "config.yaml");
+  await withSharedFileLock(`${path}.lock`, async () => {
+    // Refuse to extend a file LAM cannot read.
+    await loadGlobalConfig(home);
+    const document = parseDocument((await readTextIfExists(path)) ?? "");
+    const present = document.get(field);
+    for (const entry of entries) {
+      if (isSeq(present)) present.add(document.createNode(entry));
+      else
+        document.setIn(
+          [field],
+          [...((document.toJS() as GlobalConfig | null)?.[field] ?? []), entry],
+        );
+    }
+    await writeFileAtomic(path, document.toString({ lineWidth: 0 }), { mode: 0o600 });
+  });
 }
 
 export interface EffectiveSettings {

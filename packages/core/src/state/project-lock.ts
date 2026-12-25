@@ -1,6 +1,7 @@
 import { rmSync } from "node:fs";
 import { mkdir, open, readFile, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { LamError } from "../errors/lam-error.js";
 import { errorCode, retryTransient } from "../util/atomic.js";
 import { STATE_DIR, ensureStateDir } from "./state-store.js";
@@ -60,6 +61,34 @@ export async function withFileLock<Result>(
   } finally {
     await retryTransient(() => rm(path, { force: true }));
     held.delete(path);
+  }
+}
+
+const WAIT_MS = 10_000;
+
+/** Like `withFileLock`, but wait for other processes. For short changes to shared files. */
+export async function withSharedFileLock<Result>(
+  path: string,
+  action: () => Promise<Result>,
+  options: ProjectLockOptions = {},
+): Promise<Result> {
+  const deadline = Date.now() + WAIT_MS;
+  for (;;) {
+    let acquired = false;
+    try {
+      return await withFileLock(
+        path,
+        () => {
+          acquired = true;
+          return action();
+        },
+        options,
+      );
+    } catch (error) {
+      const busy = !acquired && error instanceof LamError && error.code === "LAM_E_LOCKED";
+      if (!busy || Date.now() > deadline) throw error;
+      await sleep(20 + Math.random() * 40);
+    }
   }
 }
 

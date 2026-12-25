@@ -131,6 +131,16 @@ function checkStructure(spec: AssetSpec, raw: unknown): Issue[] {
       seenVolumes.add(volume.name);
     });
 
+    service.files.forEach(({ generated }, index) => {
+      if (generated === undefined || spec.generator) return;
+      add(
+        "LAM_E_REFERENCE_UNKNOWN",
+        "a generated file needs a generator",
+        [...base, "files", index, "generated"],
+        "set spec.generator to the module that returns it",
+      );
+    });
+
     const { readiness } = service;
     if (service.ports.length > 0 && getIn(raw, [...base, "readiness"]) === undefined) {
       add(

@@ -410,7 +410,9 @@ function recordApplied(
     if (!created.has(key) && running.get(key)?.fingerprint !== record.fingerprint) continue;
     state.services[key] = { ...state.services[key], ...record };
   }
-  for (const { name, hooks, services } of plan.instances) {
+  for (const { name, hooks, services, managedBy } of plan.instances) {
+    if (managedBy !== undefined) state.instances[name] = { ...state.instances[name], managedBy };
+    else delete state.instances[name]?.managedBy;
     // Containers that keep running also keep the steps they were created with.
     const known = state.instances[name]?.preStop !== undefined;
     if (known && !services.some(({ key }) => created.has(key))) continue;

@@ -1,0 +1,152 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "kafka",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:08a0eb8948e190257b8bff5a4cd397ea9731b675713a172ef1d8c67a5349bc7c"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "apache/kafka:3.9.2",
+            "digest": "sha256:945208d2ea80b1ce75cf0d622e3ae5c8920a9dc762cfebbe237ff653e401609b",
+            "reference": "apache/kafka:3.9.2@sha256:945208d2ea80b1ce75cf0d622e3ae5c8920a9dc762cfebbe237ff653e401609b"
+          },
+          "env": {
+            "KAFKA_NODE_ID": 1,
+            "KAFKA_PROCESS_ROLES": "broker,controller",
+            "KAFKA_CONTROLLER_QUORUM_VOTERS": "1@localhost:9093",
+            "KAFKA_CONTROLLER_LISTENER_NAMES": "CONTROLLER",
+            "KAFKA_LISTENERS": "INTERNAL://:9092,CONTROLLER://localhost:9093,HOST://:9094",
+            "KAFKA_ADVERTISED_LISTENERS": "INTERNAL://it-main:9092,HOST://127.0.0.1:9092",
+            "KAFKA_LISTENER_SECURITY_PROTOCOL_MAP": "INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT",
+            "KAFKA_INTER_BROKER_LISTENER_NAME": "INTERNAL",
+            "KAFKA_LOG_DIRS": "/var/lib/kafka/data",
+            "KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR": 1,
+            "KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR": 1,
+            "KAFKA_TRANSACTION_STATE_LOG_MIN_ISR": 1,
+            "KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS": 0,
+            "KAFKA_HEAP_OPTS": "-Xms256m -Xmx512m"
+          },
+          "command": [],
+          "ports": [
+            {
+              "name": "kafka",
+              "container": 9094,
+              "host": 9092,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [
+            {
+              "key": "it/data",
+              "name": "data",
+              "target": "/var/lib/kafka/data"
+            }
+          ],
+          "files": [
+            {
+              "target": "/opt/lam/topics.txt",
+              "path": "generated/it/main/77b334b6-topics.txt",
+              "directory": false,
+              "entries": [
+                {
+                  "path": "generated/it/main/77b334b6-topics.txt",
+                  "encoding": "utf8",
+                  "content": ""
+                }
+              ]
+            }
+          ],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "log": {
+                  "pattern": "Kafka Server started"
+                }
+              }
+            ],
+            "intervalMs": 1000,
+            "timeoutMs": 5000,
+            "retries": 90,
+            "startPeriodMs": 0
+          },
+          "memory": "1Gi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:0eeee696475c50e5d3befb69b275a70daebecf51d5fa7f389dab332ed72a61d8",
+            "env": "sha256:5ad5f1df68a58810b6e1f8dbe94b83248674542f942884b8cfb059ffd4dfbcaf",
+            "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "ports": "sha256:1e990d208a92786ca0cbeb323785d5a4413fd766c3f1832bff5d273b9e5fee2c",
+            "volumes": "sha256:2532a310d50d2cd266b3882d52aa4887a5582c6c67c08d9f450dfee5fee6af03",
+            "files": "sha256:9c98d4f88b542fb9ab74ad318ba393f200078714ade4864cffd294ac962d8a33",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:e3011aa0bfa33bc017412af0792114086560e6ef2f3ba9b60bbaf82ad004617f"
+          },
+          "fingerprint": "sha256:421e9370ac40fa7a08a8e2144997f4f6dba72a737a8d587ff9919c400d26d19a"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "host": "127.0.0.1",
+          "port": 9092,
+          "bootstrapServers": "127.0.0.1:9092"
+        },
+        "internal": {
+          "host": "it-main",
+          "port": 9092,
+          "bootstrapServers": "it-main:9092"
+        }
+      },
+      "shell": {
+        "service": "main",
+        "command": [
+          "bash",
+          "-c",
+          "export PATH=/opt/kafka/bin:$PATH KAFKA_HEAP_OPTS=-Xmx128m; echo 'Try kafka-topics.sh --bootstrap-server localhost:9092 --list'; exec bash"
+        ]
+      },
+      "hooks": {
+        "postStart": [
+          {
+            "name": "create the topics",
+            "exec": {
+              "service": "main",
+              "command": [
+                "bash",
+                "-c",
+                "export KAFKA_HEAP_OPTS=-Xmx128m\ntopics() { /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 \"$@\"; }\n[ -s /opt/lam/topics.txt ] || exit 0\nwhile read -r name partitions; do\n  [ -n \"$name\" ] || continue\n  topics --create --if-not-exists --topic \"$name\" --partitions \"$partitions\" </dev/null || exit 1\n  actual=$(topics --describe --topic \"$name\" </dev/null | sed -n 's/.*PartitionCount: *\\([0-9]*\\).*/\\1/p')\n  if [ \"$partitions\" -gt \"$actual\" ]; then\n    topics --alter --topic \"$name\" --partitions \"$partitions\" </dev/null || exit 1\n  fi\ndone < /opt/lam/topics.txt\n"
+              ]
+            }
+          }
+        ],
+        "preStop": []
+      },
+      "secrets": [],
+      "compatibility": "kafka-3.9"
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "KAFKA_BOOTSTRAP_SERVERS": "127.0.0.1:9092"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:43b9a080bc19b4542800f7bd528a6a9dcc523bdb5ce1b4f1630521224f798254"
+}

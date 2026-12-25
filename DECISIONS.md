@@ -310,3 +310,61 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 - Windows has no signals to forward, so there LAM ends the process tree with `taskkill /T /F`.
 - LAM waits for the program however long it takes.
 - `pg` is a development dependency, for the test that connects to PostgreSQL.
+
+### ADR-132 — How requirements are met
+**Status:** provisional
+**Context:** specs/04 §4 leaves open when LAM brings a provider of its own and what the application sees of it.
+**Decision:**
+- In this order: the instance named in `_requires`; the only enabled instance of the asset; a private instance, if the manifest says `autoInstall: true`. Otherwise the command fails, also when several instances would do.
+- A private instance is called `<instance>-<alias>` and uses the defaults of its asset. It is in `lam.lock` with `managedBy`, never in `lam.yaml`. `lam list` shows it below its owner.
+- Private instances add no variables to the application. `lam outputs` still works for them.
+- Requirements of disabled instances are not checked.
+- `down`, `uninstall` and `down --profile` refuse to take away a provider that a running instance uses. `uninstall` also refuses while an enabled instance in `lam.yaml` requires it, unless the project cannot be resolved offline.
+- When a provider is replaced, its running consumers are replaced too, and join the selection if they were not part of it.
+
+### ADR-133 — Generators
+**Status:** provisional
+**Context:** specs/04 §5 does not say how generated files get into a container, or what an approval belongs to.
+**Decision:**
+- A `files[]` entry has a third form, `generated: <path>`, which names a file the generator returned. A file nobody returned is an error.
+- `env` applies to every service. A name the manifest also sets is an error. If the asset has a secret parameter with a value, everything the generator returned counts as secret.
+- The module has one `export default` and no imports. It gets JSON and returns JSON. `Date`, `Math.random`, promises and `console` are missing, so that equal input gives equal files and nothing runs after the call.
+- An approval names the source (path, or Git/npm location without version) and a digest over the manifest and all its files. It is written to `~/.lam/config.yaml`, keeping comments there.
+- A dry run with `--allow-generators` runs the code but stores nothing.
+- The vm context limits accidents. It is not a sandbox, which is why approval comes first.
+
+### ADR-134 — Host ports and optional mounts in manifests
+**Status:** spec-deviation
+**Context:** Kafka announces its own address, so its container has to know the host port. It also needs separate ports for the host and for containers. Keycloak imports a realm only if the project has one.
+**Decision:**
+- `service.<svc>.hostPorts.<name>` is the published port in both views.
+- A port may have `internal`, the port other containers use when it differs from the published one.
+- A mount whose source is exactly one parameter without a value is left out.
+- A mount may lie inside a volume, as files already could.
+
+### ADR-135 — MinIO image
+**Status:** spec-deviation
+**Context:** specs/05 names `minio/minio`. MinIO no longer publishes images: neither Docker Hub nor quay.io has them.
+**Decision:** Use `pgsty/minio`, a maintained community build for amd64 and arm64 of the same source, pinned to a release tag. The digest in `lam.lock` pins the content. The README of the asset says so.
+
+### ADR-136 — Image tags in the catalog
+**Status:** provisional
+**Context:** specs/05 asks for minor or patch tags, while its table has `postgres:<v>-alpine` and `@16` selects a major version.
+**Decision:** Assets whose version the user selects use the tag of that release series (`postgres:16-alpine`, `mysql:8.4`, `mongo:7.0`). The others are pinned to a minor or patch tag. `lam.lock` pins the digest in both cases, so a project does not change until `lam update`.
+
+### ADR-137 — Release index
+**Status:** provisional
+**Decision:** `packages/catalog/release-index.json` lists the digests of every released built-in and is bundled into the CLI. `pnpm generate` updates entries of the version in development and refuses to change those of earlier ones. A test fails when the file is out of date.
+
+### ADR-138 — Conformance tests
+**Status:** provisional
+**Decision:**
+- `test.spec.ts` of each asset runs in two vitest projects: steps 1–2 in `unit`, steps 3, 4 and 7 in `integration`. The plan snapshot is `fixtures/plan.json`.
+- The harness in testkit uses core and gets the runtime from the caller. Assets that keep data are also stopped and started again, to see that the data survives.
+- Test files and fixtures are not published.
+- `pg`, `mysql2`, `mongodb`, `ioredis`, `amqplib`, `kafkajs`, `minio` and `nodemailer` are development dependencies of the catalog.
+
+### ADR-139 — Spring property names
+**Status:** provisional
+**Context:** Spring Boot 4 renamed `spring.data.mongodb.uri` to `spring.mongodb.uri`.
+**Decision:** Assets use the names of Spring Boot 4.2 and Spring Cloud AWS 4.2, recorded in `packages/catalog/spring-properties.json`, which a test compares with the manifests. MongoDB sets both names, so that Spring Boot 3 works too.

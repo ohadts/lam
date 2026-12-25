@@ -47,6 +47,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm catalog:check-images
       - run: pnpm test:integration
         env:
           LAM_TEST_DOCKER: required

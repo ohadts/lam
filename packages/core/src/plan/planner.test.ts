@@ -196,7 +196,7 @@ it("AC-02.8: the hash does not depend on where the project is or on the platform
   expect(JSON.stringify(first.plan)).toContain("/home/me/shop");
   // The same on every operating system. Changes only when the plan format does.
   expect(first.plan.hash).toMatchInlineSnapshot(
-    `"sha256:a98d87ac5a3b549e9834b6a42f13646309455f946f556614243be1bf10b84db6"`,
+    `"sha256:eda3fe4a1e0abebb35e7a8bdc62ef4ccfe7b09e152d24b751de3b21a7c013eca"`,
   );
   const changed = await space.plan("assets: { a: { use: db, with: { password: x } } }");
   expect(changed.plan.hash).not.toBe(first.plan.hash);
@@ -362,5 +362,37 @@ describe("AC-02.20: files", () => {
     const service = "      files: [{ target: /x, source: ./nothing }]";
     const space = await Workspace.create({ "db/asset.lam.yaml": manifestText({ service }) });
     await expect(space.plan("assets: { a: { use: db } }")).rejects.toThrow("missing");
+  });
+});
+
+describe("ports and mounts of single assets", () => {
+  it("tells a service its host port, and other containers the port meant for them", async () => {
+    const manifest = manifestText({
+      service: '      command: ["${service.main.hostPorts.sql}"]',
+    }).replace("container: 5432,", "container: 9094, internal: 9092,");
+    const space = await Workspace.create({ "db/asset.lam.yaml": manifest });
+    const { plan } = await space.plan("assets: { a: { use: db, ports: { sql: 7000 } } }");
+    const [instance] = plan.instances;
+    expect(instance!.services[0]!.command[0]!.value).toBe(7000);
+    expect(instance!.services[0]!.ports[0]).toMatchObject({ container: 9094, host: 7000 });
+    expect(instance!.outputs.host.port!.value).toBe(7000);
+    expect(instance!.outputs.internal.port!.value).toBe(9092);
+  });
+
+  it("leaves out a mount whose path was not given, and requires the path otherwise", async () => {
+    const manifest = manifestText({
+      service: '      mounts: [{ source: "${params.realm}", target: /data/realm.json }]',
+    }).replace("    names:", "    realm: { type: string }\n    names:");
+    const space = await Workspace.create({ "db/asset.lam.yaml": manifest });
+    const mounts = async (given: string) =>
+      (await space.plan(`assets: { a: { use: db, with: { ${given} } } }`)).plan.instances[0]!
+        .services[0]!.mounts;
+    expect(await mounts("")).toEqual([]);
+    expect(await mounts("realm: ./config/realm.json")).toEqual([
+      { source: "config/realm.json", target: "/data/realm.json" },
+    ]);
+    await expect(mounts("realm: ../realm.json")).rejects.toMatchObject({
+      code: "LAM_E_PATH_ESCAPE",
+    });
   });
 });

@@ -7,6 +7,7 @@ import {
   type Plan,
   type StateFile,
   applyPlan,
+  assertNotInUse,
   ensureImages,
   instanceOfKey,
   lamHome,
@@ -18,6 +19,7 @@ import {
   stopServices,
   suggestionHint,
   updateProjectsRegistry,
+  withProviders,
   withProjectLock,
 } from "@lam/core";
 import { type Context, type Project, createToolbox, openProject, readProject } from "../context.js";
@@ -30,6 +32,7 @@ import { type Session, inspectProject, prepareSession, stateWriter } from "../se
 
 export interface UpOptions {
   recreate?: boolean;
+  allowGenerators?: boolean;
   waitTimeout?: string;
   dryRun?: boolean;
 }
@@ -80,6 +83,7 @@ export async function up(
     const session = await prepareSession(context, project, {
       targets,
       recreate: options.recreate ?? false,
+      allowGenerators: options.allowGenerators ?? false,
     });
     const changed = await applySession(context, session, options, "up");
     await printStatus(context, session, changed);
@@ -101,6 +105,11 @@ export async function applySession(
     );
   }
   noteOmitted(context, plan.env);
+  const dependents = changes.services.filter(({ reasons }) => reasons[0]?.startsWith("uses "));
+  if (dependents.length > 0) {
+    const names = [...new Set(dependents.map(({ service }) => instanceOfKey(service)))];
+    reporter.notice(`also restarting ${names.join(", ")}: ${dependents[0]!.reasons[0]}`);
+  }
   for (const { from, to } of changes.renames) {
     reporter.warn(
       `${from} looks renamed to ${to}. ${to} starts with empty storage; the data of ${from} is kept`,
@@ -337,7 +346,7 @@ function assertKnown(names: readonly string[], project: Project, running: Iterab
 export async function stopInstances(
   context: Context,
   project: Project,
-  names: readonly string[] | undefined,
+  requested: readonly string[] | undefined,
   options: DownOptions & { kind: "down" | "restart" | "uninstall" },
 ): Promise<{ state: StateFile; stopped: string[]; volumes: string[]; cancelled: boolean }> {
   const { reporter, signal } = context;
@@ -346,9 +355,18 @@ export async function stopInstances(
     runtime.detect(),
     inspectProject(context, project, runtime),
   ]);
+  let names = requested;
+  if (requested && options.kind !== "restart") {
+    // Private instances go with the last one that uses them.
+    names = withPrivate(requested, state);
+    assertNotInUse(names, activeUses(state, observed.services), {
+      verb: options.kind === "uninstall" ? "remove" : "stop",
+      command: options.kind === "uninstall" ? "lam uninstall" : "lam down",
+    });
+  }
   const inScope = (key: string): boolean => names?.includes(instanceOfKey(key)) ?? true;
   assertKnown(
-    names ?? [],
+    requested ?? [],
     project,
     observed.services.map(({ key }) => instanceOfKey(key)),
   );
@@ -440,6 +458,29 @@ export async function down(
   });
 }
 
+/** Which instances the running ones use, as recorded when they were started. */
+function activeUses(
+  { services }: StateFile,
+  containers: readonly ObservedService[],
+): [string, string[]][] {
+  return containers
+    .filter(({ status }) => status === "running" || status === "restarting")
+    .map(({ key }): [string, string[]] => {
+      const instance = instanceOfKey(key);
+      const used = services[key]?.dependsOn.map(instanceOfKey) ?? [];
+      return [instance, used.filter((name) => name !== instance)];
+    });
+}
+
+/** Some instances and the private ones that belong to them. */
+function withPrivate(names: readonly string[], { instances }: StateFile): string[] {
+  return [
+    ...withProviders(names, (owner) =>
+      Object.keys(instances).filter((name) => instances[name]!.managedBy === owner),
+    ),
+  ];
+}
+
 /** Some instances and everything running that depends on them, directly or not. */
 function withConsumers(names: readonly string[], state: StateFile): string[] {
   const found = new Set(names);
@@ -465,6 +506,10 @@ export async function restart(context: Context, targets: readonly string[]): Pro
       { runtime: before.runtime, gate: before.toolbox.gate, emit: eventPrinter(context.reporter) },
       plannedServices(before.plan).filter(({ key }) => names.includes(instanceOfKey(key))),
     );
+    const consumers = names.filter((name) => !before.selection.instances.includes(name));
+    if (consumers.length > 0) {
+      context.reporter.notice(`also restarting ${consumers.join(", ")}, because of what they use`);
+    }
     await stopInstances(context, project, names, { kind: "restart" });
     const session = await prepareSession(context, project, { targets: names, approved });
     await printStatus(context, session, await applySession(context, session, {}, "restart"));
@@ -529,10 +574,15 @@ function describeChanges(
 async function dryRun(
   context: Context,
   targets: readonly string[],
-  { recreate = false }: UpOptions,
+  { recreate = false, allowGenerators = false }: UpOptions,
 ): Promise<void> {
   const project = await openProject(context.cwd);
-  const session = await prepareSession(context, project, { targets, recreate, preview: true });
+  const session = await prepareSession(context, project, {
+    targets,
+    recreate,
+    allowGenerators,
+    preview: true,
+  });
   const { changes, plan, runtime } = session;
   const { settings } = await createToolbox(context, project);
   const starting = new Set(

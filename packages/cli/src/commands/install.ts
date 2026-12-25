@@ -2,6 +2,7 @@ import {
   type EditOperation,
   LamError,
   type LamErrorCode,
+  assertNotInUse,
   type LockResult,
   type ParameterDefinition,
   type ResolvedAsset,
@@ -19,6 +20,7 @@ import {
   renderLock,
   selectInstances,
   verifyLock,
+  withProviders,
   withProjectLock,
   writeFileAtomic,
 } from "@lam/core";
@@ -30,6 +32,7 @@ import {
   lamYamlPath,
   lockPath,
   openProject,
+  ownerOf,
   previewState,
   readLock,
   readProject,
@@ -41,12 +44,14 @@ import {
 import { type Session, inspectProject, prepareSession } from "../session.js";
 import { applySession, eventPrinter, stopInstances } from "./lifecycle.js";
 import { refreshEnvFiles } from "./env.js";
+import { newApprovals, saveApprovals } from "../generators.js";
 
 export interface InstallOptions {
   as?: string;
   with?: string[];
   port?: string[];
   frozenLockfile?: boolean;
+  allowGenerators?: boolean;
   /** False with `--no-up`. */
   up?: boolean;
 }
@@ -65,7 +70,7 @@ export async function install(
     if (refs.length > 0 || edits) {
       throw usage("--frozen-lockfile cannot be combined with references, --as, --with or --port");
     }
-    return installFrozen(context);
+    return installFrozen(context, options);
   }
   if (edits && refs.length !== 1) {
     throw usage("--as, --with and --port need exactly one reference");
@@ -97,9 +102,12 @@ export async function install(
     const { reporter } = context;
     const { platform } = await toolbox.runtime.detect();
     const result = await lock(context, edited, toolbox, platform);
+    const approvals = await requestedApprovals(edited, result, toolbox, added, options);
+    toolbox.generatorApprovals = [...toolbox.generatorApprovals, ...approvals];
     await checkPlans(context, edited, result, toolbox, platform, added);
     await fetchImages(context, edited, result, toolbox, platform, added);
     await cacheAssets(toolbox.cache, result.instances);
+    await saveApprovals(context, approvals);
     const changed = await saveProject(project, edited.doc, renderLock(result.lock));
 
     const state = await recoverState(context, edited);
@@ -125,19 +133,43 @@ export async function install(
   });
 }
 
-async function installFrozen(context: Context): Promise<void> {
+/** Approvals given with --allow-generators: for the new instances, or for all enabled ones. */
+async function requestedApprovals(
+  project: Project,
+  { project: complete, instances }: Pick<LockResult, "project" | "instances">,
+  { generatorApprovals }: Toolbox,
+  added: readonly string[],
+  { allowGenerators }: InstallOptions,
+) {
+  if (!allowGenerators) return [];
+  const names = selectAll(complete, instances, added);
+  return newApprovals(project, instances, names, generatorApprovals);
+}
+
+/** New instances and what they need, or all enabled ones. */
+function selectAll(
+  { assets }: LockResult["project"],
+  instances: LockResult["instances"],
+  added: readonly string[],
+): string[] {
+  if (added.length === 0) return Object.keys(assets).filter((name) => assets[name]!.enabled);
+  return [...withProviders(added, (name) => Object.values(instances.get(name)?.providers ?? {}))];
+}
+
+async function installFrozen(context: Context, options: InstallOptions): Promise<void> {
   const project = await openProject(context.cwd);
   const toolbox = await createToolbox(context, project);
   const { platform } = await toolbox.runtime.detect();
-  const { instances, lock: verified } = await verifyLock({
+  const result = await verifyLock({
     doc: project.doc,
     project: project.model,
     previous: await readLock(project.dir),
     resolver: toolbox.resolver,
     platform,
   });
+  const { instances, lock: verified } = result;
   await cacheAssets(toolbox.cache, instances);
-  const result = { instances, lock: verified };
+  await saveApprovals(context, await requestedApprovals(project, result, toolbox, [], options));
   await fetchImages(context, project, result, toolbox, platform, []);
   context.reporter.success("lam.lock matches the project");
   context.reporter.result(
@@ -155,13 +187,13 @@ async function installFrozen(context: Context): Promise<void> {
 /** Get the images of new instances and what they use, or of all enabled ones. */
 async function fetchImages(
   { reporter }: Context,
-  { model }: Project,
-  { lock: locked }: Pick<LockResult, "lock">,
+  _project: Project,
+  { lock: locked, project, instances }: LockResult,
   { runtime, gate }: Toolbox,
   platform: string,
   added: readonly string[],
 ): Promise<void> {
-  const names = selectInstances(model, { targets: added }).instances;
+  const names = selectAll(project, instances, added);
   const wanted = names.flatMap((name) =>
     Object.entries(locked.assets[name]!.images).map(([service, { ref, digests }]) => ({
       key: `${name}/${service}`,
@@ -227,9 +259,9 @@ const SOLVED_LATER: readonly LamErrorCode[] = [
 /** Plan the new instances, then the project, so that problems show up now and not on `lam up`. */
 async function checkPlans(
   context: Context,
-  { dir, model: project }: Project,
-  { instances }: LockResult,
-  { settings }: Toolbox,
+  { dir }: Project,
+  { project, instances }: LockResult,
+  { settings, generatorApprovals }: Toolbox,
   platform: string,
   added: readonly string[],
 ): Promise<void> {
@@ -240,7 +272,8 @@ async function checkPlans(
         projectDir: dir,
         projectId: project.name,
         instances,
-        selection: selectInstances(project, { targets }),
+        selection: selectInstances(project, { targets }, instances),
+        generatorApprovals,
         settings,
         platform,
         hostEnv: context.env,
@@ -357,23 +390,24 @@ export async function uninstall(
     const parsed = parseProjectFile(doc.text, doc.path);
     if (!parsed.model) throw stillUsed(unique, parsed.issues);
 
+    await refuseWhileRequired(context, project, unique);
+
     // Before the files change, so that a failing preStop step leaves everything as it was.
     const removed = await stopRemoved(context, project, unique, purge);
     if (removed?.cancelled) return;
 
     const lockFile = await readLock(dir);
     let lockChanged = false;
+    const isRemoved = (name: string): boolean => unique.includes(ownerOf(lockFile, name));
     if (lockFile) {
-      const assets = Object.entries(lockFile.assets).filter(([name]) => !unique.includes(name));
+      const assets = Object.entries(lockFile.assets).filter(([name]) => !isRemoved(name));
       const text = renderLock({ ...lockFile, assets: Object.fromEntries(assets) });
       lockChanged = await saveProject(project, doc, text);
     } else await writeFileAtomic(lamYamlPath(dir), doc.text);
 
     // Ports become free again. Records of data stay for as long as the data.
     const state = await recoverState(context, { dir, doc, model: parsed.model });
-    const ports = Object.entries(state.ports).filter(
-      ([key]) => !unique.includes(key.split(".")[0]!),
-    );
+    const ports = Object.entries(state.ports).filter(([key]) => !isRemoved(key.split(".")[0]!));
     await new StateStore(dir).write({ ...state, ports: Object.fromEntries(ports) });
     await refreshEnvFiles(context, { dir, doc, model: parsed.model });
     const deleted = removed?.volumes ?? [];
@@ -383,6 +417,40 @@ export async function uninstall(
     }
     reporter.result({ removed: unique, deletedVolumes: deleted, lockChanged }, "");
   });
+}
+
+/** Refuse to remove what the remaining instances of lam.yaml require (specs/03 §5). */
+async function refuseWhileRequired(
+  context: Context,
+  project: Project,
+  names: readonly string[],
+): Promise<void> {
+  let uses: [string, string[]][];
+  try {
+    const { resolver, gate, runtime } = await createToolbox(context, project, {
+      forceOffline: true,
+    });
+    const { instances, project: complete } = await lockProject({
+      doc: project.doc,
+      project: project.model,
+      previous: await readLock(project.dir),
+      resolver,
+      images: runtime.images,
+      gate,
+      platform: context.services.platform,
+    });
+    uses = [...instances].flatMap(([name, { managedBy, providers }]) =>
+      managedBy === undefined && complete.assets[name]!.enabled
+        ? [[name, Object.values(providers)] as [string, string[]]]
+        : [],
+    );
+  } catch (error) {
+    if (!(error instanceof LamError)) throw error;
+    // Uninstalling must also work when the project cannot be resolved.
+    context.reporter.detail(`cannot tell what the others require: ${error.message}`);
+    return;
+  }
+  assertNotInUse(names, uses, { verb: "remove", command: "lam uninstall" });
 }
 
 /** Stop the containers of removed instances. Needs no Docker when there cannot be any. */

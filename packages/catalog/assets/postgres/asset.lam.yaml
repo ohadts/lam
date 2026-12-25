@@ -2,7 +2,7 @@ apiVersion: lam.dev/v1
 kind: Asset
 metadata:
   name: postgres
-  version: 0.1.0
+  version: 1.0.0
   title: PostgreSQL
   description: Relational database.
   tags: [database, sql]
@@ -15,12 +15,23 @@ spec:
   platforms: [linux/amd64, linux/arm64]
 
   parameters:
-    version: { type: string, default: "16", enum: ["14", "15", "16", "17"] }
-    user: { type: string, default: lam }
-    password: { type: string, default: lam, secret: true }
+    version:
+      { type: string, default: "16", enum: ["14", "15", "16", "17"], description: Major version }
+    user: { type: string, default: lam, pattern: ".", description: Superuser }
+    password:
+      { type: string, default: lam, secret: true, pattern: ".", description: Password of the user }
     databases:
-      { type: array, items: { type: string, pattern: "^[a-zA-Z_][a-zA-Z0-9_]*$" }, default: [app] }
-    extensions: { type: array, items: { type: string }, default: [] }
+      {
+        type: array,
+        items: { type: string, pattern: "^[a-zA-Z_][a-zA-Z0-9_]*$" },
+        default: [app],
+        description: Databases to create; the outputs point to the first,
+      }
+    extensions:
+      type: array
+      items: { type: string, pattern: "^[a-z][a-z0-9_-]*$" }
+      default: []
+      description: Created in every database; must be part of the image
 
   services:
     main:
@@ -42,10 +53,19 @@ spec:
       files:
         - target: /docker-entrypoint-initdb.d/00-lam-databases.sql
           template: |
-            {{#each params.databases}}{{#unless @first}}CREATE DATABASE "{{this}}";{{/unless}}{{/each}}
-            {{#each params.extensions}}CREATE EXTENSION IF NOT EXISTS "{{this}}";{{/each}}
+            {{#each params.databases}}
+            {{#unless @first}}
+            CREATE DATABASE "{{this}}";
+            {{/unless}}
+            \connect "{{this}}"
+            {{#each @root.params.extensions}}
+            CREATE EXTENSION IF NOT EXISTS "{{this}}";
+            {{/each}}
+            {{/each}}
       readiness:
-        exec: ["pg_isready", "-U", "${params.user}", "-d", "${params.databases[0]}"]
+        # Over TCP: while the image prepares the data, its server only listens on a socket.
+        exec:
+          ["pg_isready", "-h", "127.0.0.1", "-U", "${params.user}", "-d", "${params.databases[0]}"]
         interval: 1s
         timeout: 3s
         retries: 60

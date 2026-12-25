@@ -121,8 +121,8 @@ export async function outputs(
 ): Promise<void> {
   const { reporter } = context;
   const project = await openProject(context.cwd);
-  selectInstances(project.model, { targets: [name] });
   const { input, ports, running } = await readConnections(context, project);
+  selectInstances(input.project, { targets: [name] });
   if (!hasPorts(input, name, ports)) {
     throw new LamError("LAM_E_SELECTION_INVALID", `${name} has not been started yet`, {
       hint: `run lam up ${name}`,

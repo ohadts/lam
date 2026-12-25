@@ -33,6 +33,7 @@ export {
   lamHome,
   loadGlobalConfig,
   resolveSettings,
+  updateGlobalConfig,
 } from "./config/settings.js";
 export { type IdentifiedProject, identifyProject, loadProjectsRegistry } from "./state/identity.js";
 export {
@@ -66,6 +67,13 @@ export {
   verifyLock,
 } from "./resolve/lock.js";
 export { applyVersionShortcut, imageReferences, instanceParameters } from "./resolve/instance.js";
+export {
+  type GeneratorContext,
+  generatorIdentity,
+  isApproved,
+  runGenerator,
+} from "./resolve/generator.js";
+export { assertNotInUse, withProviders } from "./resolve/requirements.js";
 export { ManifestCache } from "./resolve/manifest-cache.js";
 export { Resolver, type ResolverOptions } from "./resolve/resolver.js";
 export type {

@@ -80,7 +80,7 @@ export async function readConnections(context: Context, project: Project): Promi
     ),
     readLock(project.dir),
   ]);
-  const { instances } = await lockProject({
+  const { instances, project: model } = await lockProject({
     doc: project.doc,
     project: project.model,
     previous,
@@ -98,7 +98,7 @@ export async function readConnections(context: Context, project: Project): Promi
   );
   return {
     input: {
-      project: project.model,
+      project: model,
       projectDir: project.dir,
       projectId: state.projectId,
       instances,
@@ -122,10 +122,12 @@ export function currentEnv(
   { input, running, ports }: Connections,
   formats: readonly EnvFormat[] = [],
 ): PlannedEnv {
-  const { project } = input;
-  const selected = selectInstances(project, { profile }).instances;
-  const wanted = [...selected, ...runningPeers(project, selected, running, profile)];
+  const { project, instances } = input;
+  const selected = selectInstances(project, { profile }, instances).instances;
+  const wanted = [...selected, ...runningPeers(project, selected, running, profile, instances)];
   const names = wanted.filter((name) => {
+    // Private instances have no variables.
+    if (instances.get(name)?.managedBy !== undefined) return false;
     if (!hasPorts(input, name, ports)) {
       reporter.notice(`${name} is left out: it has not been started yet`);
       return false;

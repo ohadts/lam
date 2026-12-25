@@ -33,6 +33,18 @@ following `CLAUDE.md`.
 | `stages/stage-00 … stage-12` | Ordered build plan with deliverables + acceptance criteria |
 | `examples/` | A realistic project (`lam.yaml`), a custom asset, mock mappings |
 
+## Built-in assets
+
+[postgres](packages/catalog/assets/postgres/README.md) ·
+[mysql](packages/catalog/assets/mysql/README.md) ·
+[mongo](packages/catalog/assets/mongo/README.md) ·
+[redis](packages/catalog/assets/redis/README.md) ·
+[rabbitmq](packages/catalog/assets/rabbitmq/README.md) ·
+[kafka](packages/catalog/assets/kafka/README.md) ·
+[mailpit](packages/catalog/assets/mailpit/README.md) ·
+[minio](packages/catalog/assets/minio/README.md) ·
+[keycloak](packages/catalog/assets/keycloak/README.md)
+
 ## Stage map
 
 | # | Stage | Outcome |

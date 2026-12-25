@@ -6,6 +6,8 @@ const conditions = ["lam-source"];
 
 const DOCKER_SETUP = "./packages/testkit/src/docker-global-setup.ts";
 const INTEGRATION = "**/*.integration.test.ts";
+/** Conformance tests of catalog assets. Each runs its steps with and without Docker. */
+const CONFORMANCE = "packages/catalog/assets/*/test.spec.ts";
 const SMOKE = "**/*.smoke.test.ts";
 const IGNORED = ["**/node_modules/**", "**/dist/**"];
 
@@ -21,7 +23,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          include: ["packages/*/src/**/*.test.ts"],
+          include: ["packages/*/src/**/*.test.ts", CONFORMANCE],
           exclude: [...IGNORED, INTEGRATION, SMOKE],
           testTimeout: 5_000,
         },
@@ -52,7 +54,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "integration",
-          include: [INTEGRATION],
+          include: [INTEGRATION, CONFORMANCE],
           exclude: IGNORED,
           globalSetup: [DOCKER_SETUP],
           testTimeout: 180_000,

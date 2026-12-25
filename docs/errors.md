@@ -26,6 +26,7 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | `LAM_E_REF_INVALID` | 3 | An asset reference does not match any supported form. | use a name (postgres@16), ./path/x.lam.yaml, git+https://…#path@ref or npm:package@range |
 | `LAM_E_REFERENCE_UNKNOWN` | 3 | Something refers to an instance, service, port or other item that is not declared. | declare the item or correct the reference |
 | `LAM_E_DEPENDENCY_CYCLE` | 3 | Services or assets depend on each other in a circle. | remove one of the dependencies in the cycle |
+| `LAM_E_REQUIREMENT_UNMET` | 3 | An asset requires another one that is missing, disabled, unsuitable or ambiguous. | install the required asset, or name an instance under with._requires in lam.yaml |
 | `LAM_E_REGEX_INVALID` | 3 | A pattern is not a valid regular expression. | correct the pattern; it uses JavaScript regular expression syntax |
 | `LAM_E_INTERPOLATION_SYNTAX` | 3 | A `${…}` expression is malformed. | write $${ to produce a literal ${ |
 | `LAM_E_INTERPOLATION_UNKNOWN_ROOT` | 3 | A `${…}` expression starts with a name that is not available there. | write $${ to produce a literal ${, or use one of the available roots |
@@ -50,6 +51,7 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | `LAM_E_EULA_REQUIRED` | 3 | An image requires accepting a license first. | run the command interactively, or set LAM_ACCEPT_EULA=&lt;id> after reading the license |
 | `LAM_E_GENERATOR_UNTRUSTED` | 3 | An asset wants to run generator code you have not approved. | review the generator, then pass --allow-generators |
 | `LAM_E_GENERATOR_TIMEOUT` | 3 | A generator did not finish in time. | generators must be small pure functions; check it for endless loops |
+| `LAM_E_GENERATOR_FAILED` | 3 | A generator failed or returned something LAM cannot use. | check the parameters of the instance, and the generator of the asset |
 | `LAM_E_RECORDING_UNSAFE` | 3 | A recorded payload cannot be sanitized. | exclude the request from the recording, or write its mapping by hand |
 | `LAM_E_RUNTIME_UNAVAILABLE` | 4 | The container runtime is missing, stopped or cannot do what is needed. | check that Docker is installed and running |
 | `LAM_E_HEALTH_TIMEOUT` | 5 | A service did not become ready in time. | check lam logs, or allow more time with --wait-timeout |
@@ -60,6 +62,7 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | `LAM_E_LOCKED` | 7 | Another lam process is changing this project. | wait for it to finish and try again |
 | `LAM_E_IDENTITY_AMBIGUOUS` | 7 | Existing containers or volumes could belong to more than one project or instance. | run lam clean to see them, and remove the ones you do not need |
 | `LAM_E_PORT_IN_USE` | 7 | A pinned host port is in use by something else. | pin another port under ports: in lam.yaml |
+| `LAM_E_PROVIDER_IN_USE` | 7 | An instance cannot be stopped or removed, because others need it. | include the instances that use it |
 | `LAM_E_VOLUME_INCOMPATIBLE` | 7 | Existing data does not match the engine version. | go back to the previous version and take a snapshot, or run lam reset to discard the data |
 | `LAM_E_SNAPSHOT_INCOMPATIBLE` | 7 | The snapshot is from another manifest major version. | use --force to restore it anyway |
 | `LAM_E_HOOK_FAILED` | 8 | A `postStart` or `preStop` action failed. | check lam logs &lt;instance>; the step is retried on the next lam up |

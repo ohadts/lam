@@ -52,31 +52,55 @@ export function reconcile(input: ReconcileInput): PlanChanges {
   };
   const changes = compareWithApplied(plan, applied, { project, scoped });
   const planned = new Map(plannedServices(plan).map((service) => [service.key, service]));
-  return {
-    ...changes,
-    services: changes.services.map((change): ServiceChange => {
-      if (change.action !== "unchanged") return change;
-      const { service: key } = change;
-      const container = running.get(key)!;
-      const service = planned.get(key)!;
-      const reasons: string[] = [];
-      if (recreate) reasons.push("--recreate");
-      if (damagedFiles?.has(key)) reasons.push("generated files");
-      const usesHostPaths = service.files.length + service.mounts.length > 0;
-      if (usesHostPaths && container.projectPath !== plan.project.dir) reasons.push("moved");
-      const wanted = service.ports.map(({ container: port, host }) => `${port}:${host}`);
-      const actual = new Set(container.ports.map(({ container: port, host }) => `${port}:${host}`));
-      // A stopped container has no bindings to compare.
-      if (container.status === "running" && wanted.some((port) => !actual.has(port))) {
-        reasons.push("ports");
-      }
-      if (container.status === "dead") reasons.push("dead");
-      if (reasons.length > 0) return { service: key, action: "recreate", reasons };
-      if (container.status === "running") return change;
-      return { service: key, action: "start", reasons: [container.status] };
-    }),
-  };
+  const services = changes.services.map((change): ServiceChange => {
+    if (change.action !== "unchanged") return change;
+    const { service: key } = change;
+    const container = running.get(key)!;
+    const service = planned.get(key)!;
+    const reasons: string[] = [];
+    if (recreate) reasons.push("--recreate");
+    if (damagedFiles?.has(key)) reasons.push("generated files");
+    const usesHostPaths = service.files.length + service.mounts.length > 0;
+    if (usesHostPaths && container.projectPath !== plan.project.dir) reasons.push("moved");
+    const wanted = service.ports.map(({ container: port, host }) => `${port}:${host}`);
+    const actual = new Set(container.ports.map(({ container: port, host }) => `${port}:${host}`));
+    // A stopped container has no bindings to compare.
+    if (container.status === "running" && wanted.some((port) => !actual.has(port))) {
+      reasons.push("ports");
+    }
+    if (container.status === "dead") reasons.push("dead");
+    if (reasons.length > 0) return { service: key, action: "recreate", reasons };
+    if (container.status === "running") return change;
+    return { service: key, action: "start", reasons: [container.status] };
+  });
+  return { ...changes, services: withDependents(plan, services) };
 }
+
+/**
+ * Replace running consumers together with their provider, so that they stop before it and start
+ * after it (specs/03 §5).
+ */
+function withDependents(plan: Plan, changes: readonly ServiceChange[]): ServiceChange[] {
+  const result = new Map(changes.map((change) => [change.service, change]));
+  const services = plannedServices(plan);
+  for (let found = true; found;) {
+    found = false;
+    for (const { key, dependsOn } of services) {
+      if (result.get(key)?.action !== "unchanged") continue;
+      const provider = dependsOn.find(
+        (other) =>
+          instanceOfKey(other) !== instanceOfKey(key) && result.get(other)?.action === "recreate",
+      );
+      if (provider === undefined) continue;
+      const reasons = [`uses ${instanceOfKey(provider)}`];
+      result.set(key, { service: key, action: "recreate", reasons });
+      found = true;
+    }
+  }
+  return [...result.values()];
+}
+
+const instanceOfKey = (key: string): string => key.slice(0, key.indexOf("/"));
 
 export interface VolumeBinding {
   name: string;

@@ -25,6 +25,9 @@ export type Action = (context: Context) => Promise<number | void> | void;
 /** Runs a command with the context built from the global flags. */
 export type Runner = (flags: GlobalFlags, command: string, action: Action) => Promise<void>;
 
+const ALLOW_GENERATORS =
+  "approve the code that assets from outside the catalog run; review it first";
+
 /** Define the command line. Without a runner it only describes itself, as for the help text. */
 export function createProgram(runner: Runner = () => Promise.resolve()): Command {
   const program = new Command();
@@ -69,6 +72,7 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
     .option("--port <name=hostPort...>", "fixed host ports")
     .option("--no-up", "do not start the new instance in a running project")
     .option("--frozen-lockfile", "fail when lam.lock does not match, and change nothing")
+    .option("--allow-generators", ALLOW_GENERATORS)
     .action((refs: string[], options: InstallOptions, command: Command) =>
       start(command, (context) => install(context, refs, options)),
     );
@@ -90,6 +94,7 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
     .option("--recreate", "replace the containers even when nothing changed")
     .option("--wait-timeout <duration>", "limit for each service to become ready, such as 90s")
     .option("--dry-run", "show what would happen and check it, without changing anything")
+    .option("--allow-generators", ALLOW_GENERATORS)
     .action((targets: string[], options: UpOptions, command: Command) =>
       start(command, (context) => up(context, targets, options)),
     );

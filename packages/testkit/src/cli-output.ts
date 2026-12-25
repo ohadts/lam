@@ -8,6 +8,7 @@ export const ListOutputSchema = z.strictObject({
     z.strictObject({
       name: z.string(),
       ref: z.string(),
+      managedBy: z.string().nullable(),
       asset: z.string().nullable(),
       version: z.string().nullable(),
       manifestVersion: z.string().nullable(),

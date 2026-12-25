@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { catalogDir } from "@lam/catalog";
+import { RELEASE_INDEX, catalogDir } from "@lam/catalog";
 import { EXIT, type Environment, LamError, SocketPortProbe, pathKind } from "@lam/core";
 import { DockerRuntime } from "@lam/runtime-docker";
 import { type Command, CommanderError } from "commander";
@@ -63,6 +63,7 @@ export async function main(options: MainOptions): Promise<number> {
     }
     const services: Services = {
       catalogDir: catalogDir(),
+      releaseIndex: RELEASE_INDEX,
       runtime: (own) =>
         env.LAM_RUNTIME === "fake"
           ? fakeImageRuntime(env)

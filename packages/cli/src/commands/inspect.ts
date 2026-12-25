@@ -3,6 +3,7 @@ import {
   CORE_VERSION,
   type InstanceSpec,
   LamError,
+  type LockFile,
   MASK,
   type Observation,
   type ParameterDefinition,
@@ -46,7 +47,7 @@ export async function list(context: Context): Promise<void> {
     return undefined;
   });
   const instances = [];
-  for (const [name, spec] of Object.entries(project.model.assets)) {
+  for (const [name, spec] of instancesOf(project, lock)) {
     const entry = lock?.assets[name]?.ref === spec.use ? lock.assets[name] : undefined;
     // Listing must also work when an asset is damaged or not available here.
     const asset = entry && (await resolver.locked(entry, { fetch: false }).catch(() => undefined));
@@ -61,6 +62,7 @@ export async function list(context: Context): Promise<void> {
     instances.push({
       name,
       ref: spec.use,
+      managedBy: entry?.managedBy ?? null,
       asset: entry?.manifest.name ?? null,
       version: asset ? softwareVersion(name, spec, asset) : null,
       manifestVersion: entry?.manifest.version ?? null,
@@ -70,13 +72,16 @@ export async function list(context: Context): Promise<void> {
       ports,
     });
   }
-  const rows = instances.map(({ name, ref, asset, version, source, state: status, ports }) => [
-    name,
-    asset === null ? ref : version === null ? asset : `${asset}@${version}`,
-    source ?? "not installed",
-    status,
-    ports.map((port) => `${port.name}:${port.host ?? "auto"}`).join(" ") || "-",
-  ]);
+  const rows = instances.map((instance) => {
+    const { name, ref, managedBy, asset, version, source, state: status, ports } = instance;
+    return [
+      managedBy === null ? name : `${name} (managed by ${managedBy})`,
+      asset === null ? ref : version === null ? asset : `${asset}@${version}`,
+      source ?? "not installed",
+      status,
+      ports.map((port) => `${port.name}:${port.host ?? "auto"}`).join(" ") || "-",
+    ];
+  });
   const { name, assets } = project.model;
   context.reporter.result(
     { project: { name, dir: project.dir }, instances },
@@ -84,6 +89,21 @@ export async function list(context: Context): Promise<void> {
       ? "No assets yet. Add one with  lam install postgres"
       : table(["name", "asset", "source", "state", "ports"], rows),
   );
+}
+
+/** Declared instances, each followed by the private ones LAM added for it. */
+function instancesOf({ model }: Project, lock: LockFile | undefined): [string, InstanceSpec][] {
+  const privateOf = (owner: string, enabled: boolean): [string, InstanceSpec][] =>
+    Object.entries(lock?.assets ?? {})
+      .filter(([, { managedBy }]) => managedBy === owner)
+      .flatMap(([name, { ref }]) => [
+        [name, { use: ref, with: {}, ports: {}, enabled }],
+        ...privateOf(name, enabled),
+      ]);
+  return Object.entries(model.assets).flatMap(([name, spec]) => [
+    [name, spec],
+    ...privateOf(name, spec.enabled),
+  ]);
 }
 
 function instanceStatus(name: string, observed: Observation | undefined): string {
@@ -264,10 +284,10 @@ function renderInfo(data: Description): string {
   if (data.outputs.length > 0) {
     const rows = data.outputs.map(({ name, secret, description }) => [
       name,
-      secret ? "secret" : "",
-      description ?? "",
+      secret ? "yes" : "no",
+      description ?? "-",
     ]);
-    blocks.push(table(["output", "", ""], rows));
+    blocks.push(table(["output", "secret", "description"], rows));
   }
   const services = data.services.map(({ name, image, ports, volumes }) => [
     name,
@@ -283,12 +303,19 @@ function renderInfo(data: Description): string {
 export async function plan(context: Context, targets: readonly string[]): Promise<void> {
   const project: Project = await openProject(context.cwd);
   const { services, reporter, env, flags } = context;
-  const { settings, resolver, gate, runtime } = await createToolbox(context, project, {
-    forceOffline: true,
-  });
+  const { settings, resolver, gate, runtime, generatorApprovals } = await createToolbox(
+    context,
+    project,
+    {
+      forceOffline: true,
+    },
+  );
   const { model, doc, dir } = project;
-  const selection = selectInstances(model, { targets, profile: flags.profile });
-  const { instances, notices } = await lockProject({
+  const {
+    instances,
+    notices,
+    project: complete,
+  } = await lockProject({
     doc,
     project: model,
     previous: await readLock(dir),
@@ -297,13 +324,15 @@ export async function plan(context: Context, targets: readonly string[]): Promis
     gate,
     platform: services.platform,
   });
+  const selection = selectInstances(complete, { targets, profile: flags.profile }, instances);
   const state = await previewState(context, project);
   const result = await createPlan({
-    project: model,
+    project: complete,
     projectDir: dir,
     projectId: state.projectId,
     instances,
     selection,
+    generatorApprovals,
     allocatedPorts: state.ports,
     settings,
     platform: services.platform,
@@ -315,7 +344,7 @@ export async function plan(context: Context, targets: readonly string[]): Promis
     reporter.notice(`${variable} is left out: it refers to ${missing.join(", ")}`);
   }
   const changes = compareWithApplied(result.plan, state, {
-    project: model,
+    project: complete,
     scoped: selection.scoped,
   });
   const rows = changes.services.map(({ service, action, reasons }) => [

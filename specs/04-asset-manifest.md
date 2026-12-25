@@ -139,10 +139,12 @@ spec:
   - `source: ./relative/path` — a file or directory relative to the manifest, copied verbatim (no templating);
   - `template: |` — `${}` interpolation, then Handlebars. Write `\{{` to emit a literal `{{` (needed
     when the target is itself a template, e.g. WireMock response templating).
+  > NOTE (ADR-133): a third form, `generated: path`, takes a file returned by the generator.
 - **`mounts[]`** (per service) entries declare `source` (project-relative, usually from a path
   parameter) and `target` (absolute container path). Always read-only, like `files[]`; there is
   no writable host mount. Validate after interpolation. The source must exist before apply.
   Apply spec 06 containment rules. Reject duplicate or overlapping targets.
+  > NOTE (ADR-134): a mount whose source is one unset parameter is left out, and a mount may lie inside a volume.
 - **`eula`** under `spec` contains required `id`, `url` and `text` strings when present.
   Check acceptance before pulling or starting a gated image, including managed dependencies.
 - **`readiness`** accepts one probe kind or `allOf` with a nonempty list of single probes.
@@ -166,6 +168,7 @@ with its own tokenizer/parser; fully unit-tested.
   - `ports.<name>` — container port number.
   - `service.<svc>.host` / `service.<svc>.ports.<name>` — view-dependent:
     host view → `127.0.0.1` / allocated host port; internal view → `<instance>-<svc>` / container port.
+    > NOTE (ADR-134): `service.<svc>.hostPorts.<name>` is the host port in both views, and a port may set `internal`.
   - `outputs.*` — other outputs of the same asset (DAG; cycles are a validation error).
   - `requires.<alias>.outputs.*` — the selected provider's outputs (connection string, key…), always internal view. Secret outputs stay secret.
   - `requires.<alias>.service.<name>.host` and `.ports.<name>` — selected provider's internal endpoints.

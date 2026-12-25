@@ -1,0 +1,106 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: kafka
+  version: 1.0.0
+  title: Apache Kafka
+  description: Event streaming platform, one broker without ZooKeeper.
+  tags: [messaging, streaming, broker]
+  homepage: https://kafka.apache.org
+  license: Apache-2.0
+  maintainers: [lam-core]
+
+spec:
+  platforms: [linux/amd64, linux/arm64]
+
+  parameters:
+    topics:
+      type: array
+      default: []
+      description: Topics to create. More partitions are added when the number grows
+      items:
+        type: object
+        properties:
+          name: { type: string, required: true, pattern: "^[a-zA-Z0-9._-]+$" }
+          partitions: { type: integer, default: 1, minimum: 1 }
+
+  services:
+    main:
+      image: apache/kafka:3.9.2
+      env:
+        KAFKA_NODE_ID: 1
+        KAFKA_PROCESS_ROLES: broker,controller
+        KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+        KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+        # Kafka tells clients where to connect, so each side of the network has its own listener.
+        KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://localhost:9093,HOST://:9094
+        KAFKA_ADVERTISED_LISTENERS: "INTERNAL://${instance.name}-main:9092,HOST://127.0.0.1:${service.main.hostPorts.kafka}"
+        KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+        KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+        KAFKA_LOG_DIRS: /var/lib/kafka/data
+        KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+        KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+        KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+        KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+        KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+      ports:
+        - { name: kafka, container: 9094, internal: 9092, preferredHost: 9092 }
+      volumes:
+        - { name: data, path: /var/lib/kafka/data }
+      files:
+        - target: /opt/lam/topics.txt
+          template: |
+            {{#each params.topics}}
+            {{name}} {{partitions}}
+            {{/each}}
+      readiness:
+        log: { pattern: "Kafka Server started" }
+        interval: 1s
+        timeout: 5s
+        retries: 90
+      resources: { memory: 1Gi }
+
+  hooks:
+    postStart:
+      - name: create the topics
+        exec:
+          service: main
+          command:
+            - bash
+            - -c
+            - |
+              export KAFKA_HEAP_OPTS=-Xmx128m
+              topics() { /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 "$@"; }
+              [ -s /opt/lam/topics.txt ] || exit 0
+              while read -r name partitions; do
+                [ -n "$name" ] || continue
+                topics --create --if-not-exists --topic "$name" --partitions "$partitions" </dev/null || exit 1
+                actual=$(topics --describe --topic "$name" </dev/null | sed -n 's/.*PartitionCount: *\([0-9]*\).*/\1/p')
+                if [ "$partitions" -gt "$actual" ]; then
+                  topics --alter --topic "$name" --partitions "$partitions" </dev/null || exit 1
+                fi
+              done < /opt/lam/topics.txt
+
+  outputs:
+    host: "${service.main.host}"
+    port: "${service.main.ports.kafka}"
+    bootstrapServers: "${outputs.host}:${outputs.port}"
+
+  env:
+    common:
+      KAFKA_BOOTSTRAP_SERVERS: "${outputs.bootstrapServers}"
+    spring:
+      spring.kafka.bootstrap-servers: "${outputs.bootstrapServers}"
+
+  shell:
+    service: main
+    command:
+      [
+        bash,
+        -c,
+        "export PATH=/opt/kafka/bin:$PATH KAFKA_HEAP_OPTS=-Xmx128m; echo 'Try kafka-topics.sh --bootstrap-server localhost:9092 --list'; exec bash",
+      ]
+
+  data:
+    compatibility: kafka-3.9
+    snapshot: { strategy: volume }

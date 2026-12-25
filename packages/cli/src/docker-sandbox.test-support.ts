@@ -1,6 +1,6 @@
 import { copyFile, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SocketPortProbe } from "@lam/core";
 import { DockerRuntime } from "@lam/runtime-docker";
@@ -91,6 +91,10 @@ export async function page(port: number): Promise<string> {
 const packageDir = fileURLToPath(new URL("..", import.meta.url));
 
 /** Bundle the program with all its dependencies, so that it runs anywhere with Node. */
+/** Everything but the conformance tests, as in tsup.config.ts. */
+const isShipped = ({ name, parentPath }: { name: string; parentPath: string }) =>
+  name !== "test.spec.ts" && basename(parentPath) !== "fixtures";
+
 export async function buildStandalone(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "lam-bundle-"));
   const outDir = join(root, "dist");
@@ -116,7 +120,7 @@ export async function buildStandalone(): Promise<string> {
   await copyFile(join(packageDir, "package.json"), join(root, "package.json"));
   const assets = join(packageDir, "../catalog/assets");
   for (const entry of await readdir(assets, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile()) continue;
+    if (!entry.isFile() || !isShipped(entry)) continue;
     const source = join(entry.parentPath, entry.name);
     const target = join(outDir, "assets", relative(assets, source));
     await mkdir(dirname(target), { recursive: true });

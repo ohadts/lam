@@ -1,8 +1,21 @@
 import { posix } from "node:path";
 import * as hostPath from "node:path";
 import { LamError } from "../errors/lam-error.js";
-import { type AssetScopeData, assetScope, containerPorts } from "../interpolation/asset-scope.js";
+import {
+  type AssetScopeData,
+  assetScope,
+  containerPorts,
+  isOmittedMount,
+} from "../interpolation/asset-scope.js";
 import { type Evaluated, type Scope, evaluate, evaluateDeep } from "../interpolation/evaluate.js";
+import { isSecretParameter } from "../params/parameters.js";
+import {
+  type GeneratorResult,
+  generatorIdentity,
+  isApproved,
+  runGenerator,
+} from "../resolve/generator.js";
+import type { GlobalConfig } from "../schema/machine-files.js";
 import { evaluateOutputs, outputsScope } from "../interpolation/outputs.js";
 import type { ResolvedInstance, ResolvedInstances } from "../resolve/lock.js";
 import type { AssetSpec, ServiceDefinition } from "../schema/asset-manifest.js";
@@ -46,6 +59,8 @@ export interface PlanInput {
   probe: PortProbe;
   /** Running instances outside the selection. They only add variables (specs/03 §5). */
   peers?: ConnectedInstances;
+  /** What the user approved. Generators of built-in assets need no approval. */
+  generatorApprovals?: GlobalConfig["generatorApprovals"];
 }
 
 /** Instances and the host ports they are reached at, by `<instance>.<port>`. */
@@ -83,9 +98,12 @@ const HASH_LOCATION: Location = {
 export async function createPlan(input: PlanInput): Promise<PlanResult> {
   const { project, selection, settings, platform } = input;
   assertDistinctHostnames(input);
+  const generated = await runGenerators(input);
   const ports = await choosePorts(input);
   const build = (location: Location): Omit<Plan, "hash"> => {
-    const built = selection.instances.map((name) => planInstance(input, name, ports, location));
+    const built = selection.instances.map((name) =>
+      planInstance(input, name, ports, location, generated.get(name)),
+    );
     const peers = input.peers?.names.map((name) =>
       connect(input, name, input.peers!.ports, location),
     );
@@ -98,7 +116,7 @@ export async function createPlan(input: PlanInput): Promise<PlanResult> {
       instances: built.map(({ planned }) => planned),
       env: assembleEnv(
         project,
-        [...built, ...(peers ?? [])].map(({ source }) => source),
+        [...built, ...(peers ?? [])].flatMap(({ source }) => source ?? []),
         input.hostEnv,
       ),
     };
@@ -133,7 +151,9 @@ export function applicationEnv(
   { names, ports }: ConnectedInstances,
   formats: readonly EnvFormat[] = [],
 ): PlannedEnv {
-  const sources = names.map((name) => connect(input, name, ports, locationOf(input)).source);
+  const sources = names.flatMap(
+    (name) => connect(input, name, ports, locationOf(input)).source ?? [],
+  );
   return assembleEnv(input.project, sources, input.hostEnv, formats);
 }
 
@@ -196,30 +216,57 @@ async function choosePorts(input: PlanInput): Promise<Record<string, number>> {
   });
 }
 
-/** How an instance is reached: its outputs and what its expressions can refer to. */
-function connect(
-  input: ConnectionInput,
-  name: string,
-  ports: Readonly<Record<string, number>>,
-  location: Location,
-): { outputs: PlannedInstance["outputs"]; internal: Scope; source: EnvSource } {
-  const { project, settings } = input;
-  const { asset, spec: instance, params } = resolvedInstance(input, name);
-  const { spec } = asset.manifest;
-  if (spec.requires.length > 0) {
+/** Run the generators of the selected instances, after checking that all of them may run. */
+async function runGenerators(input: PlanInput): Promise<Map<string, GeneratorResult>> {
+  const { project, projectDir, selection, generatorApprovals = [] } = input;
+  const own = selection.instances
+    .map((name) => [name, resolvedInstance(input, name)] as const)
+    .filter(([, { asset }]) => asset.manifest.spec.generator);
+  for (const [name, { asset, spec }] of own) {
+    // The resolver only calls an asset built-in after checking it against the installed release.
+    if (asset.source === "builtin") continue;
+    const identity = await generatorIdentity(asset, { projectDir, ref: spec.use });
+    if (isApproved(generatorApprovals, identity)) continue;
+    const files = asset.fileDigests.map(({ path }) => path).join(", ");
     throw new LamError(
-      "LAM_E_REFERENCE_UNKNOWN",
-      `${name}: this version of lam does not support assets that require other assets yet`,
+      "LAM_E_GENERATOR_UNTRUSTED",
+      `${name}: ${spec.use} wants to run the code in ${asset.manifest.spec.generator}, which you have not approved`,
+      { hint: `review ${files}, then run the command again with --allow-generators` },
     );
   }
+  return new Map(
+    own.map(([name, { asset, params }]) => [
+      name,
+      runGenerator(asset, {
+        params,
+        instance: { name },
+        project: { name: project.name },
+        ports: containerPorts(asset.manifest.spec),
+      }),
+    ]),
+  );
+}
 
+type View = "host" | "internal";
+
+/** What the expressions of an instance can refer to, except for its own outputs. */
+function viewOf(
+  input: ConnectionInput,
+  name: string,
+  view: View,
+  ports: Readonly<Record<string, number>>,
+  location: Location,
+): Scope {
+  const { project, settings } = input;
+  const { asset, spec: instance, params, providers } = resolvedInstance(input, name);
+  const { spec } = asset.manifest;
   const hostAddress = reachableAddress(settings.bindAddress);
   const seed: Record<string, string> = {};
   for (const [source, path] of Object.entries(instance.seed ?? {})) {
     assertInsideProject(path, `${name}: seed source ${source}`);
     seed[source] = location.join(location.dir, path);
   }
-  const data = (view: "host" | "internal"): AssetScopeData => ({
+  const data: AssetScopeData = {
     params,
     ports: containerPorts(spec),
     service: Object.fromEntries(
@@ -230,8 +277,13 @@ function connect(
           ports: Object.fromEntries(
             definition.ports.map((port) => [
               port.name,
-              view === "host" ? ports[portKey(name, port.name)]! : port.container,
+              view === "host"
+                ? ports[portKey(name, port.name)]!
+                : (port.internal ?? port.container),
             ]),
+          ),
+          hostPorts: Object.fromEntries(
+            definition.ports.map((port) => [port.name, ports[portKey(name, port.name)]!]),
           ),
         },
       ]),
@@ -240,9 +292,29 @@ function connect(
     instance: { name },
     project: { name: project.name, dir: location.dir },
     lam: { generatedDir: location.join(location.dir, ".lam", "generated", name) },
+  };
+  return assetScope(spec, data, ([alias, kind, ...path]) => {
+    const provider = providers[String(alias)];
+    if (provider === undefined) return undefined;
+    // Containers reach each other inside the network, so the view is always the internal one.
+    const scope = viewOf(input, provider, "internal", ports, location);
+    const { outputs } = resolvedInstance(input, provider).asset.manifest.spec;
+    if (kind === "outputs") return outputsScope(outputs, scope).lookup(["outputs", ...path]);
+    return kind === "service" ? scope.lookup(["service", ...path]) : undefined;
   });
-  const host = assetScope(spec, data("host"));
-  const internal = assetScope(spec, data("internal"));
+}
+
+/** How an instance is reached: its outputs and what its expressions can refer to. */
+function connect(
+  input: ConnectionInput,
+  name: string,
+  ports: Readonly<Record<string, number>>,
+  location: Location,
+): { outputs: PlannedInstance["outputs"]; internal: Scope; source: EnvSource | undefined } {
+  const { asset, managedBy } = resolvedInstance(input, name);
+  const { spec } = asset.manifest;
+  const host = viewOf(input, name, "host", ports, location);
+  const internal = viewOf(input, name, "internal", ports, location);
   const outputs = {
     host: evaluateOutputs(spec.outputs, host),
     internal: evaluateOutputs(spec.outputs, internal),
@@ -250,7 +322,11 @@ function connect(
   return {
     outputs,
     internal: outputsScope(spec.outputs, internal),
-    source: { name, spec, scope: outputsScope(spec.outputs, host), outputs: outputs.host },
+    // The application has no use for the private instances of others.
+    source:
+      managedBy === undefined
+        ? { name, spec, scope: outputsScope(spec.outputs, host), outputs: outputs.host }
+        : undefined,
   };
 }
 
@@ -259,9 +335,16 @@ function planInstance(
   name: string,
   ports: Readonly<Record<string, number>>,
   location: Location,
-): { planned: PlannedInstance; source: EnvSource } {
-  const { asset, spec: instance, params, images } = resolvedInstance(input, name);
+  generated: GeneratorResult | undefined,
+): { planned: PlannedInstance; source: EnvSource | undefined } {
+  const resolved = resolvedInstance(input, name);
+  const { asset, managedBy } = resolved;
   const { spec, metadata } = asset.manifest;
+  const required = [...new Set(Object.values(resolved.providers))].flatMap((provider) =>
+    Object.keys(resolvedInstance(input, provider).asset.manifest.spec.services).map(
+      (service) => `${provider}/${service}`,
+    ),
+  );
   const { outputs, internal, source } = connect(input, name, ports, location);
   const hostAddress = reachableAddress(input.settings.bindAddress);
   const hostPortOf = (port: string): number => ports[portKey(name, port)]!;
@@ -271,7 +354,9 @@ function planInstance(
       name,
       service,
       definition: spec.services[service]!,
-      resolved: { asset, spec: instance, params, images },
+      resolved,
+      required,
+      generated,
       scope: internal,
       platform: input.platform,
       hostPortOf,
@@ -287,6 +372,7 @@ function planInstance(
         source: asset.source,
         digest: asset.manifestDigest,
       },
+      ...(managedBy === undefined ? {} : { managedBy }),
       services,
       outputs,
       ...(shell
@@ -304,6 +390,11 @@ function planInstance(
         postStart: hooks.postStart.map((action) => evaluateDeep(action, internal)),
         preStop: hooks.preStop.map((action) => evaluateDeep(action, internal)),
       },
+      secrets: Object.entries(resolved.params)
+        .filter(
+          ([param, value]) => value !== undefined && isSecretParameter(spec.parameters, [param]),
+        )
+        .map(([, value]) => ({ value, secret: true })),
       ...(spec.data.compatibility === undefined
         ? {}
         : { compatibility: evaluate(spec.data.compatibility, internal) }),
@@ -335,11 +426,15 @@ function planService(input: {
   service: string;
   definition: ServiceDefinition;
   resolved: ResolvedInstance;
+  /** Services of the providers, which must be ready first. */
+  required: readonly string[];
+  generated: GeneratorResult | undefined;
   scope: Scope;
   platform: string;
   hostPortOf: (port: string) => number;
 }): PlannedService {
-  const { name, service, definition, resolved, scope, platform, hostPortOf } = input;
+  const { name, service, definition, resolved, required, generated, scope } = input;
+  const { platform, hostPortOf } = input;
   const key = `${name}/${service}`;
   const image = resolved.images[service];
   const digest = image?.digests[platform];
@@ -357,16 +452,35 @@ function planService(input: {
     return path;
   };
 
+  // Whatever the generator was given may be in what it returned.
+  const { parameters } = resolved.asset.manifest.spec;
+  const secret = Object.entries(resolved.params).some(
+    ([param, value]) => value !== undefined && isSecretParameter(parameters, [param]),
+  );
+  const generatedEnv = Object.entries(generated?.env ?? {});
+  for (const [variable] of generatedEnv) {
+    if (!Object.hasOwn(definition.env, variable)) continue;
+    throw new LamError(
+      "LAM_E_ENV_COLLISION",
+      `${key}: both the manifest and its generator set ${variable}`,
+      { hint: "remove it from one of them" },
+    );
+  }
+
   const base = {
     key,
     hostname: `${name}-${service}`,
     image: { ref: image.ref, digest, reference: `${image.ref.replace(/@.*$/, "")}@${digest}` },
-    env: Object.fromEntries(
-      Object.entries(definition.env).map(([variable, value]) => [
+    env: Object.fromEntries([
+      ...Object.entries(definition.env).map(([variable, value]): [string, Evaluated] => [
         variable,
         typeof value === "string" ? evaluate(value, scope) : { value, secret: false },
       ]),
-    ),
+      ...generatedEnv.map(([variable, value]): [string, Evaluated] => [
+        variable,
+        { value, secret },
+      ]),
+    ]),
     command: definition.command.map((argument) => evaluate(argument, scope)),
     ports: definition.ports.map((port) => ({
       name: port.name,
@@ -380,16 +494,18 @@ function planService(input: {
       target: target(volume.path),
     })),
     files: definition.files.map((file) =>
-      planFile(key, file, target(file.target), resolved, scope),
+      planFile(key, file, target(file.target), resolved, scope, { result: generated, secret }),
     ),
-    mounts: definition.mounts.map((mount) => {
-      const source = plain(evaluate(mount.source, scope), `${key}: a mount source`);
-      assertInsideProject(source, `${key}: mount`);
-      return { source: posix.normalize(source), target: target(mount.target) };
-    }),
+    mounts: definition.mounts
+      .filter((mount) => !isOmittedMount(mount.source, resolved.params))
+      .map((mount) => {
+        const source = plain(evaluate(mount.source, scope), `${key}: a mount source`);
+        assertInsideProject(source, `${key}: mount`);
+        return { source: posix.normalize(source), target: target(mount.target) };
+      }),
     ...(definition.readiness ? { readiness: planReadiness(definition.readiness, scope) } : {}),
     ...(definition.resources.memory === undefined ? {} : { memory: definition.resources.memory }),
-    dependsOn: definition.dependsOn.map((dependency) => `${name}/${dependency}`),
+    dependsOn: [...definition.dependsOn.map((dependency) => `${name}/${dependency}`), ...required],
   };
   const values: Record<ServicePart, unknown> = {
     image: digest,
@@ -413,6 +529,7 @@ function planFile(
   target: string,
   { asset }: ResolvedInstance,
   scope: Scope,
+  generated: { result: GeneratorResult | undefined; secret: boolean },
 ): PlannedMount {
   // The container path may not be a valid file name on the host, so only its end is used.
   const label = posix.basename(target).replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -427,6 +544,18 @@ function planFile(
         hint: error.hint,
       });
     }
+    return { target, path, directory: false, entries: [{ path, encoding: "utf8", content }] };
+  }
+  if (file.generated !== undefined) {
+    const wanted = posix.normalize(file.generated);
+    const found = generated.result?.files.find((item) => item.path === wanted);
+    if (!found) {
+      throw new LamError(
+        "LAM_E_GENERATOR_FAILED",
+        `${key}: the generator did not return ${wanted}, which ${target} needs`,
+      );
+    }
+    const content = { value: found.content, secret: generated.secret };
     return { target, path, directory: false, entries: [{ path, encoding: "utf8", content }] };
   }
   const source = posix.normalize(file.source!);

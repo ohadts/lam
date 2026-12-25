@@ -31,6 +31,7 @@ import {
   readLock,
 } from "./context.js";
 
+import { newApprovals, saveApprovals } from "./generators.js";
 import { hasPorts, observedPorts, runningInstances } from "./connections.js";
 import { type EnvFileChange, approveEnvFiles, planEnvFiles } from "./env-files.js";
 
@@ -43,6 +44,8 @@ export interface RunOptions {
   preview?: boolean;
   /** Env files the user agreed to replace. Collects further answers. */
   approved?: Set<string>;
+  /** Approve the generators of the selected instances (specs/04 §5). */
+  allowGenerators?: boolean;
 }
 
 /** Everything known about a project before containers are touched. */
@@ -100,12 +103,12 @@ export async function prepareSession(
     recreate = false,
     preview = false,
     approved,
+    allowGenerators = false,
   }: RunOptions,
 ): Promise<Session> {
   const { reporter, services, env } = context;
   const toolbox = await createToolbox(context, project, { forceOffline: preview });
   const { runtime, settings, resolver, gate, cache } = toolbox;
-  const selection = selectInstances(project.model, { targets, profile });
   const [info, { state, observed }] = await Promise.all([
     runtime.detect(),
     inspectProject(context, project, runtime, { preview }),
@@ -129,40 +132,87 @@ export async function prepareSession(
     await cacheAssets(cache, locked.instances);
   }
 
-  const { assets } = project.model;
-  // Ports of containers that this operation keeps, replaces or removes.
-  const held = observed.services.filter(({ key, status }) => {
-    const instance = instanceOfKey(key);
-    const obsolete = !selection.scoped && !(assets[instance]?.enabled ?? false);
-    return status === "running" && (selection.instances.includes(instance) || obsolete);
-  });
+  const { project: model, instances } = locked;
+  let selection = selectInstances(model, { targets, profile }, instances);
+  const approvals = allowGenerators
+    ? await newApprovals(project, instances, selection.instances, toolbox.generatorApprovals)
+    : [];
+  if (!preview) await saveApprovals(context, approvals);
+  const generatorApprovals = [...toolbox.generatorApprovals, ...approvals];
   const inUse = observedPorts(locked, observed.services);
   const running = runningInstances(observed.services);
-  const peers = runningPeers(project.model, selection.instances, running, profile).filter(
-    (name) => {
-      const known = hasPorts(locked, name, inUse);
-      if (!known) reporter.notice(`the variables of ${name} are left out: its ports have changed`);
-      return known;
-    },
-  );
-  const { plan, statePatch } = await createPlan({
-    project: project.model,
-    projectDir: project.dir,
-    projectId: state.projectId,
-    instances: locked.instances,
-    selection,
-    allocatedPorts: { ...state.ports, ...inUse },
-    heldPorts: new Set(held.flatMap(({ ports }) => ports.map(({ host }) => host))),
-    settings,
-    platform: info.platform,
-    hostEnv: env,
-    probe: services.probe,
-    peers: { names: peers, ports: inUse },
-  });
+
+  const planFor = async (selection: Selection) => {
+    // Ports of containers that this operation keeps, replaces or removes.
+    const held = observed.services.filter(({ key, status }) => {
+      const instance = instanceOfKey(key);
+      const obsolete = !selection.scoped && !(model.assets[instance]?.enabled ?? false);
+      return status === "running" && (selection.instances.includes(instance) || obsolete);
+    });
+    const others = runningPeers(model, selection.instances, running, profile, instances);
+    const peers = others.filter((name) => hasPorts(locked, name, inUse));
+    const { plan, statePatch } = await createPlan({
+      project: model,
+      projectDir: project.dir,
+      projectId: state.projectId,
+      instances,
+      selection,
+      generatorApprovals,
+      allocatedPorts: { ...state.ports, ...inUse },
+      heldPorts: new Set(held.flatMap(({ ports }) => ports.map(({ host }) => host))),
+      settings,
+      platform: info.platform,
+      hostEnv: env,
+      probe: services.probe,
+      peers: { names: peers, ports: inUse },
+    });
+    const changes = reconcile({
+      plan,
+      project: model,
+      scoped: selection.scoped,
+      observed,
+      state,
+      damagedFiles: await findDamagedFiles(plan),
+      recreate,
+    });
+    return {
+      plan,
+      ports: statePatch.ports,
+      changes,
+      unknown: others.filter((name) => !peers.includes(name)),
+    };
+  };
+
+  let planned = await planFor(selection);
+  for (;;) {
+    // Whoever uses a provider that is replaced has to stop and start with it.
+    const replaced = planned.changes.services.flatMap(({ service, action }) =>
+      action === "recreate" ? [instanceOfKey(service)] : [],
+    );
+    const consumers = [...running].filter((name) => {
+      const { providers = {} } = instances.get(name) ?? {};
+      return (
+        model.assets[name]?.enabled &&
+        !selection.instances.includes(name) &&
+        Object.values(providers).some((provider) => replaced.includes(provider))
+      );
+    });
+    if (consumers.length === 0) break;
+    const { instances: names } = selectInstances(
+      model,
+      { targets: [...selection.instances, ...consumers] },
+      instances,
+    );
+    selection = { ...selection, instances: names };
+    planned = await planFor(selection);
+  }
+  const { plan, ports, changes, unknown } = planned;
+  for (const name of unknown) {
+    reporter.notice(`the variables of ${name} are left out: its ports have changed`);
+  }
   await checkMounts(plan);
   const envFiles = await planEnvFiles(project, plan.env, state);
   if (!preview) await approveEnvFiles(context, envFiles, approved);
-  const damagedFiles = await findDamagedFiles(plan);
   return {
     project,
     toolbox,
@@ -173,17 +223,9 @@ export async function prepareSession(
     locked,
     selection,
     plan,
-    ports: statePatch.ports,
+    ports,
     volumes: bindVolumes(plan, observed, state),
-    changes: reconcile({
-      plan,
-      project: project.model,
-      scoped: selection.scoped,
-      observed,
-      state,
-      damagedFiles,
-      recreate,
-    }),
+    changes,
     envFiles,
   };
 }

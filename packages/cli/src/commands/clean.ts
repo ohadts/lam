@@ -13,6 +13,8 @@ import {
   createToolbox,
   findProjectDir,
   lamYamlPath,
+  ownerOf,
+  readLock,
   readProject,
 } from "../context.js";
 import { table } from "../reporter.js";
@@ -50,6 +52,7 @@ export async function clean(context: Context): Promise<void> {
   const inspection = dir === undefined ? undefined : await new StateStore(dir).inspect();
   const currentId = inspection?.status === "ok" ? inspection.state.projectId : undefined;
 
+  const lock = dir === undefined ? undefined : await readLock(dir);
   const candidates: Candidate[] = [];
   const kept: { project: string; path: string | null; reason: string }[] = [];
   const abandoned: string[] = [];
@@ -78,7 +81,7 @@ export async function clean(context: Context): Promise<void> {
     }
     if (isCurrent && current) {
       for (const { key, containerId, containerName: name } of services) {
-        const declared = current.model.assets[instanceOfKey(key)];
+        const declared = current.model.assets[ownerOf(lock, instanceOfKey(key))];
         if (declared?.enabled) continue;
         const reason = declared ? "disabled in lam.yaml" : "no longer in lam.yaml";
         candidates.push({ kind: "container", id: containerId, name, project: id, reason });

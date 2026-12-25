@@ -42,13 +42,14 @@ Adds assets to `lam.yaml` and pins them in `lam.lock`. Comments and formatting o
 they are. Commit both files. The images are downloaded right away, so Docker must be running. If the
 project is running, the new instances are started too.
 
-| Flag                      | Meaning                                                       |
-| ------------------------- | ------------------------------------------------------------- |
-| `--as <instance>`         | Name of the instance. Default: the name of the asset          |
-| `--with <key=value…>`     | Parameters. Separate list items with commas, or write JSON    |
-| `--port <name=hostPort…>` | Fixed host ports                                              |
-| `--no-up`                 | Do not start the instance in a running project                |
-| `--frozen-lockfile`       | For CI: fail if `lam.lock` does not match, and change nothing |
+| Flag                      | Meaning                                                                           |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `--as <instance>`         | Name of the instance. Default: the name of the asset                              |
+| `--with <key=value…>`     | Parameters. Separate list items with commas, or write JSON                        |
+| `--port <name=hostPort…>` | Fixed host ports                                                                  |
+| `--no-up`                 | Do not start the instance in a running project                                    |
+| `--frozen-lockfile`       | For CI: fail if `lam.lock` does not match, and change nothing                     |
+| `--allow-generators`      | Approve the code of assets from outside the catalog ([more](files.md#generators)) |
 
 `--as`, `--with` and `--port` need exactly one reference, written before them. A file path is
 relative to the folder you are in.
@@ -81,7 +82,7 @@ services, images, ports and volumes. Secret values appear as `••••` unle
 
 Finds built-in assets by name, description and tag. Without a query it lists all of them.
 
-### `lam up [instances…] [--wait-timeout <duration>] [--recreate] [--dry-run]`
+### `lam up [instances…] [--wait-timeout <duration>] [--recreate] [--dry-run] [--allow-generators]`
 
 Starts the project and waits until every service is ready. Images are downloaded first when they are
 missing. Services start after the ones they depend on, and only services whose configuration changed
@@ -109,6 +110,8 @@ there. After Ctrl-C, LAM names the containers that remain.
 Stops and removes containers. Data is kept unless you pass `--volumes`, which lists the data and
 asks first. If a `preStop` step of an asset fails, its containers keep running. `--force` stops them
 anyway and never deletes data.
+
+LAM refuses to stop an instance that another running one [requires](files.md#requirements).
 
 ### `lam restart [instances…]`
 
