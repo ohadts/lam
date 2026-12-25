@@ -18,8 +18,8 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 04 | Connections & env | done | 7517a87 | All ACs pass with Docker 28.4.0 on Windows; macOS signals run in CI |
 | 05 | Core catalog | done | a194e29 | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 06 | Data lifecycle | done | e5cd59e | All ACs pass with Docker 28.4.0 on Windows (amd64) |
-| 07 | HTTP mocks | in-progress | | |
-| 08 | Azure assets | todo | | |
+| 07 | HTTP mocks | done | e38b6be | All ACs pass with Docker 28.4.0 on Windows (amd64); recording from `localhost` on Linux not run |
+| 08 | Azure assets | in-progress | | |
 | 09 | Offline mode | todo | | |
 | 10 | Custom assets & registries | todo | | |
 | 11 | DX polish | todo | | |
@@ -275,3 +275,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-25 | yes (28.4.0) | 04 | Ran all Docker suites with `LAM_TEST_DOCKER=required`: 17 tests in 7 files passed |
 | 2026-12-25 | yes (28.4.0) | 05 | Requirements, generators, conformance harness and nine core assets; all `pnpm verify` steps green with `LAM_TEST_DOCKER=required` (54 Docker tests in 16 files), e2e and `pnpm catalog:check-images` green |
 | 2026-12-25 | yes (28.4.0) | 06 | Seeds, reset, snapshots and restore, conformance steps 5 and 6; `pnpm verify` green with `LAM_TEST_DOCKER=required` (81 Docker tests in 21 files), e2e green |
+| 2026-12-25 | yes (28.4.0) | 07 | HTTP mocks with recording, API descriptions in the lock, `lam mock`; fixed a start-up race of the RabbitMQ asset; lint, types, unit, e2e and all 24 Docker suites (100 tests) green, RabbitMQ after its fix in a run of its own |
