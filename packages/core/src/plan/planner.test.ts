@@ -196,7 +196,7 @@ it("AC-02.8: the hash does not depend on where the project is or on the platform
   expect(JSON.stringify(first.plan)).toContain("/home/me/shop");
   // The same on every operating system. Changes only when the plan format does.
   expect(first.plan.hash).toMatchInlineSnapshot(
-    `"sha256:eda3fe4a1e0abebb35e7a8bdc62ef4ccfe7b09e152d24b751de3b21a7c013eca"`,
+    `"sha256:d1c365069dd8cdcad3a898d995f4b74d8b89be35d1a993c46a026feeddd92ea4"`,
   );
   const changed = await space.plan("assets: { a: { use: db, with: { password: x } } }");
   expect(changed.plan.hash).not.toBe(first.plan.hash);

@@ -461,7 +461,11 @@ async function stopRemoved(
   purge: boolean,
 ) {
   try {
-    return await stopInstances(context, project, names, { volumes: purge, kind: "uninstall" });
+    return await stopInstances(context, project, names, {
+      volumes: purge,
+      snapshots: purge,
+      kind: "uninstall",
+    });
   } catch (error) {
     const missing = error instanceof LamError && error.code === "LAM_E_RUNTIME_UNAVAILABLE";
     if (!missing || purge) throw error;

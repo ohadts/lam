@@ -112,6 +112,40 @@
             ],
             "additionalProperties": {}
           },
+          "deleting": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "restoring": {
+            "type": "object",
+            "properties": {
+              "volumes": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Original volume by <instance>/<volume>"
+              },
+              "seed": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": {},
+                "description": "Seed fields of the original data"
+              }
+            },
+            "required": [
+              "volumes",
+              "seed"
+            ],
+            "additionalProperties": {}
+          },
           "managedBy": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]{0,30}$"
@@ -411,6 +445,7 @@
                 "uninstall",
                 "seed",
                 "reset",
+                "snapshot",
                 "restore"
               ]
             },

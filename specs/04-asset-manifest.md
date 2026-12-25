@@ -291,6 +291,8 @@ before archiving. Capture all volumes in one indexed set with hashes, versions, 
 strategy and timestamp. Publish via temporary files and atomic rename only on success.
 `--all` uses one name across instances and reports partial failures. It makes no
 cross-database transactional guarantee. Explicitly identify stateless targets as skipped.
+> NOTE (ADR-142): dumps made by the tools of an engine may be restored into another engine version, which is the migration path. Copied volumes may not.
+> NOTE (ADR-143): a restore fills new volumes, and the original ones stay until the instance works with those.
 
 Validate integrity, complete volume set, compatibility and space before modifying anything.
 `--force` may override manifest-major mismatch only. Restore into fresh staging volumes and

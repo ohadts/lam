@@ -13,8 +13,8 @@ export interface ReconcileInput {
   state: StateFile;
   /** Services whose generated files are missing or were changed by hand. */
   damagedFiles?: ReadonlySet<string>;
-  /** `--recreate` */
-  recreate?: boolean;
+  /** `--recreate`, or the instances to replace in any case. */
+  recreate?: boolean | ReadonlySet<string>;
 }
 
 export function plannedServices(plan: Plan): PlannedService[] {
@@ -58,7 +58,8 @@ export function reconcile(input: ReconcileInput): PlanChanges {
     const container = running.get(key)!;
     const service = planned.get(key)!;
     const reasons: string[] = [];
-    if (recreate) reasons.push("--recreate");
+    if (recreate === true) reasons.push("--recreate");
+    else if (recreate && recreate.has(instanceOfKey(key))) reasons.push("data");
     if (damagedFiles?.has(key)) reasons.push("generated files");
     const usesHostPaths = service.files.length + service.mounts.length > 0;
     if (usesHostPaths && container.projectPath !== plan.project.dir) reasons.push("moved");
@@ -108,11 +109,15 @@ export interface VolumeBinding {
   compatibility: string;
 }
 
-/** Runtime volumes for a plan. Refuses to give existing data to an engine that cannot read it. */
+/**
+ * Runtime volumes for a plan. Refuses to give existing data to an engine that cannot read it,
+ * except for instances whose data is about to be replaced.
+ */
 export function bindVolumes(
   plan: Plan,
   observed: Observation,
   state: StateFile,
+  isReplaced: (instance: string) => boolean = () => false,
 ): Map<string, VolumeBinding> {
   const byName = new Map(observed.volumes.map((volume) => [volume.name, volume]));
   const byKey = new Map<string, ObservedVolume[]>();
@@ -127,20 +132,27 @@ export function bindVolumes(
           (instance.compatibility?.value as string | undefined) ?? service.image.digest;
         const record = state.volumes[key];
         const candidates = byKey.get(key) ?? [];
-        const existing = (record && byName.get(record.name)) ?? candidates[0];
-        if (!record && candidates.length > 1) {
+        const current = record && byName.get(record.name);
+        const existing = current ?? candidates[0];
+        if (!current && candidates.length > 1) {
           throw new LamError(
             "LAM_E_IDENTITY_AMBIGUOUS",
             `several volumes could hold the data of ${key}: ${candidates.map(({ name }) => name).join(", ")}`,
           );
         }
         const stored = existing && (record?.compatibility ?? existing.compatibility);
-        if (stored !== undefined && stored !== compatibility) {
+        const fits = stored === undefined || stored === compatibility;
+        if (!fits && !isReplaced(instance.name)) {
+          const change = "undo the version change and run lam up";
+          const keep =
+            instance.snapshot.strategy === "exec"
+              ? `to move the data, ${change}, then lam snapshot ${instance.name} before-upgrade; change the version again and run lam restore ${instance.name} before-upgrade`
+              : `to keep the data, ${change}`;
           throw new LamError(
             "LAM_E_VOLUME_INCOMPATIBLE",
             `the data in ${existing!.name} was written by ${stored}, and ${key} now needs ${compatibility}`,
             {
-              hint: `undo the version change, or back up the data and run lam down ${instance.name} --volumes`,
+              hint: `${keep}. To discard it, run lam reset ${instance.name}`,
             },
           );
         }

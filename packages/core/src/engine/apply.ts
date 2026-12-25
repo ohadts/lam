@@ -7,11 +7,19 @@ import type { Action } from "../schema/asset-manifest.js";
 import type { PendingOperation, StateFile } from "../schema/machine-files.js";
 import { digestBytes, digestData } from "../util/digest.js";
 import { fileBytes, removeGeneratedFiles, writeGeneratedFiles } from "./generated-files.js";
-import { describeAction, runAction } from "./hooks.js";
+import { type ActionContext, describeAction, runAction } from "./hooks.js";
 import { probeOnce, waitUntilReady } from "./probes.js";
 import { type VolumeBinding, plannedServices, servicesByKey } from "./reconcile.js";
 import type { EventSink, Observation, ObservedService, Runtime } from "./runtime.js";
 import { secretMasker } from "./secrets.js";
+import {
+  type SeedContent,
+  type SeedStatus,
+  dataIdentity,
+  seedRecovery,
+  seedStatus,
+  setSeedFields,
+} from "./seed.js";
 import { dependencyLevels, instanceOfKey, stopServices } from "./stop.js";
 
 const LOG_LINES = 30;
@@ -33,6 +41,10 @@ export interface ApplyInput {
   waitTimeoutMs: number;
   /** Ports to remember. */
   ports: Readonly<Record<string, number>>;
+  /** This run finishes an operation that `state` already lists as pending. */
+  continues?: boolean;
+  /** Left out by operations that must not change data. */
+  seeds?: SeedOptions;
   /**
    * Write the files of the application. Runs last, before the operation counts as complete, and
    * also when no container changes. It may record in the state what it wrote, and returns whether
@@ -41,6 +53,15 @@ export interface ApplyInput {
   writeOutputs?: () => Promise<boolean>;
   emit: EventSink;
   signal?: AbortSignal | undefined;
+}
+
+export interface SeedOptions {
+  /** Result of `readSeeds` for the plan. */
+  contents: ReadonlyMap<string, SeedContent>;
+  /** `auto` seeds new data, `skip` leaves that for a later run, `force` also seeds other data. */
+  mode: "auto" | "skip" | "force";
+  /** Instances that `force` applies to. */
+  forced?: ReadonlySet<string>;
 }
 
 /** Download the locked images that are not here yet, and return what containers use. */
@@ -87,6 +108,65 @@ function generationOf(containers: readonly ObservedService[]): string {
 const actionsOf = (steps: PlannedInstance["hooks"]["postStart"]): Action[] =>
   steps.map(({ value }) => value as Action);
 
+/** What has to happen for the seed of each instance, judged before anything changes. */
+function seedStatuses({ plan, observed, volumes, changes, state, seeds }: ApplyInput) {
+  const replaced = new Set(
+    changes.services.flatMap(({ service, action }) =>
+      action === "create" || action === "recreate" ? [service] : [],
+    ),
+  );
+  const statuses = new Map<string, SeedStatus>();
+  for (const instance of plan.instances) {
+    if (!instance.seed) continue;
+    const content = seeds?.contents.get(instance.name);
+    const identity = dataIdentity(instance, observed, volumes, replaced);
+    const hash = content && "hash" in content ? content.hash : undefined;
+    statuses.set(instance.name, seedStatus(identity, state.instances[instance.name], hash));
+  }
+  return statuses;
+}
+
+/** Instances to seed in this run. Fails early when their files cannot be used. */
+function instancesToSeed(
+  { seeds }: ApplyInput,
+  statuses: ReadonlyMap<string, SeedStatus>,
+): Set<string> {
+  const chosen = new Set<string>();
+  for (const [name, status] of statuses) {
+    const forced = seeds?.mode === "force" && (seeds.forced?.has(name) ?? false);
+    const due = seeds !== undefined && seeds.mode !== "skip" && status === "pending";
+    if (!forced && !due) continue;
+    const content = seeds?.contents.get(name);
+    if (content && "problem" in content) throw content.problem;
+    chosen.add(name);
+  }
+  return chosen;
+}
+
+function reportSeeds(
+  { seeds, emit }: ApplyInput,
+  statuses: ReadonlyMap<string, SeedStatus>,
+  seeding: ReadonlySet<string>,
+): void {
+  if (!seeds) return;
+  for (const [name, status] of statuses) {
+    if (seeding.has(name)) continue;
+    if (status === "changed") {
+      const text = `the seed of ${name} changed since its data was created; the data stays as it is. Run lam reset ${name} to use the new seed`;
+      emit({ type: "notice", text });
+    }
+    if (status === "pending") {
+      emit({ type: "notice", text: `${name} is not seeded yet; the next lam up does it` });
+    }
+    if (status === "unknown") {
+      emit({
+        type: "warning",
+        text: `${name} has data, but it is not known whether its seed ran, so it is left alone. If the data is fine, run lam seed ${name} --mark-seeded; otherwise run lam seed ${name} --force or lam reset ${name}`,
+      });
+    }
+  }
+}
+
 /** Whether every container runs, is ready and has finished its hooks, so there is nothing to do. */
 async function isSettled(input: ApplyInput): Promise<boolean> {
   const { runtime, plan, changes, observed, state, signal } = input;
@@ -124,7 +204,12 @@ async function isSettled(input: ApplyInput): Promise<boolean> {
  */
 export async function applyPlan(input: ApplyInput): Promise<{ changed: boolean }> {
   const { runtime, plan, changes, observed, state, save, emit, signal } = input;
-  if (await isSettled(input)) {
+  const statuses = seedStatuses(input);
+  const seeding = instancesToSeed(input, statuses);
+  reportSeeds(input, statuses, seeding);
+  const seedPending =
+    seeding.size > 0 || (input.seeds && [...statuses.values()].includes("incomplete"));
+  if (!seedPending && (await isSettled(input))) {
     if (await input.writeOutputs?.()) await save(state);
     return { changed: false };
   }
@@ -140,8 +225,12 @@ export async function applyPlan(input: ApplyInput): Promise<{ changed: boolean }
   );
   signal?.throwIfAborted();
 
-  if (state.pendingOperation) {
-    emit({ type: "warning", text: "the previous operation did not finish; continuing from there" });
+  if (state.pendingOperation && !input.continues) {
+    const { kind } = state.pendingOperation;
+    const text = ["reset", "restore", "snapshot"].includes(kind)
+      ? `the previous lam ${kind} did not finish; continuing with the data that is there`
+      : "the previous operation did not finish; continuing from there";
+    emit({ type: "warning", text });
   }
   const operation: PendingOperation = {
     id: randomBytes(6).toString("hex"),
@@ -190,6 +279,15 @@ export async function applyPlan(input: ApplyInput): Promise<{ changed: boolean }
   await runtime.prepare(plan, { volumes: input.volumes, images });
   for (const [key, { name, compatibility }] of input.volumes) {
     state.volumes[key] = { ...state.volumes[key], name, compatibility };
+  }
+  // From here on it is known that this data is new, also after an interruption.
+  const isNew = [...input.volumes.values()].some(({ exists }) => !exists);
+  const present = isNew ? await runtime.observe(plan.project.id) : observed;
+  for (const instance of plan.instances) {
+    if (statuses.get(instance.name) !== "pending") continue;
+    const identity = dataIdentity(instance, present, input.volumes, new Set(created));
+    if (Object.values(identity).includes(undefined)) continue;
+    setSeedFields(state, instance.name, { seed: { status: "pending", volumes: identity } });
   }
   recordApplied(state, plan, new Set(created), servicesByKey(observed));
 
@@ -246,6 +344,17 @@ export async function applyPlan(input: ApplyInput): Promise<{ changed: boolean }
       if (problem) {
         failures.set(keys.at(-1)!, problem);
         await checkpoint(`${instance.name} postStart`, "failed");
+        continue;
+      }
+      const seedProblem = await seedInstance(input, instance, {
+        status: statuses.get(instance.name),
+        seeding: seeding.has(instance.name),
+        containers: current,
+        mask,
+      });
+      if (seedProblem) {
+        failures.set(keys.at(-1)!, seedProblem);
+        await checkpoint(`${instance.name} seed`, "failed");
       }
     }
   }
@@ -370,19 +479,10 @@ async function runPostStart(
     const label = describeAction(step, index);
     emit({ type: "hook.run", instance: name, step: label });
     try {
-      await runAction(step, {
-        runtime,
-        instance: name,
-        projectDir: plan.project.dir,
-        bindAddress: plan.bindAddress,
-        container: (service) => containers.get(`${name}/${service}`),
-        containerPort: (service, port) =>
-          services
-            .find(({ key }) => key === `${name}/${service}`)
-            ?.ports.find((item) => item.name === port)?.container,
-        mask,
-        signal,
-      });
+      await runAction(
+        step,
+        actionContext({ runtime, plan, signal }, name, services, containers, mask),
+      );
     } catch (error) {
       signal?.throwIfAborted();
       return new LamError(
@@ -395,6 +495,91 @@ async function runPostStart(
     await save();
   }
   return undefined;
+}
+
+/** Run the seed steps. A step that fails is never repeated by itself (specs/04 §7). */
+async function seedInstance(
+  { runtime, plan, state, save, volumes, seeds, emit, signal }: ApplyInput,
+  instance: PlannedInstance,
+  {
+    status,
+    seeding,
+    containers,
+    mask,
+  }: {
+    status: SeedStatus | undefined;
+    seeding: boolean;
+    containers: ReadonlyMap<string, ObservedService>;
+    mask: (text: string) => string;
+  },
+): Promise<LamError | undefined> {
+  const { name, services } = instance;
+  if (!instance.seed || !seeds) return undefined;
+  if (!seeding) {
+    if (status !== "incomplete") return undefined;
+    const step = state.instances[name]?.seed?.failedStep ?? "a step";
+    return new LamError(
+      "LAM_E_SEED_INCOMPLETE",
+      `${name}: its seed stopped at ${step} earlier, so its data may be incomplete`,
+      { hint: seedRecovery(name) },
+    );
+  }
+  const identity = dataIdentity(instance, await runtime.observe(plan.project.id), volumes);
+  const content = seeds.contents.get(name) as { hash: string };
+  emit({ type: "seed.start", instance: name });
+  for (const [index, step] of actionsOf(instance.seed.steps).entries()) {
+    const label = describeAction(step, index);
+    // Written first: if LAM ends here, nobody knows how much of the step was done.
+    setSeedFields(state, name, {
+      seed: { status: "incomplete", failedStep: label, volumes: identity },
+      seedHash: content.hash,
+    });
+    await save(state);
+    emit({ type: "hook.run", instance: name, step: label });
+    try {
+      await runAction(
+        step,
+        actionContext({ runtime, plan, signal }, name, services, containers, mask),
+      );
+    } catch (error) {
+      signal?.throwIfAborted();
+      return new LamError(
+        "LAM_E_SEED_FAILED",
+        `${name}: seed ${label} failed: ${mask((error as Error).message)}`,
+        { cause: error, hint: `correct the seed, then ${seedRecovery(name)}` },
+      );
+    }
+  }
+  setSeedFields(state, name, {
+    seed: { status: "complete", volumes: identity },
+    seededAt: new Date().toISOString(),
+    seedHash: content.hash,
+  });
+  await save(state);
+  return undefined;
+}
+
+/** What an action of an instance can use. */
+function actionContext(
+  { runtime, plan, signal }: Pick<ApplyInput, "runtime" | "plan" | "signal">,
+  name: string,
+  services: readonly PlannedService[],
+  containers: ReadonlyMap<string, ObservedService>,
+  mask: (text: string) => string,
+): ActionContext {
+  return {
+    runtime,
+    instance: name,
+    projectDir: plan.project.dir,
+    bindAddress: plan.bindAddress,
+    container: (service) => containers.get(`${name}/${service}`),
+    containerPort: (service, port) =>
+      services
+        .find(({ key }) => key === `${name}/${service}`)
+        ?.ports.find((item) => item.name === port)?.container,
+    mask,
+    signal,
+  };
 }
 
 /** Remember what is needed to explain changes and to stop the services later. */

@@ -23,7 +23,31 @@ const read = (started: Started) =>
 
 describeAsset(import.meta.url, {
   params: { password: "p@ss/w:rd$1", replicaSet: true },
-  others: { single: { use: "mongo" } },
+  // One instance with both kinds of files, and one with a single kind.
+  others: { single: { use: "mongo", seed: { json: "./seed/json" } } },
+  files: {
+    "seed/js/1.js": 'db.seeded.insertOne({ text: "from js" });\r\n',
+    "seed/json/imported.json": '[{ "text": "from json" }]\r\n',
+  },
+  seed: {
+    sources: { js: "./seed/js", json: "./seed/json" },
+    async loaded(started) {
+      await withClient(started, async (client) => {
+        expect(await client.db().collection("seeded").findOne()).toMatchObject({ text: "from js" });
+        const imported = await client.db().collection("imported").findOne();
+        expect(imported).toMatchObject({ text: "from json" });
+      });
+      const count = await started.exec(
+        [
+          "sh",
+          "-c",
+          'mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin "$MONGO_INITDB_DATABASE" --eval "db.imported.countDocuments()"',
+        ],
+        { instance: "single" },
+      );
+      expect(count.trim()).toBe("1");
+    },
+  },
   async use(started) {
     await withClient(started, async (client) => {
       const notes = client.db().collection("notes");
@@ -44,5 +68,12 @@ describeAsset(import.meta.url, {
     );
     expect(answer.trim()).toBe("false");
   },
-  persists: read,
+  data: {
+    persists: read,
+    async destroy(started) {
+      await withClient(started, async (client) => {
+        await client.db().dropDatabase();
+      });
+    },
+  },
 });

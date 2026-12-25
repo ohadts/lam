@@ -28,6 +28,7 @@
   "dependencies": {
     "handlebars": "catalog:",
     "semver": "catalog:",
+    "tar": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"
   },

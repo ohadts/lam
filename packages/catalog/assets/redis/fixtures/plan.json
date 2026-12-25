@@ -14,7 +14,7 @@
         "name": "redis",
         "version": "1.0.0",
         "source": "builtin",
-        "digest": "sha256:e54f46e59fd0f7ee9573589c74492f2fd92bac41f2d8286d2897b725ddac06dc"
+        "digest": "sha256:b53c0730172eae672d17394eef96cd302fc6e51a2b0c41021b3899fe07c813e2"
       },
       "services": [
         {
@@ -119,6 +119,9 @@
         "preStop": []
       },
       "secrets": [],
+      "snapshot": {
+        "strategy": "volume"
+      },
       "compatibility": "redis-7"
     }
   ],
@@ -133,5 +136,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:cfa1c8c82e4ac87c8e8afa768085a320ceb6c213f9c4d980b1006711c07764e0"
+  "hash": "sha256:fccd1e92acc6c45324bf17756bd1c2bf06ffcb599b1c7cea3c26892672571c89"
 }

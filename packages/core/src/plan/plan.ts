@@ -35,8 +35,22 @@ export interface PlannedInstance {
   hooks: { postStart: Evaluated[]; preStop: Evaluated[] };
   /** Values of secret parameters, which may show up inside other text such as logs. */
   secrets: Evaluated[];
+  /** Seed content of the project, when lam.yaml names some. */
+  seed?: {
+    sources: { name: string; path: string; kind: "file" | "directory"; glob?: string }[];
+    steps: Evaluated[];
+  };
+  /** How snapshots are taken. */
+  snapshot: { strategy: "volume" } | { strategy: "exec"; dump: DumpStep; restore: DumpStep };
   /** Identifies which engine versions can use the same stored data. */
   compatibility?: Evaluated;
+}
+
+/** A command that writes the data to its output, or reads it from its input. */
+export interface DumpStep {
+  service: string;
+  command: Evaluated;
+  file: string;
 }
 
 export interface PlannedService {

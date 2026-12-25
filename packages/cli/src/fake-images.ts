@@ -36,6 +36,8 @@ export function fakeImageRuntime(env: Environment): Runtime {
     exec: refuse,
     copyTo: refuse,
     copyFrom: refuse,
+    exportVolume: refuse,
+    importVolume: refuse,
     images: {
       resolve: digestsOf,
       locate: async (ref, digest) => {

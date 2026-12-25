@@ -53,5 +53,15 @@ describeAsset(import.meta.url, {
     expect(created.status).toBe(201);
     await expectUser(started);
   },
-  persists: expectUser,
+  seed: { inapplicable: "a realm is imported through the parameter realmImport" },
+  data: {
+    persists: expectUser,
+    async destroy(started) {
+      const { api, authorization } = await signIn(started);
+      const { body } = await httpJson(`${api}?username=ann`, { authorization });
+      const [{ id }] = body as [{ id: string }];
+      const { status } = await httpJson(`${api}/${id}`, { authorization }, undefined, "DELETE");
+      expect(status).toBe(204);
+    },
+  },
 });

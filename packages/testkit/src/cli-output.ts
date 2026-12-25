@@ -102,3 +102,17 @@ export function fixtureDigests(refs: readonly string[]): Record<string, Record<s
     ]),
   );
 }
+
+export const SnapshotsOutputSchema = z.strictObject({
+  snapshots: z.array(
+    z.strictObject({
+      instance: z.string(),
+      name: z.string(),
+      createdAt: z.iso.datetime(),
+      size: z.int(),
+      strategy: z.enum(["volume", "exec"]),
+      asset: z.string(),
+      manifestVersion: z.string(),
+    }),
+  ),
+});

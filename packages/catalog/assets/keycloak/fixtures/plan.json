@@ -113,6 +113,9 @@
       "secrets": [
         "••••"
       ],
+      "snapshot": {
+        "strategy": "volume"
+      },
       "compatibility": "keycloak-26"
     }
   ],
@@ -125,5 +128,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:f65f90e3eaad6da7b6bdb0ff350796a0a4ba08594992652701e3b5222b8716a4"
+  "hash": "sha256:ca8b4190770eaa3b35077842e92f599fdd3679ecbc670c811172ad4c16cdc63d"
 }

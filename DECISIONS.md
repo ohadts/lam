@@ -368,3 +368,46 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** provisional
 **Context:** Spring Boot 4 renamed `spring.data.mongodb.uri` to `spring.mongodb.uri`.
 **Decision:** Assets use the names of Spring Boot 4.2 and Spring Cloud AWS 4.2, recorded in `packages/catalog/spring-properties.json`, which a test compares with the manifests. MongoDB sets both names, so that Spring Boot 3 works too.
+
+### ADR-140 — tar
+**Status:** provisional
+**Decision:** `tar` 7 is a runtime dependency of core and the CLI. It packs and safely unpacks snapshots without a program on the host; version 8 needs Node.js 22.
+
+### ADR-141 — When a seed runs
+**Status:** provisional
+**Context:** Volume names repeat after a reset, so a name does not tell whether the data is the same.
+**Decision:**
+- The runtime gives each new volume a random label, `dev.lam.volume-id`. The state records the seed status together with these ids. Instances without volumes use their container ids.
+- Seeds run after the `postStart` hooks and before consumers start. The step about to run is saved first, so an interruption counts as an incomplete seed. Consumers of an incomplete instance are not started.
+- A seed step whose source is not given is skipped. Assets first delete seed files of an earlier run in the container.
+- The seed hash covers relative paths and contents after line ending normalisation.
+- Missing or empty seed content is an error only when the seed is about to run.
+- `lam seed` starts the selection like `lam up`.
+
+### ADR-142 — Snapshot format
+**Status:** provisional
+**Context:** specs/04 §7 asks for one indexed set with hashes. The spec does not say how volumes are read, nor whether a dump may move between engine versions.
+**Decision:**
+- `.lam/snapshots/<instance>/<name>.tar.gz` holds one file per volume or one dump. `index.json` next to it lists name, time, size, digests, strategy, asset, versions and seed state.
+- Volumes are copied with `tar` in a container of `busybox:1.37`, pinned by digest, without network access. `lam pull` and bundles (stage 09) have to include this image.
+- Exec dumps may be restored into another engine version. Volume copies need the same compatibility value. `--force` only overrides the manifest major version.
+- An exec snapshot needs a running instance.
+- Names are compared without regard to case, and names Windows reserves are refused.
+
+### ADR-143 — Restore through staging volumes
+**Status:** provisional
+**Decision:**
+- A restore fills new volumes with names of their own. Dumps are loaded by a container without published ports, project init scripts or seeds.
+- `state.json` records the original volumes while the instance is tried with the new ones. A failure or the next command after an interruption goes back to them. Volumes left behind are named in a warning, never deleted without asking.
+- Originals are deleted after the instance is ready, as confirmed. Consumers start last.
+
+### ADR-144 — Interrupted deletions and new error codes
+**Status:** provisional
+**Decision:**
+- Before volumes are deleted, `state.json` lists them. If only a part of them is left afterwards, the instance is blocked with `LAM_E_DATA_INCOMPLETE` until a confirmed `lam reset`. This also applies to `down --volumes` and `uninstall --purge`.
+- `lam reset` checks configuration, seed content and images before it deletes anything, and also resets private instances of its targets. Shared providers keep their data.
+- New codes: `LAM_E_DATA_INCOMPLETE` (7), `LAM_E_SNAPSHOT_EXISTS` (7), `LAM_E_SNAPSHOT_FAILED` (8), `LAM_E_SNAPSHOT_NOT_FOUND` (2), `LAM_E_SNAPSHOT_CORRUPT` (3).
+
+### ADR-145 — Conformance steps 5 and 6
+**Status:** provisional
+**Decision:** Steps 5 and 6 run in the `integration` project next to 3, 4 and 7 (ADR-138). The test of an asset either gives its seed files and a way to destroy data, or a reason why the step does not apply; the harness then checks that the manifest declares no seed or volumes. Docker tests run at most eight files at a time, because more slow the engine down until tests time out. Test processes share the image digests they looked up for a day, in the temporary directory, because Docker Hub limits anonymous lookups; CI starts without them and always asks.

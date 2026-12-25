@@ -17,6 +17,7 @@ import {
 } from "../resolve/generator.js";
 import type { GlobalConfig } from "../schema/machine-files.js";
 import { evaluateOutputs, outputsScope } from "../interpolation/outputs.js";
+import { referencesIn, stringsIn } from "../interpolation/references.js";
 import type { ResolvedInstance, ResolvedInstances } from "../resolve/lock.js";
 import type { AssetSpec, ServiceDefinition } from "../schema/asset-manifest.js";
 import { parseDuration } from "../schema/common.js";
@@ -395,11 +396,48 @@ function planInstance(
           ([param, value]) => value !== undefined && isSecretParameter(spec.parameters, [param]),
         )
         .map(([, value]) => ({ value, secret: true })),
+      ...planSeed(resolved, internal),
+      snapshot: planSnapshot(spec.data.snapshot, internal),
       ...(spec.data.compatibility === undefined
         ? {}
         : { compatibility: evaluate(spec.data.compatibility, internal) }),
     },
     source,
+  };
+}
+
+/** The seed steps, without those for sources the project does not provide. */
+function planSeed({ asset, spec }: ResolvedInstance, scope: Scope): Pick<PlannedInstance, "seed"> {
+  const { seed } = asset.manifest.spec.data;
+  const given = Object.entries(spec.seed ?? {});
+  if (!seed || given.length === 0) return {};
+  const isGiven = (step: unknown): boolean =>
+    [...stringsIn(step)]
+      .flatMap(([, text]) => referencesIn(text))
+      .every(([root, source]) => root !== "seed" || given.some(([name]) => name === source));
+  return {
+    seed: {
+      sources: given.map(([name, path]) => ({
+        name,
+        path: posix.normalize(path).replace(/\/$/, ""),
+        ...seed.accepts[name]!,
+      })),
+      steps: seed.run.filter(isGiven).map((step) => evaluateDeep(step, scope)),
+    },
+  };
+}
+
+function planSnapshot(
+  snapshot: AssetSpec["data"]["snapshot"],
+  scope: Scope,
+): PlannedInstance["snapshot"] {
+  if (snapshot?.strategy !== "exec") return { strategy: "volume" };
+  const { service, command, stdoutTo: file } = snapshot.dump!;
+  const restore = snapshot.restore!;
+  return {
+    strategy: "exec",
+    dump: { service, command: evaluateDeep(command, scope), file },
+    restore: { service: restore.service, command: evaluateDeep(restore.command, scope), file },
   };
 }
 

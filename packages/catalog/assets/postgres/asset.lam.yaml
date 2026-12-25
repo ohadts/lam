@@ -110,6 +110,8 @@ spec:
       accepts:
         sql: { kind: directory, glob: "*.sql" }
       run:
+        # Files of an earlier run may be gone from the project.
+        - exec: { service: main, command: [rm, -rf, /tmp/lam-seed] }
         - copyTo: { service: main, from: "${seed.sql}", to: /tmp/lam-seed }
         - exec:
             service: main

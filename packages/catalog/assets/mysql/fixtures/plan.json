@@ -14,7 +14,7 @@
         "name": "mysql",
         "version": "1.0.0",
         "source": "builtin",
-        "digest": "sha256:cc1afb02ab2994a3705c63954d7ba2992910c91eb640e5d3fb7f48cbb03fce9b"
+        "digest": "sha256:5a62ff601c66d742cdd3f85a077090550fa04922982a82f6e5fd5fdf34b8aa28"
       },
       "services": [
         {
@@ -127,6 +127,9 @@
       "secrets": [
         "••••"
       ],
+      "snapshot": {
+        "strategy": "volume"
+      },
       "compatibility": "mysql-8.4"
     }
   ],
@@ -143,5 +146,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:b31e26641b0037f47eb194c50a99be10abe67a4d7f74df03309ca9bd8bfd0068"
+  "hash": "sha256:ff9752961cae62f527230e129bdc7e173a959f47a6cb98db9588eaad19c9396c"
 }

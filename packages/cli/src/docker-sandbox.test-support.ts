@@ -1,16 +1,15 @@
+import type { Dirent } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SocketPortProbe } from "@lam/core";
 import { DockerRuntime } from "@lam/runtime-docker";
-import { StatusOutputSchema } from "@lam/testkit";
+import { StatusOutputSchema, rememberDigests } from "@lam/testkit";
 import { execa } from "execa";
 import { build } from "tsup";
 import { onTestFinished } from "vitest";
 import { Sandbox } from "./sandbox.test-support.js";
-
-const digests = new Map<string, Promise<Record<string, string>>>();
 
 /** A static web server with a volume, small enough to start in a moment. */
 export const WEB = `apiVersion: lam.dev/v1
@@ -52,14 +51,7 @@ export async function dockerProject(yaml: string): Promise<Sandbox> {
     probe: new SocketPortProbe(() => Promise.resolve([])),
     runtime: ({ signal }) => {
       const runtime = create(signal);
-      const { images } = runtime;
-      const resolve = images.resolve.bind(images);
-      // Registries limit how often one may ask.
-      images.resolve = (ref) => {
-        const known = digests.get(ref) ?? resolve(ref);
-        digests.set(ref, known);
-        return known;
-      };
+      rememberDigests(runtime.images);
       return runtime;
     },
   };
@@ -90,11 +82,11 @@ export async function page(port: number): Promise<string> {
 
 const packageDir = fileURLToPath(new URL("..", import.meta.url));
 
-/** Bundle the program with all its dependencies, so that it runs anywhere with Node. */
 /** Everything but the conformance tests, as in tsup.config.ts. */
 const isShipped = ({ name, parentPath }: { name: string; parentPath: string }) =>
   name !== "test.spec.ts" && basename(parentPath) !== "fixtures";
 
+/** Bundle the program with all its dependencies, so that it runs anywhere with Node. */
 export async function buildStandalone(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "lam-bundle-"));
   const outDir = join(root, "dist");
@@ -119,14 +111,22 @@ export async function buildStandalone(): Promise<string> {
   });
   await copyFile(join(packageDir, "package.json"), join(root, "package.json"));
   const assets = join(packageDir, "../catalog/assets");
-  for (const entry of await readdir(assets, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile() || !isShipped(entry)) continue;
+  await copyFolder(assets, join(outDir, "assets"), isShipped);
+  return root;
+}
+
+export async function copyFolder(
+  from: string,
+  to: string,
+  isWanted: (entry: Dirent) => boolean = () => true,
+): Promise<void> {
+  for (const entry of await readdir(from, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !isWanted(entry)) continue;
     const source = join(entry.parentPath, entry.name);
-    const target = join(outDir, "assets", relative(assets, source));
+    const target = join(to, relative(from, source));
     await mkdir(dirname(target), { recursive: true });
     await copyFile(source, target);
   }
-  return root;
 }
 
 export const removeStandalone = (dir: string) => rm(dir, { recursive: true, force: true });

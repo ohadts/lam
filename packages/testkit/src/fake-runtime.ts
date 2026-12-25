@@ -1,3 +1,5 @@
+import { readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { LamError } from "@lam/core";
 import {
   type ExecOptions,
@@ -16,6 +18,17 @@ import {
 } from "@lam/core";
 import { fixtureDigests } from "./cli-output.js";
 
+async function filesBelow(path: string): Promise<Record<string, string>> {
+  if (!(await stat(path)).isDirectory()) return { "": await readFile(path, "utf8") };
+  const files: Record<string, string> = {};
+  for (const name of (await readdir(path)).sort()) {
+    for (const [inner, text] of Object.entries(await filesBelow(join(path, name)))) {
+      files[inner === "" ? name : `${name}/${inner}`] = text;
+    }
+  }
+  return files;
+}
+
 /** A runtime in memory. Tests script its behaviour and read what LAM asked for. */
 export class FakeRuntime implements Runtime {
   readonly id = "docker-compose";
@@ -33,7 +46,16 @@ export class FakeRuntime implements Runtime {
   /** Thrown by every call when set. */
   unavailable?: LamError;
   /** Result of a command. By default everything succeeds. */
-  onExec: (service: string, command: readonly string[]) => Partial<ExecResult> = () => ({});
+  onExec: (service: string, command: readonly string[], input?: string) => Partial<ExecResult> =
+    () => ({});
+  /** Data by volume name. Volumes without an entry are empty. */
+  readonly contents = new Map<string, string>();
+  /** What was copied into containers: text by relative path, for each target. */
+  readonly copied = new Map<string, Record<string, string>>();
+  /** Called after volumes were created. May throw. */
+  onPrepare: () => void = () => undefined;
+  /** Called before a volume is deleted or copied. May throw. */
+  onVolume: (action: "remove" | "export" | "import", name: string) => void = () => undefined;
   /** Called after a container was created or started. May change it or throw. */
   onStart: (service: ObservedService) => void = () => undefined;
   signal?: AbortSignal;
@@ -85,8 +107,12 @@ export class FakeRuntime implements Runtime {
     const { id: projectId, dir: projectPath } = plan.project;
     this.networks.set(`lam-${projectId}`, { projectId, projectPath });
     for (const [key, { name, exists, compatibility }] of volumes) {
-      if (!exists) this.volumes.set(name, { projectId, key, name, compatibility, projectPath });
+      if (exists) continue;
+      const id = `v${++this.#counter}`;
+      this.volumes.set(name, { projectId, key, name, id, compatibility, projectPath });
+      this.contents.delete(name);
     }
+    this.onPrepare();
     for (const [key, reference] of images) this.usedImages.set(key, reference);
   }
 
@@ -156,7 +182,27 @@ export class FakeRuntime implements Runtime {
 
   async removeVolumes(names: readonly string[]): Promise<void> {
     this.#check();
-    for (const name of names) if (this.volumes.delete(name)) this.calls.push(`rm volume ${name}`);
+    for (const name of names) {
+      if (!this.volumes.has(name)) continue;
+      this.onVolume("remove", name);
+      this.volumes.delete(name);
+      this.contents.delete(name);
+      this.calls.push(`rm volume ${name}`);
+    }
+  }
+
+  async exportVolume(volume: string, _image: string, hostPath: string): Promise<void> {
+    this.#check();
+    this.onVolume("export", volume);
+    this.calls.push(`export ${volume}`);
+    await writeFile(hostPath, this.contents.get(volume) ?? "");
+  }
+
+  async importVolume(volume: string, _image: string, hostPath: string): Promise<void> {
+    this.#check();
+    this.onVolume("import", volume);
+    this.calls.push(`import ${volume}`);
+    this.contents.set(volume, await readFile(hostPath, "utf8"));
   }
 
   async *logs(
@@ -181,11 +227,21 @@ export class FakeRuntime implements Runtime {
     options.signal?.throwIfAborted();
     const service = this.containers.get(containerId)!;
     this.calls.push(`exec ${service.key} ${command.join(" ")}`);
-    return { exitCode: 0, stdout: "", stderr: "", ...this.onExec(service.key, command) };
+    const input = options.stdinFrom && (await readFile(options.stdinFrom, "utf8"));
+    const result = {
+      exitCode: 0,
+      stdout: "",
+      stderr: "",
+      ...this.onExec(service.key, command, input),
+    };
+    if (options.stdoutTo === undefined) return result;
+    await writeFile(options.stdoutTo, result.stdout);
+    return { ...result, stdout: "" };
   }
 
-  async copyTo(containerId: string, _hostPath: string, target: string): Promise<void> {
+  async copyTo(containerId: string, hostPath: string, target: string): Promise<void> {
     this.#check();
+    this.copied.set(target, await filesBelow(hostPath));
     this.calls.push(`copyTo ${this.containers.get(containerId)!.key} ${target}`);
   }
 

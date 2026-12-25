@@ -38,6 +38,8 @@ export interface ObservedVolume {
   /** `<instance>/<volume>` */
   key: string;
   name: string;
+  /** Differs between two volumes that had the same name one after the other. */
+  id: string;
   compatibility?: string;
   projectPath?: string;
 }
@@ -78,6 +80,9 @@ export interface ExecOptions {
   /** Allocate a terminal inside the container. */
   tty?: boolean;
   timeoutMs?: number;
+  /** File on this machine that receives the output, or that the command reads. */
+  stdoutTo?: string;
+  stdinFrom?: string;
   signal?: AbortSignal;
 }
 
@@ -132,6 +137,12 @@ export interface Runtime {
   exec(containerId: string, command: readonly string[], options?: ExecOptions): Promise<ExecResult>;
   copyTo(containerId: string, hostPath: string, target: string): Promise<void>;
   copyFrom(containerId: string, source: string, hostPath: string): Promise<void>;
+  /**
+   * Write everything in a volume to a tar file on this machine, or the other way round. Nothing
+   * may use the volume. `image` is the reference of a local image with `tar`.
+   */
+  exportVolume(volume: string, image: string, hostPath: string): Promise<void>;
+  importVolume(volume: string, image: string, hostPath: string): Promise<void>;
   readonly images: ImageOps;
 }
 
@@ -148,6 +159,7 @@ export type EngineEvent =
   | { type: "service.blocked"; service: string; by: string }
   | { type: "hook.run"; instance: string; step: string }
   | { type: "hook.skip"; instance: string; step: string; reason: string }
-  | { type: "warning"; text: string };
+  | { type: "seed.start"; instance: string }
+  | { type: "notice" | "warning"; text: string };
 
 export type EventSink = (event: EngineEvent) => void;

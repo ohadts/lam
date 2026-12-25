@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { open } from "node:fs/promises";
 import { join } from "node:path";
 import {
   type ContainerStatus,
@@ -18,7 +20,7 @@ import {
   writeFileAtomic,
 } from "@lam/core";
 import { LABEL, projectName, renderCompose } from "./compose.js";
-import { Docker, type DockerOptions, lastLines, notRunning } from "./docker.js";
+import { Docker, type DockerOptions, isEngineDown, lastLines, notRunning } from "./docker.js";
 import { DockerImages } from "./images.js";
 
 /** Identifier of the docker compose driver, recorded as `runtime` in `.lam/state.json`. */
@@ -45,6 +47,7 @@ interface ContainerDetails {
 
 interface LabelledResource {
   Name: string;
+  CreatedAt?: string;
   Labels: Record<string, string> | null;
 }
 
@@ -113,7 +116,7 @@ export class DockerRuntime implements Runtime {
       if (service) result.services.push(service);
       else result.unknown.push(container.Name.replace(/^\//, ""));
     }
-    for (const { Name: name, Labels: labels } of volumes) {
+    for (const { Name: name, Labels: labels, CreatedAt: created } of volumes) {
       const { [LABEL.instance]: instance, [LABEL.volume]: volume } = labels ?? {};
       if (!instance || !volume) {
         result.unknown.push(name);
@@ -123,6 +126,8 @@ export class DockerRuntime implements Runtime {
         projectId: labels![LABEL.project]!,
         key: `${instance}/${volume}`,
         name,
+        // Volumes of earlier versions of LAM have no label for this.
+        id: labels![LABEL.volumeId] ?? `${name}@${created}`,
         ...optional("compatibility", labels![LABEL.compatibility]),
         ...optional("projectPath", labels![LABEL.path]),
       });
@@ -164,6 +169,7 @@ export class DockerRuntime implements Runtime {
         const own = labels({
           [LABEL.instance]: instance,
           [LABEL.volume]: volume,
+          [LABEL.volumeId]: randomBytes(8).toString("hex"),
           [LABEL.asset]: asset.name,
           [LABEL.version]: asset.version,
           [LABEL.compatibility]: compatibility,
@@ -273,13 +279,17 @@ export class DockerRuntime implements Runtime {
   async exec(
     containerId: string,
     command: readonly string[],
-    { stdio = "capture", tty, timeoutMs, signal }: ExecOptions = {},
+    { stdio = "capture", tty, timeoutMs, stdoutTo, stdinFrom, signal }: ExecOptions = {},
   ): Promise<ExecResult> {
     if (stdio === "capture") {
-      return this.#docker.try(["exec", containerId, ...command], {
-        ...(signal ? { signal } : {}),
-        ...(timeoutMs === undefined ? {} : { timeout: timeoutMs }),
-      });
+      const input = stdinFrom === undefined ? [] : ["--interactive"];
+      return withFiles({ stdinFrom, stdoutTo }, (files) =>
+        this.#docker.try(["exec", ...input, containerId, ...command], {
+          ...files,
+          ...(signal ? { signal } : {}),
+          ...(timeoutMs === undefined ? {} : { timeout: timeoutMs }),
+        }),
+      );
     }
     const flags = tty ? ["--interactive", "--tty"] : ["--interactive"];
     const { exitCode } = await this.#docker.spawn(["exec", ...flags, containerId, ...command], {
@@ -299,10 +309,72 @@ export class DockerRuntime implements Runtime {
     await this.#docker.run(["cp", `${containerId}:${source}`, hostPath]);
   }
 
+  async exportVolume(volume: string, image: string, hostPath: string): Promise<void> {
+    const mount = `type=volume,src=${volume},dst=/data,readonly,volume-nocopy`;
+    await this.#copyVolume(volume, { stdoutTo: hostPath }, mount, image, ["-cf", "-", "."]);
+  }
+
+  async importVolume(volume: string, image: string, hostPath: string): Promise<void> {
+    const mount = `type=volume,src=${volume},dst=/data,volume-nocopy`;
+    // Owners by number: the helper image has other users than the image of the service.
+    const args = ["-xpf", "-", "--numeric-owner"];
+    await this.#copyVolume(volume, { stdinFrom: hostPath }, mount, image, args);
+  }
+
+  /** Run `tar` in a container of its own, with the volume as its only connection. */
+  async #copyVolume(
+    volume: string,
+    files: { stdinFrom?: string; stdoutTo?: string },
+    mount: string,
+    image: string,
+    args: readonly string[],
+  ): Promise<void> {
+    const labels = Object.entries({ [LABEL.helper]: "true", ...this.#labels });
+    const command = [
+      "run",
+      "--rm",
+      "--interactive",
+      "--pull=never",
+      "--network=none",
+      ...labels.flatMap(([label, value]) => ["--label", `${label}=${value}`]),
+      "--mount",
+      mount,
+      "--workdir=/data",
+      image,
+      "tar",
+      ...args,
+    ];
+    const { exitCode, stderr } = await withFiles(files, (open) => this.#docker.try(command, open));
+    if (exitCode === 0) return;
+    if (isEngineDown(stderr)) throw this.#docker.failure(["run"], stderr);
+    throw new LamError(
+      "LAM_E_SNAPSHOT_FAILED",
+      `copying the volume ${volume} failed: ${lastLines(stderr, 3)}`,
+    );
+  }
+
   async #ignoringMissing(args: readonly string[]): Promise<void> {
     const { exitCode, stderr } = await this.#docker.try(args);
     const problems = lines(stderr).filter((line) => !/no such|not found/i.test(line));
     if (exitCode !== 0 && problems.length > 0) throw this.#docker.failure(args, stderr);
+  }
+}
+
+/** Open files for a program to read from and write to, and close them when it has ended. */
+async function withFiles<Result>(
+  { stdinFrom, stdoutTo }: { stdinFrom?: string | undefined; stdoutTo?: string | undefined },
+  run: (files: { stdin?: number; stdout?: number }) => Promise<Result>,
+): Promise<Result> {
+  const input = stdinFrom === undefined ? undefined : await open(stdinFrom, "r");
+  const output = stdoutTo === undefined ? undefined : await open(stdoutTo, "w", 0o600);
+  try {
+    return await run({
+      ...(input ? { stdin: input.fd } : {}),
+      ...(output ? { stdout: output.fd } : {}),
+    });
+  } finally {
+    await input?.close();
+    await output?.close();
   }
 }
 

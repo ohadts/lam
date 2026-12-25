@@ -57,6 +57,16 @@ export const ERROR_CODES = {
     description: "A command names an instance or profile that cannot be selected.",
     hint: "run lam list to see the instances of the project",
   },
+  LAM_E_SNAPSHOT_NOT_FOUND: {
+    exitCode: EXIT.usage,
+    description: "There is no snapshot with this name.",
+    hint: "run lam snapshots to list them",
+  },
+  LAM_E_SNAPSHOT_CORRUPT: {
+    exitCode: EXIT.validation,
+    description: "A snapshot is damaged or incomplete. Nothing was changed.",
+    hint: "restore another snapshot; lam snapshots lists them",
+  },
   LAM_E_FILE_UNREADABLE: {
     exitCode: EXIT.validation,
     description: "A file LAM needs does not exist or cannot be read.",
@@ -321,10 +331,25 @@ export const ERROR_CODES = {
     description: "Existing data does not match the engine version.",
     hint: "go back to the previous version and take a snapshot, or run lam reset to discard the data",
   },
+  LAM_E_DATA_INCOMPLETE: {
+    exitCode: EXIT.conflict,
+    description: "Volumes of an instance are missing, for example after an interrupted reset.",
+    hint: "run lam reset <instance> to start with new data",
+  },
+  LAM_E_SNAPSHOT_EXISTS: {
+    exitCode: EXIT.conflict,
+    description: "The instance already has a snapshot with this name.",
+    hint: "choose another name; lam snapshots lists them",
+  },
   LAM_E_SNAPSHOT_INCOMPATIBLE: {
     exitCode: EXIT.conflict,
-    description: "The snapshot is from another manifest major version.",
+    description: "The snapshot is from another manifest major version, asset or engine.",
     hint: "use --force to restore it anyway",
+  },
+  LAM_E_SNAPSHOT_FAILED: {
+    exitCode: EXIT.actionFailed,
+    description: "A snapshot could not be taken or restored.",
+    hint: "check the message above and lam logs <instance>",
   },
   LAM_E_HOOK_FAILED: {
     exitCode: EXIT.actionFailed,

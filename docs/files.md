@@ -52,6 +52,28 @@ env:
 An instance has `use` (required), `with` (parameters), `ports` (host port pins by port name),
 `seed` and `enabled`.
 
+### Seeds
+
+```yaml
+assets:
+  db:
+    use: postgres@16
+    seed: { sql: ./db/init }
+```
+
+A seed is loaded once, when the data of the instance is new. Paths are relative to `lam.yaml`.
+
+| Asset      | Sources                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------- |
+| `postgres` | `sql`: a folder of `*.sql` files, run in the order of their names in the first database  |
+| `mysql`    | `sql`: as for `postgres`                                                                 |
+| `mongo`    | `js`: a folder of `*.js` for `mongosh`; `json`: a folder of `*.json`, one per collection |
+| `redis`    | `commands`: a file with one command per line                                             |
+| `minio`    | `files`: a folder that is copied into the first bucket                                   |
+
+Scripts reach the container with Unix line endings, whatever your checkout has. Changing them later
+does not touch existing data: [`lam reset`](cli.md) starts over.
+
 ### Requirements
 
 Some assets need another one. If your project has exactly one enabled instance of it, that one is used.

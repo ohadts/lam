@@ -14,7 +14,7 @@
         "name": "minio",
         "version": "1.0.0",
         "source": "builtin",
-        "digest": "sha256:9bc1b60633b485f153b21e9eb828fc2f12a8bc00b7edca9eefe30de38fbef73b"
+        "digest": "sha256:468bceb3175d316ae7e98c32e9b3c2cd9dc254c9b80766530bdd7b0d43815652"
       },
       "services": [
         {
@@ -144,6 +144,9 @@
       "secrets": [
         "••••"
       ],
+      "snapshot": {
+        "strategy": "volume"
+      },
       "compatibility": "minio-1"
     }
   ],
@@ -159,5 +162,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:225eea782f7aa4a4cf38496963e150b88f0663225b64aa3c3aa141bab080033e"
+  "hash": "sha256:a8bb4e3c95706fb4041caa81b505e2b82891b2c62399528f7619f19c4521618f"
 }

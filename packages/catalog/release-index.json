@@ -3,11 +3,11 @@
   "assets": {
     "postgres": {
       "1.0.0": {
-        "manifest": "sha256:58636c7d907469a79a3c671b3dd839d8cca5af44e21ee31ea0ab2dae0babc656",
+        "manifest": "sha256:b9f351bf6195cd36c3d12fc17ea40367ce6e6921013c79698e7172c2fec9c790",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:36f731de5c78e4ce1b5b6141444ba22706f9b96a4104f3c9b75a3cad0c8eabff"
+            "digest": "sha256:8a7e21f48f6fd95dd2402dec9ed40a0bfc4fff8ac93b4bcd26cbd43c920a5329"
           }
         ],
         "package": {
@@ -18,11 +18,11 @@
     },
     "redis": {
       "1.0.0": {
-        "manifest": "sha256:e54f46e59fd0f7ee9573589c74492f2fd92bac41f2d8286d2897b725ddac06dc",
+        "manifest": "sha256:b53c0730172eae672d17394eef96cd302fc6e51a2b0c41021b3899fe07c813e2",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:9e4b53e72c65bb344f6eb823e00ff72df1d82927e33204c13f9a2971a3403569"
+            "digest": "sha256:364c5b40f1e99926b4c019d2a16358c12ba93e3814e5b616e9912faddd7e9ddd"
           }
         ],
         "package": {
@@ -33,11 +33,11 @@
     },
     "mysql": {
       "1.0.0": {
-        "manifest": "sha256:cc1afb02ab2994a3705c63954d7ba2992910c91eb640e5d3fb7f48cbb03fce9b",
+        "manifest": "sha256:5a62ff601c66d742cdd3f85a077090550fa04922982a82f6e5fd5fdf34b8aa28",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:899e5514a4c9c5cb915ce0ec410220c938dc1481db885677d2fb5a46743c155a"
+            "digest": "sha256:c0b797f2bcd56ed6f9e367952329e627705e70342e6c986b6acd6c5853b5cbce"
           }
         ],
         "package": {
@@ -48,11 +48,11 @@
     },
     "mongo": {
       "1.0.0": {
-        "manifest": "sha256:597aae4e088ccbea4c489d43952cb0e2be4635d3c6bde736459ca458eea07101",
+        "manifest": "sha256:1d2f7ef7e7146971826c527fc92f8cf71b266dc7824c9bed3d84db4a1c5e41f0",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:d0938b08d189f6a13668b6e85219f7c63623dd1745485139760d35c76679a489"
+            "digest": "sha256:824e701155ec987f11e86fe79dabac9afe7cc0976a4c480b22ab6b58beb8c557"
           }
         ],
         "package": {
@@ -113,11 +113,11 @@
     },
     "minio": {
       "1.0.0": {
-        "manifest": "sha256:9bc1b60633b485f153b21e9eb828fc2f12a8bc00b7edca9eefe30de38fbef73b",
+        "manifest": "sha256:468bceb3175d316ae7e98c32e9b3c2cd9dc254c9b80766530bdd7b0d43815652",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:4fffb8377f29e6cd3510424e3bb27c72bc5d65c6755ef8d529a7b4ed2b4e7dbf"
+            "digest": "sha256:b5e55f0fe62d57646412417489f6ea3c47e17b94b000323dc08ff4997e17d7e6"
           }
         ],
         "package": {

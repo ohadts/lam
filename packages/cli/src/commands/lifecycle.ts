@@ -3,8 +3,11 @@ import {
   LamError,
   type LamErrorCode,
   type ObservedService,
+  type ObservedVolume,
   type PlanChanges,
   type Plan,
+  type SeedOptions,
+  SnapshotStore,
   type StateFile,
   applyPlan,
   assertNotInUse,
@@ -15,6 +18,7 @@ import {
   parseDuration,
   plannedServices,
   probeOnce,
+  readSeeds,
   servicesByKey,
   stopServices,
   suggestionHint,
@@ -35,6 +39,16 @@ export interface UpOptions {
   allowGenerators?: boolean;
   waitTimeout?: string;
   dryRun?: boolean;
+  /** False with --no-seed. */
+  seed?: boolean;
+}
+
+export interface ApplyOptions {
+  waitTimeout?: string;
+  /** Null for operations that must not change data. */
+  seeds?: Pick<SeedOptions, "mode" | "forced"> | null;
+  /** This run finishes what `stopInstances` began. */
+  continues?: boolean;
 }
 
 /** Turn progress of the engine into text. */
@@ -63,6 +77,10 @@ export function eventPrinter(reporter: Reporter): (event: EngineEvent) => void {
         return reporter.detail(`${event.instance}: running ${event.step}`);
       case "hook.skip":
         return reporter.notice(`${event.instance}: skipped preStop ${event.step}, ${event.reason}`);
+      case "seed.start":
+        return reporter.notice(`seeding ${event.instance}`);
+      case "notice":
+        return reporter.notice(event.text);
       case "warning":
         return reporter.warn(event.text);
     }
@@ -85,7 +103,8 @@ export async function up(
       recreate: options.recreate ?? false,
       allowGenerators: options.allowGenerators ?? false,
     });
-    const changed = await applySession(context, session, options, "up");
+    const seeds = { mode: options.seed === false ? "skip" : "auto" } as const;
+    const changed = await applySession(context, session, { ...options, seeds }, "up");
     await printStatus(context, session, changed);
   });
 }
@@ -94,8 +113,8 @@ export async function up(
 export async function applySession(
   context: Context,
   session: Session,
-  { waitTimeout }: UpOptions,
-  kind: "up" | "restart" | "install",
+  { waitTimeout, seeds = { mode: "auto" }, continues = false }: ApplyOptions,
+  kind: "up" | "restart" | "install" | "seed" | "reset" | "restore" | "snapshot",
 ): Promise<boolean> {
   const { reporter, signal } = context;
   const { project, toolbox, runtime, plan, changes, observed, state, volumes, ports } = session;
@@ -119,6 +138,7 @@ export async function applySession(
   if (retained.length > 0) {
     reporter.detail(`kept data: ${retained.map(({ volume }) => volume).join(", ")}`);
   }
+  const seedOptions = seeds && { ...seeds, contents: await readSeeds(plan) };
   let changed: boolean;
   try {
     ({ changed } = await applyPlan({
@@ -134,6 +154,8 @@ export async function applySession(
       waitTimeoutMs:
         waitTimeout === undefined ? toolbox.settings.waitTimeoutMs : parseTimeout(waitTimeout),
       ports,
+      continues,
+      ...(seedOptions ? { seeds: seedOptions } : {}),
       writeOutputs: () =>
         writeEnvFiles(
           context,
@@ -149,7 +171,7 @@ export async function applySession(
     throw error;
   }
   await rememberProject(context, state);
-  if (!changed) reporter.success("everything is already running");
+  if (!changed && kind === "up") reporter.success("everything is already running");
   return changed;
 }
 
@@ -267,7 +289,7 @@ function uptime(milliseconds: number): string {
 }
 
 /** Status after `up`: everything planned is ready, so nothing needs another probe. */
-async function printStatus(
+export async function printStatus(
   context: Context,
   { runtime, plan, observed, envFiles }: Session,
   changed: boolean,
@@ -332,7 +354,11 @@ export interface DownOptions {
 }
 
 /** Names an instance may have: declared, or left over from an earlier lam.yaml. */
-function assertKnown(names: readonly string[], project: Project, running: Iterable<string>): void {
+export function assertKnown(
+  names: readonly string[],
+  project: Project,
+  running: Iterable<string>,
+): void {
   const known = [...new Set([...Object.keys(project.model.assets), ...running])];
   for (const name of names) {
     if (known.includes(name)) continue;
@@ -342,12 +368,20 @@ function assertKnown(names: readonly string[], project: Project, running: Iterab
   }
 }
 
+export const describeVolume = ({ key, name }: ObservedVolume): string => `${key} (${name})`;
+
 /** Stop and remove containers of some instances, or of the whole project. */
 export async function stopInstances(
   context: Context,
   project: Project,
   requested: readonly string[] | undefined,
-  options: DownOptions & { kind: "down" | "restart" | "uninstall" },
+  options: DownOptions & {
+    kind: "down" | "restart" | "uninstall" | "reset" | "restore" | "snapshot";
+    /** Volumes the user already agreed to delete. */
+    discard?: readonly ObservedVolume[];
+    /** Also offer to delete the snapshots. */
+    snapshots?: boolean;
+  },
 ): Promise<{ state: StateFile; stopped: string[]; volumes: string[]; cancelled: boolean }> {
   const { reporter, signal } = context;
   const { runtime, settings } = await createToolbox(context, project);
@@ -356,7 +390,8 @@ export async function stopInstances(
     inspectProject(context, project, runtime),
   ]);
   let names = requested;
-  if (requested && options.kind !== "restart") {
+  const continues = ["reset", "restore", "snapshot"].includes(options.kind);
+  if (requested && (options.kind === "down" || options.kind === "uninstall")) {
     // Private instances go with the last one that uses them.
     names = withPrivate(requested, state);
     assertNotInUse(names, activeUses(state, observed.services), {
@@ -371,9 +406,22 @@ export async function stopInstances(
     observed.services.map(({ key }) => instanceOfKey(key)),
   );
   const targets = observed.services.filter(({ key }) => inScope(key));
-  const volumes = options.volumes ? observed.volumes.filter(({ key }) => inScope(key)) : [];
-  if (volumes.length > 0) {
-    const listed = volumes.map(({ key, name }) => `${key} (${name})`);
+  const volumes =
+    options.discard ?? (options.volumes ? observed.volumes.filter(({ key }) => inScope(key)) : []);
+  const store = new SnapshotStore(project.dir);
+  const owners = options.snapshots
+    ? (await store.instances()).filter((name) => inScope(`${name}/`))
+    : [];
+  if (!options.discard && volumes.length + owners.length > 0) {
+    const listed = [
+      ...volumes.map(describeVolume),
+      ...(await Promise.all(
+        owners.map(async (name) => {
+          const names = (await store.list(name)).map((entry) => entry.name);
+          return `snapshots of ${name}: ${names.join(", ") || "none"}`;
+        }),
+      )),
+    ];
     const agreed = await confirm(context, "Permanently delete this data?", listed);
     if (!agreed) return { state, stopped: [], volumes: [], cancelled: true };
   }
@@ -386,6 +434,7 @@ export async function stopInstances(
     checkpoints: [],
     needsConfirmation: volumes.length > 0,
   };
+  const affected = new Set(volumes.map(({ key }) => instanceOfKey(key)));
   await save(state);
   try {
     await stopServices({
@@ -402,16 +451,27 @@ export async function stopInstances(
   } finally {
     await save(state);
   }
-  await runtime.removeVolumes(volumes.map(({ name }) => name));
-  for (const { key } of volumes) {
-    delete state.volumes[key];
-    delete state.instances[instanceOfKey(key)];
+  if (volumes.length > 0) {
+    // Recorded first: data of which only a part is left must never be used.
+    for (const name of affected) {
+      const own = volumes.filter(({ key }) => instanceOfKey(key) === name);
+      state.instances[name] = {
+        ...state.instances[name],
+        deleting: own.map((volume) => volume.name),
+      };
+    }
+    await save(state);
+    await runtime.removeVolumes(volumes.map(({ name }) => name));
+    for (const { key } of volumes) delete state.volumes[key];
+    for (const name of affected) delete state.instances[name];
   }
+  for (const name of owners) await store.removeAll(name);
   if (targets.length === observed.services.length) {
     await runtime.removeNetworks(observed.networks.map(({ name }) => name));
     state.lastApplied = null;
   }
-  state.pendingOperation = null;
+  // The others go on, and have only succeeded at the end of that.
+  if (!continues) state.pendingOperation = null;
   await save(state);
   return {
     state,
@@ -511,7 +571,9 @@ export async function restart(context: Context, targets: readonly string[]): Pro
       context.reporter.notice(`also restarting ${consumers.join(", ")}, because of what they use`);
     }
     await stopInstances(context, project, names, { kind: "restart" });
-    const session = await prepareSession(context, project, { targets: names, approved });
+    // Consumers may be outside the profile.
+    const options = { targets: names, profile: null, approved };
+    const session = await prepareSession(context, project, options);
     await printStatus(context, session, await applySession(context, session, {}, "restart"));
   });
 }

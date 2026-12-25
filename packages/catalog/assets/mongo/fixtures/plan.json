@@ -14,7 +14,7 @@
         "name": "mongo",
         "version": "1.0.0",
         "source": "builtin",
-        "digest": "sha256:597aae4e088ccbea4c489d43952cb0e2be4635d3c6bde736459ca458eea07101"
+        "digest": "sha256:1d2f7ef7e7146971826c527fc92f8cf71b266dc7824c9bed3d84db4a1c5e41f0"
       },
       "services": [
         {
@@ -142,6 +142,9 @@
       "secrets": [
         "••••"
       ],
+      "snapshot": {
+        "strategy": "volume"
+      },
       "compatibility": "mongo-7.0"
     }
   ],
@@ -158,5 +161,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:bf051c5ea38b3624fc550ccf6f8435b4527abd74c1936b4f490ff3bc381b07db"
+  "hash": "sha256:d2f48b029839170b38c8bbf34d52626c9438077b8328bcd99a6abb009485b5aa"
 }

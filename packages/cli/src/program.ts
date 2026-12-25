@@ -6,6 +6,14 @@ import { clean } from "./commands/clean.js";
 import { exec, logs, open, shell } from "./commands/containers.js";
 import { type EnvOptions, env, outputs, run } from "./commands/env.js";
 import { exportToCompose } from "./commands/export.js";
+import {
+  type SeedCommandOptions,
+  reset,
+  restore,
+  seed,
+  snapshot,
+  snapshots,
+} from "./commands/data.js";
 import { init } from "./commands/init.js";
 import { type InstallOptions, install, uninstall } from "./commands/install.js";
 import {
@@ -82,7 +90,7 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
     .alias("rm")
     .description("remove instances from the project; their data is kept")
     .argument("<instances...>")
-    .option("--purge", "also delete their data, after a confirmation")
+    .option("--purge", "also delete their data and snapshots, after a confirmation")
     .action((names: string[], options: { purge?: boolean }, command: Command) =>
       start(command, (context) => uninstall(context, names, options)),
     );
@@ -93,6 +101,7 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
     .argument("[instances...]")
     .option("--recreate", "replace the containers even when nothing changed")
     .option("--wait-timeout <duration>", "limit for each service to become ready, such as 90s")
+    .option("--no-seed", "leave new data without its seed until the next lam up")
     .option("--dry-run", "show what would happen and check it, without changing anything")
     .option("--allow-generators", ALLOW_GENERATORS)
     .action((targets: string[], options: UpOptions, command: Command) =>
@@ -115,6 +124,64 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
     .argument("[instances...]")
     .action((targets: string[], _options: unknown, command: Command) =>
       start(command, (context) => restart(context, targets)),
+    );
+
+  program
+    .command("seed")
+    .description("load the seed files of lam.yaml into instances that were never seeded")
+    .argument("[instances...]")
+    .option("--force", "run the seed again on the data as it is")
+    .option("--mark-seeded", "take the data as seeded, without running anything")
+    .action((targets: string[], options: SeedCommandOptions, command: Command) =>
+      start(command, (context) => seed(context, targets, options)),
+    );
+
+  program
+    .command("reset")
+    .description("delete the data, after a confirmation, and start again with the seed")
+    .argument("[instances...]")
+    .action((targets: string[], _options: unknown, command: Command) =>
+      start(command, (context) => reset(context, targets)),
+    );
+
+  program
+    .command("snapshot")
+    .description("save the data of an instance: lam snapshot db before-migration")
+    .argument("[instance]")
+    .argument("[name]", "name of the snapshot; default: the current time")
+    .option("--all", "save every instance that keeps data, under the same name")
+    .action(
+      (
+        first: string | undefined,
+        second: string | undefined,
+        options: { all?: boolean },
+        command: Command,
+      ) => start(command, (context) => snapshot(context, [first, second], options)),
+    );
+
+  program
+    .command("restore")
+    .description("replace the data of an instance with a snapshot, after a confirmation")
+    .argument("[instance]")
+    .argument("[name]")
+    .option("--all", "restore every instance that has a snapshot with this name")
+    .option("--force", "also accept a snapshot of another major version of the asset")
+    .action(
+      (
+        first: string | undefined,
+        second: string | undefined,
+        options: { all?: boolean; force?: boolean },
+        command: Command,
+      ) => start(command, (context) => restore(context, [first, second], options)),
+    );
+
+  program
+    .command("snapshots")
+    .description("list snapshots with their size and date")
+    .argument("[instance]")
+    .option("--all", "list those of every instance, which is the default")
+    .action((name: string | undefined, options: { all?: boolean }, command: Command) =>
+      start(command, (context) => snapshots(context, name, options)),
     );
 
   program

@@ -4,6 +4,8 @@ import { describeAsset } from "../../src/conformance.test-support.js";
 import { httpJson } from "../../src/http.test-support.js";
 
 describeAsset(import.meta.url, {
+  seed: { inapplicable: "it only shows the mail the application sends" },
+  data: { inapplicable: "it keeps mail in memory" },
   async use({ outputs }) {
     const transport = createTransport({
       host: outputs.smtpHost,

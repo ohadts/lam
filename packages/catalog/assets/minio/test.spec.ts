@@ -12,21 +12,35 @@ const clientOf = ({ outputs }: Started) =>
     region: outputs.region!,
   });
 
-async function read(started: Started): Promise<void> {
+async function contentOf(started: Started, bucket: string, name: string): Promise<string> {
   const chunks: Buffer[] = [];
-  for await (const chunk of await clientOf(started).getObject("invoices", "a/note.txt")) {
+  for await (const chunk of await clientOf(started).getObject(bucket, name)) {
     chunks.push(Buffer.from(chunk as Uint8Array));
   }
-  expect(Buffer.concat(chunks).toString()).toBe("kept");
+  return Buffer.concat(chunks).toString();
+}
+
+async function read(started: Started): Promise<void> {
+  expect(await contentOf(started, "invoices", "a/note.txt")).toBe("kept");
 }
 
 describeAsset(import.meta.url, {
   params: { secretKey: 'p@ss "w:rd/$1', buckets: ["app", "invoices"] },
+  files: { "seed/2026/first.txt": "from the seed" },
+  seed: {
+    sources: { files: "./seed" },
+    async loaded(started) {
+      expect(await contentOf(started, "app", "2026/first.txt")).toBe("from the seed");
+    },
+  },
   async use(started) {
     const buckets = await clientOf(started).listBuckets();
     expect(buckets.map(({ name }) => name).sort()).toEqual(["app", "invoices"]);
     await clientOf(started).putObject("invoices", "a/note.txt", "kept");
     await read(started);
   },
-  persists: read,
+  data: {
+    persists: read,
+    destroy: (started) => clientOf(started).removeObject("invoices", "a/note.txt"),
+  },
 });

@@ -84,5 +84,18 @@ describeAsset(import.meta.url, {
       });
     },
   },
-  persists: (started) => receive(started, "orders", "kept"),
+  seed: { inapplicable: "queues, exchanges and bindings come from the parameters" },
+  data: {
+    persists: (started) =>
+      withChannel(started, async (channel) => {
+        const message = await channel.get("orders");
+        expect(message && message.content.toString()).toBe("kept");
+        // It goes back to the queue.
+        if (message) channel.nack(message);
+      }),
+    destroy: (started) =>
+      withChannel(started, async (channel) => {
+        await channel.purgeQueue("orders");
+      }),
+  },
 });

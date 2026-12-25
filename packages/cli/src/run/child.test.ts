@@ -113,8 +113,10 @@ describe("AC-04.5: forwardSignal", () => {
     const grandchild = Number(await until(() => readFile(join(dir, "pid"), "utf8")));
     expect(isProcessRunning(grandchild)).toBe(true);
     killTree(parent.pid!);
-    await until(() => Promise.resolve(isProcessRunning(grandchild) ? undefined : true));
-    expect(isProcessRunning(parent.pid!)).toBe(false);
+    // They end one after the other. Waiting fails when one of them never does.
+    for (const pid of [grandchild, parent.pid!]) {
+      await until(() => Promise.resolve(isProcessRunning(pid) ? undefined : true));
+    }
   });
 });
 

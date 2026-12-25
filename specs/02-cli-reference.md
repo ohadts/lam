@@ -90,6 +90,9 @@ Codes added for recovery and safety checks:
 | `lam restore <instance\|--all> <name> [--force]` | Preflight and confirm replacement. `--force` only overrides manifest-major incompatibility. |
 | `lam snapshots [instance\|--all]` | List snapshots with size and date. |
 
+> NOTE (ADR-141): `seed` starts what it needs, and `restore` leaves the instance running.
+> NOTE (ADR-144): further codes are `LAM_E_DATA_INCOMPLETE` (7), `LAM_E_SNAPSHOT_EXISTS` (7), `LAM_E_SNAPSHOT_FAILED` (8), `LAM_E_SNAPSHOT_NOT_FOUND` (2) and `LAM_E_SNAPSHOT_CORRUPT` (3).
+
 ### Mocks (HTTP)
 
 | Command | Description |

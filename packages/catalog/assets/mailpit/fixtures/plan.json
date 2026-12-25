@@ -99,7 +99,10 @@
         "postStart": [],
         "preStop": []
       },
-      "secrets": []
+      "secrets": [],
+      "snapshot": {
+        "strategy": "volume"
+      }
     }
   ],
   "env": {
@@ -111,5 +114,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:6fec0eaefc308bb704fc1d0659bf56efc48a1e7c5a6ef82eaacc6327102afe2b"
+  "hash": "sha256:91c41dee10a5b6a89dcd340d935c27b39ca7d35ab975c512cbe3654673088c79"
 }

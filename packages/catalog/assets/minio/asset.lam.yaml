@@ -105,6 +105,8 @@ spec:
       accepts:
         files: { kind: directory }
       run:
+        # Files of an earlier run may be gone from the project.
+        - exec: { service: main, command: [rm, -rf, /tmp/lam-seed] }
         - copyTo: { service: main, from: "${seed.files}", to: /tmp/lam-seed }
         - exec:
             service: main

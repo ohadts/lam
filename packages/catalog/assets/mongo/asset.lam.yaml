@@ -131,18 +131,21 @@ spec:
         js: { kind: directory, glob: "*.js" }
         json: { kind: directory, glob: "*.json" }
       run:
+        # Files of an earlier run may be gone from the project.
+        - exec: { service: main, command: [rm, -rf, /tmp/lam-seed-js, /tmp/lam-seed-json] }
+        # A source the project does not have leaves no folder, and its loop has nothing to do.
         - copyTo: { service: main, from: "${seed.js}", to: /tmp/lam-seed-js }
         - exec:
             service: main
             command:
               - sh
               - -c
-              - 'for f in /tmp/lam-seed-js/*.js; do mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin "$MONGO_INITDB_DATABASE" --file "$f" || exit 1; done'
+              - '[ -d /tmp/lam-seed-js ] || exit 0; for f in /tmp/lam-seed-js/*.js; do mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin "$MONGO_INITDB_DATABASE" --file "$f" || exit 1; done'
         - copyTo: { service: main, from: "${seed.json}", to: /tmp/lam-seed-json }
         - exec:
             service: main
             command:
               - sh
               - -c
-              - 'for f in /tmp/lam-seed-json/*.json; do mongoimport --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin -d "$MONGO_INITDB_DATABASE" --jsonArray --drop --file "$f" || exit 1; done'
+              - '[ -d /tmp/lam-seed-json ] || exit 0; for f in /tmp/lam-seed-json/*.json; do mongoimport --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin -d "$MONGO_INITDB_DATABASE" --jsonArray --drop --file "$f" || exit 1; done'
     snapshot: { strategy: volume }

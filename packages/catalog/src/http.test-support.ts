@@ -5,9 +5,9 @@ export function httpJson(
   url: string,
   headers: Record<string, string> = {},
   body?: string,
+  method = body === undefined ? "GET" : "POST",
 ): Promise<{ status: number; body: unknown }> {
   return new Promise((resolve, reject) => {
-    const method = body === undefined ? "GET" : "POST";
     const call = request(url, { method, headers, timeout: 10_000 }, (response) => {
       let text = "";
       response.setEncoding("utf8");

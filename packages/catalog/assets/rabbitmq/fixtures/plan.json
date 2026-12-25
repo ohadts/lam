@@ -146,6 +146,9 @@
       "secrets": [
         "••••"
       ],
+      "snapshot": {
+        "strategy": "volume"
+      },
       "compatibility": "rabbitmq-3.13"
     }
   ],
@@ -162,5 +165,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:e80ac313880bc6b616af8d9dbd39854399aebeb8d3cec52c353acccd8770e17e"
+  "hash": "sha256:f7ae1d5e3a970cf132b256ef7d54c0f71ae72457d399c6310fbe66b863e853f5"
 }

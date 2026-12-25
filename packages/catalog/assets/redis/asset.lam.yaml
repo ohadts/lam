@@ -85,5 +85,5 @@ spec:
             command:
               - sh
               - -c
-              - '[ -z "$LAM_PASSWORD" ] || export REDISCLI_AUTH="$LAM_PASSWORD"; redis-cli --pipe < /tmp/lam-seed.redis'
+              - '[ -z "$LAM_PASSWORD" ] || export REDISCLI_AUTH="$LAM_PASSWORD"; { cat /tmp/lam-seed.redis; echo; } | redis-cli --pipe'
     snapshot: { strategy: volume }

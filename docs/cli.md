@@ -64,7 +64,7 @@ prefix to add under `env.prefix`.
 ### `lam uninstall <instances…> [--purge]` (`rm`)
 
 Stops the containers of instances and removes them from `lam.yaml` and `lam.lock`. Their data is kept
-unless you pass `--purge`, which lists the data and asks first. It refuses while `env.vars` or another instance
+unless you pass `--purge`, which lists volumes and snapshots and asks before it deletes them. It refuses while `env.vars` or another instance
 still refers to them.
 
 ### `lam list` (`ls`)
@@ -82,7 +82,7 @@ services, images, ports and volumes. Secret values appear as `••••` unle
 
 Finds built-in assets by name, description and tag. Without a query it lists all of them.
 
-### `lam up [instances…] [--wait-timeout <duration>] [--recreate] [--dry-run] [--allow-generators]`
+### `lam up [instances…] [--wait-timeout <duration>] [--recreate] [--no-seed] [--dry-run] [--allow-generators]`
 
 Starts the project and waits until every service is ready. Images are downloaded first when they are
 missing. Services start after the ones they depend on, and only services whose configuration changed
@@ -92,6 +92,8 @@ are replaced. Running `lam up` again when nothing changed does nothing.
 - Without them, containers of instances that are disabled or no longer in `lam.yaml` are removed.
   Their data is kept.
 - `--wait-timeout` limits the wait for each service, for example `90s`.
+- New data gets the [seed](files.md#seeds) of `lam.yaml` once. `--no-seed` leaves that to the next
+  `lam up`.
 - `--dry-run` shows what would happen and checks ports and images, without changing anything.
 
 Finally LAM writes the files listed under `env.outputs` in `lam.yaml` and prints their paths. They
@@ -116,6 +118,62 @@ LAM refuses to stop an instance that another running one [requires](files.md#req
 ### `lam restart [instances…]`
 
 Replaces containers, including those of instances that use the given ones. Data is kept.
+
+### `lam seed [instances…] [--force | --mark-seeded]`
+
+Starts the project if necessary and loads the [seed files](files.md#seeds) into instances that were
+never seeded. Without names it looks at every instance that has a seed.
+
+- `--force` runs the seed again, on the data as it is.
+- `--mark-seeded` runs nothing. It records that the current data needs no seed.
+
+LAM never repeats a seed on its own, because scripts are rarely safe to run twice:
+
+| Situation                                          | What `lam up` does                               |
+| -------------------------------------------------- | ------------------------------------------------ |
+| The data is new                                    | Runs the seed                                    |
+| The seed files changed since                       | Says so, and leaves the data alone               |
+| Data exists, but `.lam/` was deleted               | Warns, and leaves the data alone                 |
+| The seed failed or was interrupted partway through | Exits with `LAM_E_SEED_INCOMPLETE` (exit code 8) |
+
+`lam seed --force`, `lam seed --mark-seeded` or `lam reset` resolves the last three.
+
+### `lam reset [instances…]`
+
+Deletes the data of instances, or of the whole project, and starts them again with their seed. It
+lists the volumes and asks first; without a terminal it needs `--yes`. Running instances that use
+the given ones are restarted and keep their own data. If something fails, they stay stopped and LAM
+says how to start them.
+
+### `lam snapshot <instance> [name]` and `lam snapshot --all [name]`
+
+Saves the data of an instance in `.lam/snapshots`. The name defaults to the current time. With
+`--all`, every instance that keeps data is saved under the same name. If one fails, the others are
+still saved, and the command fails at the end.
+
+PostgreSQL is saved with its own tools while it runs. For other assets LAM stops the instance and
+those that use it, copies the volumes and starts them again.
+
+### `lam restore <instance> <name> [--force]` and `lam restore --all <name>`
+
+Replaces the data of an instance with a snapshot, after a confirmation. The snapshot is checked
+first, and loaded into new volumes. The original volumes are deleted only when the instance works
+with the restored ones. If anything fails, the instance is stopped and `lam up` continues with the
+original data.
+
+A snapshot of another major version of the asset is refused unless you pass `--force`. Copied
+volumes only fit the engine version that wrote them, and `--force` does not change that. Snapshots
+of PostgreSQL also load into a newer version. That is how to upgrade it:
+
+```sh
+lam snapshot db before-upgrade   # still with the old version
+# change the version in lam.yaml
+lam restore db before-upgrade
+```
+
+### `lam snapshots [instance]`
+
+Lists snapshots with their size and time.
 
 ### `lam status` (`ps`)
 
@@ -226,7 +284,7 @@ Shows the versions of the CLI and its core, and the runtime. `lam --version` pri
 | 5    | A service failed or was not ready in time           |
 | 6    | Something must be downloaded, but LAM is offline    |
 | 7    | Conflict, such as a port in use or a locked project |
-| 8    | A hook of an asset failed                           |
+| 8    | A hook, seed or snapshot failed                     |
 | 130  | Interrupted                                         |
 
 `lam run` and `lam exec` return the exit code of the program they run.

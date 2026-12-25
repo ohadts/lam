@@ -37,6 +37,15 @@ export interface DockerResult {
   stderr: string;
 }
 
+interface TryOptions {
+  signal?: AbortSignal;
+  timeout?: number;
+  env?: Record<string, string>;
+  /** Descriptors of open files. The program uses them directly, so any size and content works. */
+  stdin?: number;
+  stdout?: number;
+}
+
 /** Runs the Docker CLI. Arguments never pass through a shell. */
 export class Docker {
   readonly #options: DockerOptions;
@@ -64,20 +73,18 @@ export class Docker {
   }
 
   /** Run a command to its end, whatever its exit code. */
-  async try(
-    args: readonly string[],
-    options: { signal?: AbortSignal; timeout?: number; env?: Record<string, string> } = {},
-  ): Promise<DockerResult> {
-    const { signal, timeout, env } = options;
+  async try(args: readonly string[], options: TryOptions = {}): Promise<DockerResult> {
+    const { signal, timeout, env, stdin = "ignore", stdout: output } = options;
     const own = this.#options.signal;
     const signals = [own, signal].filter((item) => item !== undefined);
     const run = () =>
       this.spawn(args, {
-        stdin: "ignore",
+        stdin,
+        ...(output === undefined ? {} : { stdout: output }),
         ...(signals.length > 0 ? { cancelSignal: AbortSignal.any(signals) } : {}),
         ...(timeout === undefined ? {} : { timeout }),
         ...(env ? { env: { ...this.#options.env, ...env } } : {}),
-      });
+      } as Options); // The types only know descriptor 0, but any open one works.
     let result = await run();
     if (result.code === "ENOENT" && this.#binary === "docker") {
       const exists = this.#options.exists ?? existsSync;

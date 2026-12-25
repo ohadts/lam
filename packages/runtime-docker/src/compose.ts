@@ -9,6 +9,9 @@ export const LABEL = {
   version: "dev.lam.version",
   path: "dev.lam.path",
   volume: "dev.lam.volume",
+  volumeId: "dev.lam.volume-id",
+  /** On containers that only copy a volume. */
+  helper: "dev.lam.helper",
   fingerprint: "dev.lam.fingerprint",
   compatibility: "dev.lam.compatibility",
 } as const;

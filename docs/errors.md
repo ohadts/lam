@@ -12,6 +12,8 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | `LAM_E_USAGE` | 2 | The command line is not valid. | run the command with --help |
 | `LAM_E_CONFIRMATION_REQUIRED` | 2 | The command needs a confirmation it did not get. | run it in a terminal and answer yes, or pass --yes |
 | `LAM_E_SELECTION_INVALID` | 2 | A command names an instance or profile that cannot be selected. | run lam list to see the instances of the project |
+| `LAM_E_SNAPSHOT_NOT_FOUND` | 2 | There is no snapshot with this name. | run lam snapshots to list them |
+| `LAM_E_SNAPSHOT_CORRUPT` | 3 | A snapshot is damaged or incomplete. Nothing was changed. | restore another snapshot; lam snapshots lists them |
 | `LAM_E_FILE_UNREADABLE` | 3 | A file LAM needs does not exist or cannot be read. | check that the path exists and that you may read it |
 | `LAM_E_PROJECT_NOT_FOUND` | 3 | There is no lam.yaml at the given location. | run lam init to create one, or use -C &lt;dir> to select another project |
 | `LAM_E_YAML_SYNTAX` | 3 | A YAML file cannot be parsed. | fix the YAML syntax at the reported position |
@@ -64,7 +66,10 @@ Every error LAM reports has a stable code. The exit code is what the `lam` proce
 | `LAM_E_PORT_IN_USE` | 7 | A pinned host port is in use by something else. | pin another port under ports: in lam.yaml |
 | `LAM_E_PROVIDER_IN_USE` | 7 | An instance cannot be stopped or removed, because others need it. | include the instances that use it |
 | `LAM_E_VOLUME_INCOMPATIBLE` | 7 | Existing data does not match the engine version. | go back to the previous version and take a snapshot, or run lam reset to discard the data |
-| `LAM_E_SNAPSHOT_INCOMPATIBLE` | 7 | The snapshot is from another manifest major version. | use --force to restore it anyway |
+| `LAM_E_DATA_INCOMPLETE` | 7 | Volumes of an instance are missing, for example after an interrupted reset. | run lam reset &lt;instance> to start with new data |
+| `LAM_E_SNAPSHOT_EXISTS` | 7 | The instance already has a snapshot with this name. | choose another name; lam snapshots lists them |
+| `LAM_E_SNAPSHOT_INCOMPATIBLE` | 7 | The snapshot is from another manifest major version, asset or engine. | use --force to restore it anyway |
+| `LAM_E_SNAPSHOT_FAILED` | 8 | A snapshot could not be taken or restored. | check the message above and lam logs &lt;instance> |
 | `LAM_E_HOOK_FAILED` | 8 | A `postStart` or `preStop` action failed. | check lam logs &lt;instance>; the step is retried on the next lam up |
 | `LAM_E_SEED_FAILED` | 8 | A seed action failed during this run. | fix the seed content, then run lam reset &lt;instance> |
 | `LAM_E_INTERRUPTED` | 130 | The command was interrupted. | run lam up to continue, or lam down to stop everything |

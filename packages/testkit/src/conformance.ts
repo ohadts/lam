@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  type AssetManifest,
   type LockInput,
   ManifestCache,
   NetworkGate,
@@ -12,22 +13,33 @@ import {
   type PortProbe,
   Resolver,
   type Runtime,
+  SnapshotStore,
   SocketPortProbe,
   type StateFile,
   StateFileSchema,
   applyPlan,
+  beginRestore,
   bindVolumes,
   canonicalJson,
+  captureData,
   createPlan,
+  dataIdentity,
+  ensureImages,
   findDamagedFiles,
+  finishRestore,
+  helperImage,
   issuesToError,
   loadAssetManifest,
   lockProject,
   parseProjectFile,
+  readSeeds,
   reconcile,
   redact,
   selectInstances,
+  snapshotProblem,
+  stageData,
   stopServices,
+  volumeNames,
 } from "@lam/core";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { fixtureDigests } from "./cli-output.js";
@@ -64,8 +76,22 @@ export interface ConformanceOptions {
   use: (started: Started) => Promise<void>;
   /** Further tests by name, after step 4. */
   checks?: Record<string, (started: Started) => Promise<void>>;
-  /** For assets that keep data: what `use` wrote is still there in new containers. */
-  persists?: (started: Started) => Promise<void>;
+  /** Step 5: sources as in lam.yaml, naming some of `files`, and a check that they were loaded. */
+  seed: { sources: Record<string, string>; loaded: (started: Started) => Promise<void> } | Reason;
+  /** Step 6, and whether data outlives the containers. */
+  data:
+    | {
+        /** What `use` wrote is there. */
+        persists: (started: Started) => Promise<void>;
+        /** Destroy that, so that only a snapshot can bring it back. */
+        destroy: (started: Started) => Promise<void>;
+      }
+    | Reason;
+}
+
+/** Why a step makes no sense for an asset. */
+interface Reason {
+  inapplicable: string;
 }
 
 /**
@@ -123,7 +149,8 @@ function describeRunning(folder: string, name: string, options: ConformanceOptio
     readyWithinMs = 60_000,
     use,
     checks = {},
-    persists,
+    seed,
+    data,
   } = options;
   let project: Project;
   let runtime: Runtime;
@@ -132,7 +159,14 @@ function describeRunning(folder: string, name: string, options: ConformanceOptio
   beforeAll(async () => {
     project = await Project.create(
       dirname(folder),
-      { [INSTANCE]: { use: name, with: params }, ...others },
+      {
+        [INSTANCE]: {
+          use: name,
+          with: params,
+          ...("sources" in seed ? { seed: seed.sources } : {}),
+        },
+        ...others,
+      },
       files,
     );
     runtime = options.runtime({
@@ -169,13 +203,40 @@ function describeRunning(folder: string, name: string, options: ConformanceOptio
     it(title, () => check(running()));
   }
 
-  if (persists) {
+  if ("inapplicable" in seed) {
+    it(`AC-06.9: step 5 does not apply: ${seed.inapplicable}`, async () => {
+      expect((await manifestOf(folder)).spec.data.seed).toBeUndefined();
+    });
+  } else {
+    it("AC-06.9: step 5, the seed of the project was loaded", () => seed.loaded(running()));
+  }
+
+  if ("inapplicable" in data) {
+    it(`AC-06.9: step 6 does not apply: ${data.inapplicable}`, async () => {
+      const { services } = (await manifestOf(folder)).spec;
+      expect(Object.values(services).flatMap(({ volumes }) => volumes)).toEqual([]);
+    });
+  } else {
+    const { persists, destroy } = data;
     it("keeps its data when the containers are replaced", { timeout: 300_000 }, async () => {
       running();
       started = undefined;
       await project.down(runtime);
       started = await project.up(runtime, readyWithinMs);
       await persists(started);
+    });
+
+    it("AC-06.9: step 6, a snapshot brings lost data back", { timeout: 600_000 }, async () => {
+      running();
+      await project.snapshot(runtime);
+      started = await project.up(runtime, readyWithinMs);
+      await destroy(started);
+      await expect(persists(started)).rejects.toThrow();
+      started = undefined;
+      await project.restore(runtime, readyWithinMs);
+      started = await project.up(runtime, readyWithinMs);
+      await persists(started);
+      if ("loaded" in seed) await seed.loaded(started);
     });
   }
 
@@ -191,6 +252,12 @@ function describeRunning(folder: string, name: string, options: ConformanceOptio
       volumes: [],
     });
   });
+}
+
+async function manifestOf(folder: string): Promise<AssetManifest> {
+  const { model, issues, doc } = await loadAssetManifest(join(folder, "asset.lam.yaml"));
+  if (!model) throw issuesToError(issues, doc.path);
+  return model;
 }
 
 let count = 0;
@@ -272,7 +339,8 @@ class Project {
     return { project, plan, ports: statePatch.ports, gate };
   }
 
-  async up(runtime: Runtime, waitTimeoutMs: number): Promise<Started> {
+  /** Everything an operation on the running or stopped project needs. */
+  async #prepare(runtime: Runtime) {
     const { platform } = await runtime.detect();
     const sockets = new SocketPortProbe(() => Promise.resolve([]));
     // Suites run at the same time. Usual ports and a shared range would make them collide.
@@ -285,6 +353,80 @@ class Project {
       },
     });
     const observed = await runtime.observe(this.state.projectId);
+    const volumes = bindVolumes(plan, observed, this.state);
+    const instance = plan.instances.find((item) => item.name === INSTANCE)!;
+    return { project, plan, ports, gate, observed, volumes, instance };
+  }
+
+  /** Save the data as `lam snapshot` does. Leaves the containers stopped when it copies volumes. */
+  async snapshot(runtime: Runtime): Promise<void> {
+    const { plan, gate, observed, volumes, instance } = await this.#prepare(runtime);
+    const { strategy } = instance.snapshot;
+    if (strategy === "volume") await this.down(runtime);
+    const helper = await helperReference(runtime, gate, plan.platform);
+    const { seed, seededAt, seedHash } = this.state.instances[INSTANCE] ?? {};
+    await new SnapshotStore(this.dir).publish(
+      INSTANCE,
+      {
+        name: "conformance",
+        strategy,
+        asset: instance.asset.name,
+        manifestVersion: instance.asset.version,
+        compatibility: Object.fromEntries(
+          volumeNames(instance).map((name) => [
+            name,
+            volumes.get(`${INSTANCE}/${name}`)!.compatibility,
+          ]),
+        ),
+        lamVersion: "0.0.0",
+        seed: seed ? { status: seed.status, seededAt, seedHash } : null,
+      },
+      (dir) =>
+        captureData({
+          runtime,
+          instance,
+          dir,
+          helper,
+          volumes,
+          containers: observed.services,
+          mask: (text) => text,
+        }),
+    );
+  }
+
+  /** Load the snapshot into new volumes, and use those from the next `up` on. */
+  async restore(runtime: Runtime, waitTimeoutMs: number): Promise<void> {
+    const { plan, gate, observed, volumes, instance } = await this.#prepare(runtime);
+    const { entry, dir, dispose } = await new SnapshotStore(this.dir).open(INSTANCE, "conformance");
+    try {
+      expect(snapshotProblem(entry, instance, volumes, false)).toBeUndefined();
+      await this.down(runtime);
+      const staged = await stageData({
+        runtime,
+        plan,
+        instance,
+        dir,
+        helper: await helperReference(runtime, gate, plan.platform),
+        images: await ensureImages({ runtime, gate, emit: () => undefined }, instance.services),
+        current: volumes,
+        operation: "restored",
+        waitTimeoutMs,
+        mask: (text) => text,
+        emit: () => undefined,
+      });
+      const now = await runtime.observe(this.state.projectId);
+      const identity = dataIdentity(instance, now, staged);
+      beginRestore(this.state, INSTANCE, { volumes: staged, identity, entry, observed: now });
+      finishRestore(this.state, INSTANCE);
+      const originals = observed.volumes.filter(({ key }) => key.startsWith(`${INSTANCE}/`));
+      await runtime.removeVolumes(originals.map(({ name }) => name));
+    } finally {
+      await dispose();
+    }
+  }
+
+  async up(runtime: Runtime, waitTimeoutMs: number): Promise<Started> {
+    const { project, plan, ports, gate, observed, volumes } = await this.#prepare(runtime);
     const { state } = this;
     await applyPlan({
       runtime,
@@ -300,7 +442,8 @@ class Project {
         recreate: false,
       }),
       observed,
-      volumes: bindVolumes(plan, observed, state),
+      volumes,
+      seeds: { mode: "auto", contents: await readSeeds(plan) },
       state,
       save: () => Promise.resolve(),
       kind: "up",
@@ -324,6 +467,16 @@ class Project {
       emit: () => undefined,
     });
   }
+}
+
+async function helperReference(
+  runtime: Runtime,
+  gate: NetworkGate,
+  platform: string,
+): Promise<string> {
+  const services = [{ key: "helper", image: helperImage(platform) }];
+  const images = await ensureImages({ runtime, gate, emit: () => undefined }, services);
+  return images.get("helper")!;
 }
 
 function describeStarted(

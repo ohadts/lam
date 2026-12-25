@@ -20,6 +20,16 @@ const read = async (started: Started) => {
 describeAsset(import.meta.url, {
   params: { password: 'p@ss/w:rd $1 #"', databases: ["app", "reports"] },
   readyWithinMs: 120_000,
+  files: {
+    "seed/1-schema.sql": "CREATE TABLE seeded (text varchar(20));\r\n",
+    "seed/2-data.sql": "INSERT INTO seeded VALUES ('from the seed');\r\n",
+  },
+  seed: {
+    sources: { sql: "./seed" },
+    async loaded(started) {
+      expect(await query(started, "SELECT text FROM seeded")).toEqual([{ text: "from the seed" }]);
+    },
+  },
   async use(started) {
     // Both databases belong to the user.
     await query(
@@ -30,5 +40,10 @@ describeAsset(import.meta.url, {
     );
     await read(started);
   },
-  persists: read,
+  data: {
+    persists: read,
+    async destroy(started) {
+      await query(started, "DROP TABLE reports.notes", "DELETE FROM seeded");
+    },
+  },
 });

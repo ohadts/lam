@@ -137,6 +137,9 @@
         "preStop": []
       },
       "secrets": [],
+      "snapshot": {
+        "strategy": "volume"
+      },
       "compatibility": "kafka-3.9"
     }
   ],
@@ -148,5 +151,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:43b9a080bc19b4542800f7bd528a6a9dcc523bdb5ce1b4f1630521224f798254"
+  "hash": "sha256:eedcbe55548cbc8f19eaef8b72fcf54eee37f3938e0e2a046cedd87762a4f65c"
 }

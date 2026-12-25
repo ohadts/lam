@@ -83,14 +83,46 @@ export type {
   ReleaseSource,
   RemoteAsset,
 } from "./resolve/sources.js";
-export { type ApplyInput, applyPlan, ensureImages } from "./engine/apply.js";
+export { type ApplyInput, type SeedOptions, applyPlan, ensureImages } from "./engine/apply.js";
+export {
+  HELPER_IMAGE,
+  captureData,
+  helperImage,
+  snapshotFiles,
+  snapshotProblem,
+  stageData,
+} from "./engine/data.js";
+export { beginRestore, checkDeletions, finishRestore, rollBackRestores } from "./engine/restore.js";
+export {
+  type SeedContent,
+  type SeedStatus,
+  acknowledgeSeed,
+  dataIdentity,
+  readSeeds,
+  seedFields,
+  seedStatus,
+  setSeedFields,
+  volumeNames,
+} from "./engine/seed.js";
 export { fileBytes, findDamagedFiles } from "./engine/generated-files.js";
 export { checkMounts } from "./engine/mounts.js";
 export { probeOnce } from "./engine/probes.js";
-export { bindVolumes, plannedServices, reconcile, servicesByKey } from "./engine/reconcile.js";
+export {
+  type VolumeBinding,
+  bindVolumes,
+  plannedServices,
+  reconcile,
+  servicesByKey,
+} from "./engine/reconcile.js";
 export type * from "./engine/runtime.js";
 export { secretMasker } from "./engine/secrets.js";
 export { instanceOfKey, stopServices } from "./engine/stop.js";
+export {
+  type OpenedSnapshot,
+  type SnapshotFacts,
+  SnapshotStore,
+  checkSnapshotName,
+} from "./state/snapshots.js";
 export { updateProjectsRegistry } from "./state/registry.js";
 export {
   type EnvFile,
@@ -177,6 +209,7 @@ export {
   ProjectsRegistrySchema,
   type ReleaseIndex,
   ReleaseIndexSchema,
+  type SnapshotEntry,
   type StateFile,
   StateFileSchema,
 } from "./schema/machine-files.js";

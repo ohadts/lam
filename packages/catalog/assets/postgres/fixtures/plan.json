@@ -14,7 +14,7 @@
         "name": "postgres",
         "version": "1.0.0",
         "source": "builtin",
-        "digest": "sha256:58636c7d907469a79a3c671b3dd839d8cca5af44e21ee31ea0ab2dae0babc656"
+        "digest": "sha256:b9f351bf6195cd36c3d12fc17ea40367ce6e6921013c79698e7172c2fec9c790"
       },
       "services": [
         {
@@ -133,6 +133,32 @@
       "secrets": [
         "••••"
       ],
+      "snapshot": {
+        "strategy": "exec",
+        "dump": {
+          "service": "main",
+          "command": [
+            "sh",
+            "-ec",
+            "set -o pipefail\nbootstrap=$(printf '%s' \"$POSTGRES_USER\" | sed 's/\"/\"\"/g')\npg_dumpall -U \"$POSTGRES_USER\" --roles-only --quote-all-identifiers |\n  grep -vxF \"CREATE ROLE \\\"$bootstrap\\\";\"\npsql -X -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d template1 -Atc \"SELECT datname FROM pg_database WHERE NOT datistemplate\" |\n  while IFS= read -r db; do\n    pg_dump -U \"$POSTGRES_USER\" --clean --if-exists --create -- \"$db\" || exit 1\n  done\n"
+          ],
+          "file": "dump.sql"
+        },
+        "restore": {
+          "service": "main",
+          "command": [
+            "psql",
+            "-X",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-U",
+            "lam",
+            "-d",
+            "template1"
+          ],
+          "file": "dump.sql"
+        }
+      },
       "compatibility": "postgres-16"
     }
   ],
@@ -149,5 +175,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:072041c8ee6caef06103a567f305a10c789093865f42ea408aacdbec92a835ce"
+  "hash": "sha256:5ad258dcef5045e6baaa8e5e6e3a4f6c8c0a1e29e540be4cc542b244b0a7dcac"
 }

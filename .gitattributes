@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# Keeps its Windows line endings, which is what the test is about.
+packages/cli/fixtures/seed-crlf/** -text

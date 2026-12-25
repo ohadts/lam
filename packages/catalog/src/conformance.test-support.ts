@@ -1,5 +1,5 @@
 import { DockerRuntime } from "@lam/runtime-docker";
-import { type ConformanceOptions, describeConformance } from "@lam/testkit";
+import { type ConformanceOptions, describeConformance, rememberDigests } from "@lam/testkit";
 
 export type { Started } from "@lam/testkit";
 
@@ -8,8 +8,12 @@ export function describeAsset(url: string, options: Omit<ConformanceOptions, "ur
   describeConformance({
     ...options,
     url,
-    runtime: ({ imageCacheDir, labels }) =>
-      new DockerRuntime({ env: process.env, platform: process.platform, imageCacheDir, labels }),
+    runtime: ({ imageCacheDir, labels }) => {
+      const { env, platform } = process;
+      const runtime = new DockerRuntime({ env, platform, imageCacheDir, labels });
+      rememberDigests(runtime.images);
+      return runtime;
+    },
   });
 }
 

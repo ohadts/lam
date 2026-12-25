@@ -78,5 +78,19 @@ describeAsset(import.meta.url, {
       await expectMessage(started, "from a container");
     },
   },
-  persists: (started) => expectMessage(started, "from a container"),
+  seed: {
+    inapplicable: "topics come from the parameters, and messages have no common file format",
+  },
+  data: {
+    persists: (started) => expectMessage(started, "from a container"),
+    async destroy(started) {
+      const partitions = [0, 1, 2].map((partition) => ({ topic: "orders", partition, offset: -1 }));
+      const records = JSON.stringify({ version: 1, partitions });
+      await started.exec([
+        "sh",
+        "-ec",
+        `export KAFKA_HEAP_OPTS=-Xmx128m; echo '${records}' > /tmp/records.json; /opt/kafka/bin/kafka-delete-records.sh --bootstrap-server ${started.internal.bootstrapServers} --offset-json-file /tmp/records.json`,
+      ]);
+    },
+  },
 });

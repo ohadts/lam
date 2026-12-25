@@ -10,6 +10,7 @@ import {
   StateStore,
   bindVolumes,
   cacheAssets,
+  checkDeletions,
   checkMounts,
   createPlan,
   findDamagedFiles,
@@ -17,6 +18,7 @@ import {
   lockProject,
   reconcile,
   renderLock,
+  rollBackRestores,
   runningPeers,
   selectInstances,
   writeFileAtomic,
@@ -37,8 +39,8 @@ import { type EnvFileChange, approveEnvFiles, planEnvFiles } from "./env-files.j
 
 export interface RunOptions {
   targets?: readonly string[];
-  /** Overrides the global flag. */
-  profile?: string | undefined;
+  /** Overrides the global flag. `null` stands for no profile. */
+  profile?: string | null | undefined;
   recreate?: boolean;
   /** Change nothing at all: no files, no downloads (specs/01 §10). */
   preview?: boolean;
@@ -46,6 +48,10 @@ export interface RunOptions {
   approved?: Set<string>;
   /** Approve the generators of the selected instances (specs/04 §5). */
   allowGenerators?: boolean;
+  /** Instances whose data is about to be replaced, so that it does not have to be usable. */
+  isReplaced?: (instance: string) => boolean;
+  /** Use restored data that is not confirmed yet. Otherwise the original data is used again. */
+  restoring?: boolean;
 }
 
 /** Everything known about a project before containers are touched. */
@@ -104,6 +110,8 @@ export async function prepareSession(
     preview = false,
     approved,
     allowGenerators = false,
+    isReplaced = () => false,
+    restoring = false,
   }: RunOptions,
 ): Promise<Session> {
   const { reporter, services, env } = context;
@@ -113,6 +121,12 @@ export async function prepareSession(
     runtime.detect(),
     inspectProject(context, project, runtime, { preview }),
   ]);
+  const rolledBack = restoring ? [] : rollBackRestores(state);
+  if (rolledBack.length > 0 && !preview) {
+    reporter.warn(
+      `the restore of ${rolledBack.join(", ")} did not finish; going back to the original data`,
+    );
+  }
   const previous = await readLock(project.dir);
   const locked = await lockProject({
     doc: project.doc,
@@ -133,7 +147,12 @@ export async function prepareSession(
   }
 
   const { project: model, instances } = locked;
-  let selection = selectInstances(model, { targets, profile }, instances);
+  const named = profile ?? undefined;
+  let selection = selectInstances(model, { targets, profile: named }, instances);
+  const deletions = selection.instances.filter((name) => !isReplaced(name));
+  for (const name of checkDeletions(state, observed, deletions)) {
+    if (!preview) reporter.notice(`${name}: its data was not deleted, because lam was interrupted`);
+  }
   const approvals = allowGenerators
     ? await newApprovals(project, instances, selection.instances, toolbox.generatorApprovals)
     : [];
@@ -149,7 +168,7 @@ export async function prepareSession(
       const obsolete = !selection.scoped && !(model.assets[instance]?.enabled ?? false);
       return status === "running" && (selection.instances.includes(instance) || obsolete);
     });
-    const others = runningPeers(model, selection.instances, running, profile, instances);
+    const others = runningPeers(model, selection.instances, running, named, instances);
     const peers = others.filter((name) => hasPorts(locked, name, inUse));
     const { plan, statePatch } = await createPlan({
       project: model,
@@ -173,7 +192,7 @@ export async function prepareSession(
       observed,
       state,
       damagedFiles: await findDamagedFiles(plan),
-      recreate,
+      recreate: recreate || new Set(rolledBack),
     });
     return {
       plan,
@@ -210,6 +229,14 @@ export async function prepareSession(
   for (const name of unknown) {
     reporter.notice(`the variables of ${name} are left out: its ports have changed`);
   }
+  const volumes = bindVolumes(plan, observed, state, isReplaced);
+  for (const { key, name } of preview || restoring ? [] : observed.volumes) {
+    const current = volumes.get(key)?.name;
+    if (current === undefined || current === name || isReplaced(instanceOfKey(key))) continue;
+    reporter.warn(
+      `the volume ${name} is not in use; an interrupted lam restore left it behind. Delete it with docker volume rm ${name}`,
+    );
+  }
   await checkMounts(plan);
   const envFiles = await planEnvFiles(project, plan.env, state);
   if (!preview) await approveEnvFiles(context, envFiles, approved);
@@ -224,7 +251,7 @@ export async function prepareSession(
     selection,
     plan,
     ports,
-    volumes: bindVolumes(plan, observed, state),
+    volumes,
     changes,
     envFiles,
   };

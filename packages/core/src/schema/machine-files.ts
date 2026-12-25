@@ -80,7 +80,17 @@ const Checkpoint = z.looseObject({
 
 const PendingOperation = z.looseObject({
   id: NonEmpty,
-  kind: z.enum(["up", "down", "restart", "install", "uninstall", "seed", "reset", "restore"]),
+  kind: z.enum([
+    "up",
+    "down",
+    "restart",
+    "install",
+    "uninstall",
+    "seed",
+    "reset",
+    "snapshot",
+    "restore",
+  ]),
   startedAt: Timestamp,
   targets: z.array(InstanceName),
   checkpoints: z.array(Checkpoint).default([]),
@@ -89,15 +99,33 @@ const PendingOperation = z.looseObject({
 });
 export type PendingOperation = z.output<typeof PendingOperation>;
 
-const InstanceState = z.looseObject({
+/** What is known about the seed of an instance, apart from the data it belongs to. */
+const seedRecord = {
+  status: z.enum(["pending", "complete", "incomplete", "acknowledged"]),
+  /** Step that failed, or that ran when LAM was interrupted. */
+  failedStep: NonEmpty.optional(),
+};
+const seedFacts = {
   seededAt: Timestamp.optional(),
   seedHash: Digest.optional(),
+};
+
+const InstanceState = z.looseObject({
+  ...seedFacts,
   seed: z
     .looseObject({
-      status: z.enum(["pending", "complete", "incomplete", "acknowledged"]),
-      failedStep: NonEmpty.optional(),
-      /** Docker volume identity by logical volume name, at the time of seeding. */
+      ...seedRecord,
+      /** Identity of each volume by its logical name, or of each container without volumes. */
       volumes: z.record(AssetName, NonEmpty).default({}),
+    })
+    .optional(),
+  /** Volumes that are being deleted. Set until all of them are gone. */
+  deleting: z.array(NonEmpty).optional(),
+  /** Set while restored data is tried out: what to go back to when that does not work. */
+  restoring: z
+    .looseObject({
+      volumes: z.record(z.string(), NonEmpty).describe("Original volume by <instance>/<volume>"),
+      seed: z.looseObject({}).describe("Seed fields of the original data"),
     })
     .optional(),
   managedBy: InstanceName.optional(),
@@ -156,6 +184,35 @@ export const StateFileSchema = z.looseObject({
   mocks: z.record(InstanceName, z.looseObject({ mode: z.enum(["replay", "record"]) })).default({}),
 });
 export type StateFile = z.output<typeof StateFileSchema>;
+
+const SnapshotEntry = z.looseObject({
+  name: NonEmpty,
+  createdAt: Timestamp,
+  /** Size and digest of the archive. */
+  size: z.int().min(0),
+  digest: Digest,
+  strategy: z.enum(["volume", "exec"]),
+  asset: AssetName,
+  manifestVersion: SemVer,
+  /** Engine the data belongs to, by logical volume name. */
+  compatibility: z.record(AssetName, NonEmpty),
+  lamVersion: NonEmpty,
+  seed: z.looseObject({ ...seedRecord, ...seedFacts }).nullable(),
+  files: z
+    .array(strict({ path: RelativePath, size: z.int().min(0), digest: Digest }))
+    .min(1)
+    .superRefine(uniqueBy((file) => file.path, "file", "path")),
+});
+export type SnapshotEntry = z.output<typeof SnapshotEntry>;
+
+/** .lam/snapshots/<instance>/index.json */
+export const SnapshotIndexSchema = z.looseObject({
+  snapshotsVersion: z.literal(1),
+  snapshots: z
+    .array(SnapshotEntry)
+    .superRefine(uniqueBy((entry) => entry.name, "snapshot", "name")),
+});
+export type SnapshotIndex = z.output<typeof SnapshotIndexSchema>;
 
 /** ~/.lam/config.yaml. Consent is recorded here and never in a project. */
 export const GlobalConfigSchema = strict({

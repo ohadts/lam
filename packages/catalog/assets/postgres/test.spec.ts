@@ -19,6 +19,17 @@ describeAsset(import.meta.url, {
     databases: ["app", "Reports"],
     extensions: ["pgcrypto", "uuid-ossp"],
   },
+  files: {
+    // Windows line endings, and an order that matters.
+    "seed/1-schema.sql": "CREATE TABLE seeded (text text);\r\n",
+    "seed/2-data.sql": "INSERT INTO seeded VALUES ('from the seed');\r\n",
+  },
+  seed: {
+    sources: { sql: "./seed" },
+    async loaded(started) {
+      expect(await query(started, "SELECT text FROM seeded")).toEqual([{ text: "from the seed" }]);
+    },
+  },
   async use(started) {
     await query(started, "CREATE TABLE notes (text text); INSERT INTO notes VALUES ('kept')");
     expect(await query(started, "SELECT text FROM notes")).toEqual([{ text: "kept" }]);
@@ -29,7 +40,12 @@ describeAsset(import.meta.url, {
       );
     }
   },
-  async persists(started) {
-    expect(await query(started, "SELECT text FROM notes")).toEqual([{ text: "kept" }]);
+  data: {
+    async persists(started) {
+      expect(await query(started, "SELECT text FROM notes")).toEqual([{ text: "kept" }]);
+    },
+    async destroy(started) {
+      await query(started, "DROP TABLE notes; DELETE FROM seeded");
+    },
   },
 });
