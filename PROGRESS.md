@@ -17,7 +17,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 03 | Runtime engine | done | 8effb72 | All ACs pass with Docker 28.4.0 on Windows and 28.5 on Linux; the Compose snapshot on macOS and Linux runs in CI |
 | 04 | Connections & env | done | 7517a87 | All ACs pass with Docker 28.4.0 on Windows; macOS signals run in CI |
 | 05 | Core catalog | done | a194e29 | All ACs pass with Docker 28.4.0 on Windows (amd64) |
-| 06 | Data lifecycle | in-progress | | |
+| 06 | Data lifecycle | done | e5cd59e | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 07 | HTTP mocks | todo | | |
 | 08 | Azure assets | todo | | |
 | 09 | Offline mode | todo | | |
@@ -217,24 +217,24 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - [x] Snapshot store, capture, staging and restore with a journal
 - [x] `lam seed`, `reset`, `snapshot`, `restore`, `snapshots`, `up --no-seed`, `uninstall --purge` with snapshots
 - [x] Conformance steps 5 and 6 for all nine assets
-- [ ] All suites green
+- [x] All suites green
 
 **Acceptance criteria:**
-- [ ] AC-06.1, AC-06.2 — `packages/cli/src/data-postgres-seed.integration.test.ts`
-- [ ] AC-06.3 — `packages/cli/src/data-postgres-snapshot.integration.test.ts`, `data-volumes.integration.test.ts`
-- [ ] AC-06.4 to AC-06.8, AC-06.10, AC-06.11, AC-06.13, AC-06.15, AC-06.18 — `packages/cli/src/data.test.ts`
-- [ ] AC-06.9 — `packages/testkit/src/conformance.ts`, run by `packages/catalog/assets/*/test.spec.ts`
-- [ ] AC-06.12 — `packages/cli/src/data-busy.integration.test.ts` and `data.test.ts`
-- [ ] AC-06.16 — `packages/cli/src/data-volumes.integration.test.ts` and `data.test.ts`
-- [ ] AC-06.14 — `packages/cli/src/data-postgres-snapshot.integration.test.ts` and `data.test.ts`
-- [ ] AC-06.17 — `packages/cli/src/data-postgres-failure.integration.test.ts`, `data-postgres-seed.integration.test.ts`
+- [x] AC-06.1, AC-06.2 — `packages/cli/src/data-postgres-seed.integration.test.ts`
+- [x] AC-06.3 — `packages/cli/src/data-postgres-snapshot.integration.test.ts`, `data-volumes.integration.test.ts`
+- [x] AC-06.4 to AC-06.8, AC-06.10, AC-06.11, AC-06.13, AC-06.15, AC-06.18 — `packages/cli/src/data.test.ts`
+- [x] AC-06.9 — `packages/testkit/src/conformance.ts`, run by `packages/catalog/assets/*/test.spec.ts`
+- [x] AC-06.12 — `packages/cli/src/data-busy.integration.test.ts` and `data.test.ts`
+- [x] AC-06.16 — `packages/cli/src/data-volumes.integration.test.ts` and `data.test.ts`
+- [x] AC-06.14 — `packages/cli/src/data-postgres-snapshot.integration.test.ts` and `data.test.ts`
+- [x] AC-06.17 — `packages/cli/src/data-postgres-failure.integration.test.ts`, `data-postgres-seed.integration.test.ts`
 
 **Notes for next stage:**
 - Operations on data go through `packages/cli/src/commands/data.ts`: `stopInstances` with `continues`, then `prepareSession` and `applySession`. Pass `seeds: null` when data must not be touched.
 - `state.json` has two journals per instance, `deleting` and `restoring`. `prepareSession` resolves them, so every command must start there.
 - Stage 09: `lam pull` and bundles must include the image that copies volumes (`HELPER_IMAGE` in `packages/core/src/engine/data.ts`).
 - An asset with `data.seed` or volumes must give `seed` and `data` in its conformance test, or say why it does not apply.
-- Docker tests run in parallel files. Give each file host ports of its own (18301–18306 are taken).
+- Docker tests run in parallel files. `dockerProject()` gives each worker its own range for automatic ports; pinned ones must be unique (18301–18306 are taken).
 - Only PostgreSQL has a dump that moves between versions; the other assets need `lam reset` for an engine upgrade.
 
 ## Session log
@@ -248,3 +248,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-25 | yes (28.4.0), shut down before the closing run | 04 | Env formats and files, `lam env`, `lam run`, `lam outputs`; lint, typecheck, unit, repo and e2e green, unit tests also in a Linux container; new Docker tests and the image store suite green; four older Docker suites pending |
 | 2026-12-25 | yes (28.4.0) | 04 | Ran all Docker suites with `LAM_TEST_DOCKER=required`: 17 tests in 7 files passed |
 | 2026-12-25 | yes (28.4.0) | 05 | Requirements, generators, conformance harness and nine core assets; all `pnpm verify` steps green with `LAM_TEST_DOCKER=required` (54 Docker tests in 16 files), e2e and `pnpm catalog:check-images` green |
+| 2026-12-25 | yes (28.4.0) | 06 | Seeds, reset, snapshots and restore, conformance steps 5 and 6; `pnpm verify` green with `LAM_TEST_DOCKER=required` (81 Docker tests in 21 files), e2e green |
