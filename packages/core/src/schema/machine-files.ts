@@ -148,6 +148,10 @@ export const StateFileSchema = z.looseObject({
   services: z.record(ResourceKey, ServiceState).default({}),
   volumes: z.record(ResourceKey, VolumeState).default({}),
   generatedFiles: z.record(RelativePath, z.looseObject({ digest: Digest })).default({}),
+  envFiles: z
+    .record(RelativePath, z.looseObject({ digest: Digest }))
+    .default({})
+    .describe("Files of env.outputs as LAM wrote them, relative to the project"),
   pendingOperation: PendingOperation.nullable().default(null),
   mocks: z.record(InstanceName, z.looseObject({ mode: z.enum(["replay", "record"]) })).default({}),
 });

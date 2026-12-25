@@ -13,6 +13,26 @@ export interface Selection {
 
 const DEFAULT_PROFILE = "default";
 
+/**
+ * Running instances whose variables stay although a command is about others (specs/03 §5). Only a
+ * profile the user named leaves them out.
+ */
+export function runningPeers(
+  { assets, profiles }: ProjectFile,
+  selected: readonly string[],
+  running: ReadonlySet<string>,
+  profile?: string,
+): string[] {
+  const members = profile === undefined ? undefined : profiles[profile];
+  return Object.keys(assets).filter(
+    (name) =>
+      assets[name]!.enabled &&
+      running.has(name) &&
+      !selected.includes(name) &&
+      (members?.includes(name) ?? true),
+  );
+}
+
 /** Decide which instances a command concerns (specs/03 §5). */
 export function selectInstances(
   project: ProjectFile,

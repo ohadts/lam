@@ -7,13 +7,14 @@ import { evaluateOutputs, outputsScope } from "../interpolation/outputs.js";
 import type { ResolvedInstance, ResolvedInstances } from "../resolve/lock.js";
 import type { AssetSpec, ServiceDefinition } from "../schema/asset-manifest.js";
 import { parseDuration } from "../schema/common.js";
-import type { ProjectFile } from "../schema/project-file.js";
+import type { EnvFormat, ProjectFile } from "../schema/project-file.js";
 import { renderTemplate } from "../template/render.js";
 import { digestBytes, digestData } from "../util/digest.js";
 import { containerPathProblem, relativePathProblem } from "../util/paths.js";
 import { type EnvSource, assembleEnv } from "./env.js";
 import {
   type Plan,
+  type PlannedEnv,
   type PlannedFile,
   type PlannedInstance,
   type PlannedMount,
@@ -43,7 +44,21 @@ export interface PlanInput {
   /** Variables of the host, for `${env.NAME}` in lam.yaml. */
   hostEnv: Readonly<Record<string, string | undefined>>;
   probe: PortProbe;
+  /** Running instances outside the selection. They only add variables (specs/03 §5). */
+  peers?: ConnectedInstances;
 }
+
+/** Instances and the host ports they are reached at, by `<instance>.<port>`. */
+export interface ConnectedInstances {
+  names: readonly string[];
+  ports: Readonly<Record<string, number>>;
+}
+
+/** What connections depend on. */
+export type ConnectionInput = Pick<
+  PlanInput,
+  "project" | "projectDir" | "projectId" | "instances" | "settings" | "hostEnv"
+>;
 
 export interface PlanResult {
   plan: Plan;
@@ -71,6 +86,9 @@ export async function createPlan(input: PlanInput): Promise<PlanResult> {
   const ports = await choosePorts(input);
   const build = (location: Location): Omit<Plan, "hash"> => {
     const built = selection.instances.map((name) => planInstance(input, name, ports, location));
+    const peers = input.peers?.names.map((name) =>
+      connect(input, name, input.peers!.ports, location),
+    );
     return {
       planVersion: 1,
       project: { id: location.id, name: project.name, dir: location.dir },
@@ -80,17 +98,13 @@ export async function createPlan(input: PlanInput): Promise<PlanResult> {
       instances: built.map(({ planned }) => planned),
       env: assembleEnv(
         project,
-        built.map(({ source }) => source),
+        [...built, ...(peers ?? [])].map(({ source }) => source),
         input.hostEnv,
       ),
     };
   };
   const normalized = build(HASH_LOCATION);
-  const actual = build({
-    id: input.projectId,
-    dir: input.projectDir,
-    join: (...parts) => hostPath.join(...parts),
-  });
+  const actual = build(locationOf(input));
   // Fingerprints must not change when the project moves, except through what containers can see.
   actual.instances.forEach((instance, index) => {
     instance.services.forEach((service, position) => {
@@ -103,6 +117,31 @@ export async function createPlan(input: PlanInput): Promise<PlanResult> {
     statePatch: { ports },
   };
 }
+
+/** Outputs of an instance that already has its ports. */
+export function instanceOutputs(
+  input: ConnectionInput,
+  name: string,
+  ports: Readonly<Record<string, number>>,
+): PlannedInstance["outputs"] {
+  return connect(input, name, ports, locationOf(input)).outputs;
+}
+
+/** Variables of instances that already have their ports. `formats` adds to those of lam.yaml. */
+export function applicationEnv(
+  input: ConnectionInput,
+  { names, ports }: ConnectedInstances,
+  formats: readonly EnvFormat[] = [],
+): PlannedEnv {
+  const sources = names.map((name) => connect(input, name, ports, locationOf(input)).source);
+  return assembleEnv(input.project, sources, input.hostEnv, formats);
+}
+
+const locationOf = ({ projectId, projectDir }: ConnectionInput): Location => ({
+  id: projectId,
+  dir: projectDir,
+  join: (...parts) => hostPath.join(...parts),
+});
 
 /** `a-b` with service `c` and `a` with service `b-c` would share a name in the network. */
 function assertDistinctHostnames(input: PlanInput): void {
@@ -123,7 +162,7 @@ function assertDistinctHostnames(input: PlanInput): void {
   }
 }
 
-function resolvedInstance(input: PlanInput, name: string): ResolvedInstance {
+function resolvedInstance(input: Pick<PlanInput, "instances">, name: string): ResolvedInstance {
   const instance = input.instances.get(name);
   if (!instance) throw new LamError("LAM_E_INTERNAL", `instance ${name} was not resolved`);
   return instance;
@@ -157,15 +196,16 @@ async function choosePorts(input: PlanInput): Promise<Record<string, number>> {
   });
 }
 
-function planInstance(
-  input: PlanInput,
+/** How an instance is reached: its outputs and what its expressions can refer to. */
+function connect(
+  input: ConnectionInput,
   name: string,
   ports: Readonly<Record<string, number>>,
   location: Location,
-): { planned: PlannedInstance; source: EnvSource } {
+): { outputs: PlannedInstance["outputs"]; internal: Scope; source: EnvSource } {
   const { project, settings } = input;
-  const { asset, spec: instance, params, images } = resolvedInstance(input, name);
-  const { spec, metadata } = asset.manifest;
+  const { asset, spec: instance, params } = resolvedInstance(input, name);
+  const { spec } = asset.manifest;
   if (spec.requires.length > 0) {
     throw new LamError(
       "LAM_E_REFERENCE_UNKNOWN",
@@ -173,7 +213,6 @@ function planInstance(
     );
   }
 
-  const hostPortOf = (port: string): number => ports[portKey(name, port)]!;
   const hostAddress = reachableAddress(settings.bindAddress);
   const seed: Record<string, string> = {};
   for (const [source, path] of Object.entries(instance.seed ?? {})) {
@@ -191,7 +230,7 @@ function planInstance(
           ports: Object.fromEntries(
             definition.ports.map((port) => [
               port.name,
-              view === "host" ? hostPortOf(port.name) : port.container,
+              view === "host" ? ports[portKey(name, port.name)]! : port.container,
             ]),
           ),
         },
@@ -202,10 +241,30 @@ function planInstance(
     project: { name: project.name, dir: location.dir },
     lam: { generatedDir: location.join(location.dir, ".lam", "generated", name) },
   });
-  const scopeFor = (view: "host" | "internal") => assetScope(spec, data(view));
-  const host = scopeFor("host");
-  const internal = outputsScope(spec.outputs, scopeFor("internal"));
-  const hostOutputs = evaluateOutputs(spec.outputs, host);
+  const host = assetScope(spec, data("host"));
+  const internal = assetScope(spec, data("internal"));
+  const outputs = {
+    host: evaluateOutputs(spec.outputs, host),
+    internal: evaluateOutputs(spec.outputs, internal),
+  };
+  return {
+    outputs,
+    internal: outputsScope(spec.outputs, internal),
+    source: { name, spec, scope: outputsScope(spec.outputs, host), outputs: outputs.host },
+  };
+}
+
+function planInstance(
+  input: PlanInput,
+  name: string,
+  ports: Readonly<Record<string, number>>,
+  location: Location,
+): { planned: PlannedInstance; source: EnvSource } {
+  const { asset, spec: instance, params, images } = resolvedInstance(input, name);
+  const { spec, metadata } = asset.manifest;
+  const { outputs, internal, source } = connect(input, name, ports, location);
+  const hostAddress = reachableAddress(input.settings.bindAddress);
+  const hostPortOf = (port: string): number => ports[portKey(name, port)]!;
 
   const services = startOrder(spec).map((service) =>
     planService({
@@ -229,7 +288,7 @@ function planInstance(
         digest: asset.manifestDigest,
       },
       services,
-      outputs: { host: hostOutputs, internal: evaluateOutputs(spec.outputs, scopeFor("internal")) },
+      outputs,
       ...(shell
         ? { shell: { service: shell.service, command: evaluateDeep(shell.command, internal) } }
         : {}),
@@ -249,7 +308,7 @@ function planInstance(
         ? {}
         : { compatibility: evaluate(spec.data.compatibility, internal) }),
     },
-    source: { name, spec, scope: outputsScope(spec.outputs, host), outputs: hostOutputs },
+    source,
   };
 }
 

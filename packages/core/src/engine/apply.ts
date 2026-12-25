@@ -33,6 +33,12 @@ export interface ApplyInput {
   waitTimeoutMs: number;
   /** Ports to remember. */
   ports: Readonly<Record<string, number>>;
+  /**
+   * Write the files of the application. Runs last, before the operation counts as complete, and
+   * also when no container changes. It may record in the state what it wrote, and returns whether
+   * it did.
+   */
+  writeOutputs?: () => Promise<boolean>;
   emit: EventSink;
   signal?: AbortSignal | undefined;
 }
@@ -118,7 +124,10 @@ async function isSettled(input: ApplyInput): Promise<boolean> {
  */
 export async function applyPlan(input: ApplyInput): Promise<{ changed: boolean }> {
   const { runtime, plan, changes, observed, state, save, emit, signal } = input;
-  if (await isSettled(input)) return { changed: false };
+  if (await isSettled(input)) {
+    if (await input.writeOutputs?.()) await save(state);
+    return { changed: false };
+  }
 
   const services = new Map(plannedServices(plan).map((service) => [service.key, service]));
   const action = new Map(changes.services.map((change) => [change.service, change.action]));
@@ -253,6 +262,8 @@ export async function applyPlan(input: ApplyInput): Promise<{ changed: boolean }
       hint: first!.hint,
     });
   }
+  signal?.throwIfAborted();
+  await input.writeOutputs?.();
   state.pendingOperation = null;
   state.lastApplied = { planHash: plan.hash, at: new Date().toISOString() };
   await save(state);

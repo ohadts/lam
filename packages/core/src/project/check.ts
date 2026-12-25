@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { unknownRoot } from "../interpolation/evaluate.js";
 import { checkFilter } from "../interpolation/filters.js";
 import { formatReference } from "../interpolation/parser.js";
@@ -11,6 +12,9 @@ import { type DataPath, isRecord, keysIn } from "../util/data.js";
 import { suggestionHint } from "../util/suggest.js";
 
 const VAR_ROOTS = ["assets", "env"];
+
+/** Files and folders with another purpose, which an output would destroy. */
+const RESERVED_FILES = /^(\.|\.lam|\.git|lam\.yaml|lam\.lock|\.gitignore|\.gitattributes)(\/|$)/;
 
 /** Checks on lam.yaml that need nothing but the file itself (specs/03 §1). */
 export function checkProject(project: ProjectFile, raw: unknown = project): Issue[] {
@@ -66,7 +70,15 @@ export function checkProject(project: ProjectFile, raw: unknown = project): Issu
   const outputPaths = new Set<string>();
   project.env.outputs.forEach(({ path }, index) => {
     // Windows and macOS usually treat names that differ only in case as the same file.
-    const key = path.replace(/^(\.\/)+/, "").toLowerCase();
+    const key = posix.normalize(path).toLowerCase();
+    if (RESERVED_FILES.test(key)) {
+      issues.push({
+        code: "LAM_E_NAME_RESERVED",
+        severity: "error",
+        message: `${path} cannot be used for variables`,
+        path: ["env", "outputs", index, "path"],
+      });
+    }
     if (outputPaths.has(key)) {
       issues.push({
         code: "LAM_E_NAME_DUPLICATE",

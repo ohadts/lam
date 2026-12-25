@@ -84,6 +84,16 @@ export type * from "./engine/runtime.js";
 export { secretMasker } from "./engine/secrets.js";
 export { instanceOfKey, stopServices } from "./engine/stop.js";
 export { updateProjectsRegistry } from "./state/registry.js";
+export {
+  type EnvFile,
+  type EnvFileState,
+  envValues,
+  inspectEnvFile,
+  renderEnvFiles,
+} from "./env/files.js";
+export { type MergedEnvironment, mergeEnvironment } from "./env/merge.js";
+export { GENERATED_HEADER, envText, renderEnv } from "./env/render.js";
+export { SHELL_NAMES, type ShellName, detectShell, isShellVariable } from "./env/shell.js";
 export { renderTemplate } from "./template/render.js";
 
 export {
@@ -101,10 +111,18 @@ export {
   type PlannedService,
   redact,
 } from "./plan/plan.js";
-export { type PlanInput, type PlanResult, createPlan } from "./plan/planner.js";
+export {
+  type ConnectedInstances,
+  type ConnectionInput,
+  type PlanInput,
+  type PlanResult,
+  applicationEnv,
+  createPlan,
+  instanceOutputs,
+} from "./plan/planner.js";
 export { type PortInterval, type PortProbe, SocketPortProbe } from "./plan/port-probe.js";
 export { portKey } from "./plan/ports.js";
-export { type Selection, selectInstances } from "./plan/selection.js";
+export { type Selection, runningPeers, selectInstances } from "./plan/selection.js";
 
 export { type RegistryLocator, parseRegistryLocator } from "./refs/registry.js";
 

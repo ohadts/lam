@@ -370,6 +370,27 @@
         "additionalProperties": {}
       }
     },
+    "envFiles": {
+      "default": {},
+      "description": "Files of env.outputs as LAM wrote them, relative to the project",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "digest"
+        ],
+        "additionalProperties": {}
+      }
+    },
     "pendingOperation": {
       "default": null,
       "anyOf": [

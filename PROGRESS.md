@@ -15,7 +15,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 01 | Schemas & model | done | 7e10938 | All ACs pass; none needs Docker |
 | 02 | CLI shell & install | done | e251f2a | All ACs pass; none needs Docker. Image digests come from fixtures until stage 03 (ADR-121) |
 | 03 | Runtime engine | done | 8effb72 | All ACs pass with Docker 28.4.0 on Windows and 28.5 on Linux; the Compose snapshot on macOS and Linux runs in CI |
-| 04 | Connections & env | todo | | |
+| 04 | Connections & env | in-progress | | |
 | 05 | Core catalog | todo | | |
 | 06 | Data lifecycle | todo | | |
 | 07 | HTTP mocks | todo | | |
@@ -154,6 +154,15 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - `up --no-seed` is not an option yet; stage 06 adds it. Seeds belong after `postStart`.
 - Bundles need the manifests in `cache/images/manifests` (ADR-122).
 - Containers that ignore SIGTERM take 10 s to stop. Let test servers exit on it.
+
+## Stage 04 — Connection outputs, env rendering, `lam run`
+**Plan:**
+- [x] Env renderers, shell detection, child environment and file comparison in core
+- [x] Variables of running instances in scoped operations
+- [ ] Env files: ownership, Git, repair, `up`, `restart`, `install`, `uninstall`, `diff`
+- [ ] Commands `env`, `run` and `outputs`
+- [ ] Reduced example, tests with `FakeRuntime` and real Docker
+- [ ] Docs with a Spring Boot page, ADRs
 
 <!-- Copy this block for each stage as you start it -->
 

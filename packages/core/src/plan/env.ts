@@ -29,14 +29,19 @@ export interface EnvSource {
  */
 export function assembleEnv(
   project: ProjectFile,
-  sources: readonly EnvSource[],
+  given: readonly EnvSource[],
   hostEnv: Readonly<Record<string, string | undefined>>,
+  extraFormats: readonly EnvFormat[] = [],
 ): PlannedEnv {
+  // The same instances give the same result, whichever of them a command was about.
+  const order = Object.keys(project.assets);
+  const sources = given.toSorted((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
   const { include, prefix, vars, outputs } = project.env;
   const exported = sources.filter(({ name }) => include?.includes(name) ?? true);
   const { values, omitted } = explicitVariables(vars, sources, hostEnv);
   const formats: PlannedEnv["formats"] = {};
-  for (const format of new Set<EnvFormat>(["dotenv", ...outputs.map((output) => output.format)])) {
+  const used = ["dotenv" as const, ...outputs.map(({ format }) => format), ...extraFormats];
+  for (const format of new Set<EnvFormat>(used)) {
     const variables = automaticVariables(exported, format, prefix);
     for (const [name, value] of Object.entries(values)) {
       variables.delete(name.toLowerCase());
