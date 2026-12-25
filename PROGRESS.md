@@ -20,8 +20,8 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 06 | Data lifecycle | done | e5cd59e | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 07 | HTTP mocks | done | e38b6be | All ACs pass with Docker 28.4.0 on Windows (amd64); recording from `localhost` on Linux not run |
 | 08 | Azure assets | done (human-pending) | a29282d | Azurite, licences, generators and the example without Service Bus pass; tests of the Microsoft emulators wait for a person to accept their licences |
-| 09 | Offline mode | todo | | |
-| 10 | Custom assets & registries | todo | | |
+| 09 | Offline mode | done | 2412ed3 | All ACs pass with Docker 28.4.0 on Windows; the isolated tests run in nested Linux machines with both image stores (amd64) |
+| 10 | Custom assets & registries | in-progress | | |
 | 11 | DX polish | todo | | |
 | 12 | Release v1.0.0 | todo | | |
 
@@ -291,6 +291,27 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - None of the three Microsoft emulators has run with LAM: expect small fixes in readiness, the Cosmos creation script and the certificate host name when they first do.
 - `release-index.json` can be rebuilt freely until the first release (ADR-152).
 
+## Stage 09 — Offline mode
+**Plan:**
+- [x] `NetworkGate` for all requests, with a quick answer when there is no network, and lint rules
+- [x] `lam pull`, `lam cache`, `lam bundle` with verified archives
+- [x] `lam doctor`
+- [x] Nested Docker machines for clean computers, both image stores and blocked traffic
+- [x] Offline guide and ADRs
+
+**Acceptance criteria:**
+- [x] AC-09.1 — `tests/repo/lint-rules.test.ts`, `packages/core/src/net/gate.test.ts`
+- [x] AC-09.2 — `packages/cli/src/traffic.integration.test.ts` (the example without Service Bus, whose licence is open)
+- [x] AC-09.3, AC-09.7, AC-09.9, AC-09.10, AC-09.12, AC-09.13, AC-09.14 — `packages/cli/src/offline.test.ts`
+- [x] AC-09.4 — `gate.test.ts`, `offline.test.ts`, `traffic.integration.test.ts`
+- [x] AC-09.5, AC-09.8 — `packages/cli/src/stores.integration.test.ts`
+- [x] AC-09.6, AC-09.11 — `packages/cli/src/doctor.test.ts`
+
+**Notes for next stage:**
+- Everything that downloads runs in `gate.request(what, run, target)`; a lint rule finds calls outside of it.
+- `dind.test-support.ts` starts nested machines; `lam-test-mirror` caches Docker Hub for them, because of its limit of 100 downloads per hour.
+- AC-10.11 has to extend `traffic` and `stores` by Git and npm assets.
+
 ## Session log
 | Date | Docker | Stages touched | Summary |
 |---|---|---|---|
@@ -305,3 +326,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-25 | yes (28.4.0) | 06 | Seeds, reset, snapshots and restore, conformance steps 5 and 6; `pnpm verify` green with `LAM_TEST_DOCKER=required` (81 Docker tests in 21 files), e2e green |
 | 2026-12-25 | yes (28.4.0) | 07 | HTTP mocks with recording, API descriptions in the lock, `lam mock`; fixed a start-up race of the RabbitMQ asset; lint, types, unit, e2e and all 24 Docker suites (100 tests) green, RabbitMQ after its fix in a run of its own |
 | 2026-12-26 | yes (28.4.0) | 08 | Licence and memory checks, four Azure assets, guide; Azurite and the example without Service Bus pass with Docker, tests of the Microsoft emulators skipped for lack of an accepted licence |
+| 2026-12-26 | yes (28.4.0) | 09 | Pull, cache, bundles, doctor; nested Linux machines prove offline starts on both image stores and that nothing goes out; lint, types, unit, e2e and all Docker suites green (115 passed, 22 wait for Microsoft licences) |
