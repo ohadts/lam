@@ -16,7 +16,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 02 | CLI shell & install | done | e251f2a | All ACs pass; none needs Docker. Image digests come from fixtures until stage 03 (ADR-121) |
 | 03 | Runtime engine | done | 8effb72 | All ACs pass with Docker 28.4.0 on Windows and 28.5 on Linux; the Compose snapshot on macOS and Linux runs in CI |
 | 04 | Connections & env | done | 7517a87 | All ACs pass with Docker 28.4.0 on Windows; macOS signals run in CI |
-| 05 | Core catalog | in-progress | | |
+| 05 | Core catalog | done | a194e29 | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 06 | Data lifecycle | todo | | |
 | 07 | HTTP mocks | todo | | |
 | 08 | Azure assets | todo | | |
@@ -188,7 +188,26 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - [x] Conformance harness in testkit
 - [x] The nine assets with README and conformance test
 - [x] Release index, `pnpm catalog:check-images` and its CI step
-- [ ] All Docker suites green
+- [x] All Docker suites green
+
+**Acceptance criteria:**
+- [x] AC-05.1, AC-05.2 — `packages/testkit/src/conformance.ts`, run by `packages/catalog/assets/*/test.spec.ts`
+- [x] AC-05.3 — `packages/catalog/assets/kafka/test.spec.ts`
+- [x] AC-05.4 — `packages/catalog/assets/rabbitmq/test.spec.ts`
+- [x] AC-05.5, AC-05.11, AC-05.12 — `packages/cli/src/generators.test.ts`
+- [x] AC-05.6 — `packages/core/src/resolve/generator.test.ts`
+- [x] AC-05.7, AC-05.13, AC-05.16 — `packages/catalog/src/index.test.ts`
+- [x] AC-05.8 — `packages/catalog/src/index.test.ts`, `tests/repo/ci-workflow.test.ts`; the script itself reported all 14 images as multi-arch on 2026-12-25
+- [x] AC-05.9, AC-05.10, AC-05.14, AC-05.15 — `packages/cli/src/providers.test.ts` (with FakeRuntime)
+- [x] AC-05.17 — `packages/cli/src/generators.test.ts`, `packages/catalog/src/index.test.ts`
+
+**Notes for next stage:**
+- The seed steps in the manifests are written but have never run. MongoDB accepts `js` and `json`: steps that use a source the project did not give must be skipped.
+- Conformance steps 5 and 6 go into `describeRunning` in testkit. Only PostgreSQL has a logical snapshot; the others copy the volume.
+- Docker tests cover the default versions. PostgreSQL 14, 15 and 17, Redis 8 and MongoDB 8.0 were only checked in the registry.
+- Reaching healthy with outbound traffic blocked (specs/05) is not tested yet.
+- After changing an asset, run `pnpm generate` and update its plan with `vitest run --project unit packages/catalog -u`.
+- Docker Hub allows 100 anonymous manifest requests per hour. A full Docker run uses many of them; `docker login` raises the limit.
 
 <!-- Copy this block for each stage as you start it -->
 
@@ -202,3 +221,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-24 | yes (28.4.0) | 03 | Docker driver, apply engine and lifecycle commands; fixed a race in the project lock; all `pnpm verify` steps and e2e green with `LAM_TEST_DOCKER=required` |
 | 2026-12-25 | yes (28.4.0), shut down before the closing run | 04 | Env formats and files, `lam env`, `lam run`, `lam outputs`; lint, typecheck, unit, repo and e2e green, unit tests also in a Linux container; new Docker tests and the image store suite green; four older Docker suites pending |
 | 2026-12-25 | yes (28.4.0) | 04 | Ran all Docker suites with `LAM_TEST_DOCKER=required`: 17 tests in 7 files passed |
+| 2026-12-25 | yes (28.4.0) | 05 | Requirements, generators, conformance harness and nine core assets; all `pnpm verify` steps green with `LAM_TEST_DOCKER=required` (54 Docker tests in 16 files), e2e and `pnpm catalog:check-images` green |
