@@ -42,12 +42,18 @@ function testFiles(): Map<string, string> {
   return found;
 }
 
+/** First texts of `it(…)` and the like, and names of the checks of an asset. Comments do not count. */
+const namesIn = (text: string): string[] =>
+  text
+    .replace(/^\s*\/\/.*$/gm, "")
+    .match(/\(\s*(["'`])AC-[^\n]*?\1|(async|title:) "AC-[^"\n]*"/g) ?? [];
+
 describe("AC-12.8: acceptance criteria", () => {
   const criteria = definedCriteria(stageFiles());
 
   it("have an ID of their own, and a test that names it", () => {
     expect(criteria.size).toBeGreaterThan(200);
-    const named = new Set([...testFiles().values()].flatMap(idsIn));
+    const named = new Set([...testFiles().values()].flatMap(namesIn).flatMap(idsIn));
     expect([...criteria.keys()].filter((id) => !named.has(id))).toEqual([]);
     const elsewhere = [...testFiles()].filter(([path]) => !path.endsWith("release.test.ts"));
     const unknown = elsewhere.flatMap(([, text]) => idsIn(text)).filter((id) => !criteria.has(id));

@@ -23,17 +23,18 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 09 | Offline mode | done | 2412ed3 | All ACs pass with Docker 28.4.0 on Windows; the isolated tests run in nested Linux machines with both image stores (amd64) |
 | 10 | Custom assets & registries | done (human-pending) | b41fdd2 | All ACs pass with Docker 28.4.0; the message step of AC-10.13 and AC-10.14 waits for the Service Bus licence |
 | 11 | DX polish | done | 9f456bb | All ACs pass with Docker 28.4.0; first `lam up` of the example with cached images: 18.0 s (limit 60 s), in a nested Linux machine on Windows, not yet on the CI runner |
-| 12 | Release v1.0.0 | in-progress | | |
+| 12 | Release v1.0.0 | done (human-pending) | 342302b | Open: AC-12.6 (four smoke runs by a person) and the Microsoft licences for AC-12.7. Publishing is blocked until then |
 
 ## Docker-pending items
 <!-- e.g. AC-03.4, AC-03.5 — written but not yet run against real Docker -->
-- None. All suites passed on 2026-12-25 (Docker 28.4.0).
+- None. All suites passed on 2026-12-26 (Docker 28.4.0).
 
 ## Human-required items
-- AC-12.6: macOS + Windows smoke runs (docs/smoke-results/1.0.0.md)
+- AC-12.6: smoke runs on Linux, macOS (Apple Silicon) and Windows 11 in PowerShell and in cmd (`SMOKE.md`, `docs/smoke-results/1.0.0.md`)
 - AC-08.3, 08.4, 08.5, 08.7, 08.8, 08.10, 08.11, 08.13: accept the licences of the Service Bus, Event Hubs and Cosmos DB emulators, then run their tests (ADR-157)
 - AC-10.13, AC-10.14: accept the licence of the Service Bus emulator, then run `acceptance.integration.test.ts` with `LAM_ACCEPT_EULA=azure-service-bus`. On Windows also `lam run -- ./mvnw.cmd test` in `examples/` with JDK 17 or later
-- npm publish credentials / scope ownership (ADR-010)
+- npm: the organization `lam` exists; find out whether it is yours, else choose another scope (ADR-174). Then a token as `NPM_TOKEN`
+- GitHub: push, watch the first CI run, set the variable `LAM_ACCEPT_EULA` after reading the licences, switch on Pages
 
 ---
 
@@ -224,7 +225,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 **Acceptance criteria:**
 - [x] AC-06.1, AC-06.2 — `packages/cli/src/data-postgres-seed.integration.test.ts`
 - [x] AC-06.3 — `packages/cli/src/data-postgres-snapshot.integration.test.ts`, `data-volumes.integration.test.ts`
-- [x] AC-06.4 to AC-06.8, AC-06.10, AC-06.11, AC-06.13, AC-06.15, AC-06.18 — `packages/cli/src/data.test.ts`
+- [x] AC-06.4, AC-06.5, AC-06.6, AC-06.7, AC-06.8, AC-06.10, AC-06.11, AC-06.13, AC-06.15, AC-06.18 — `packages/cli/src/data.test.ts`
 - [x] AC-06.9 — `packages/testkit/src/conformance.ts`, run by `packages/catalog/assets/*/test.spec.ts`
 - [x] AC-06.12 — `packages/cli/src/data-busy.integration.test.ts` and `data.test.ts`
 - [x] AC-06.16 — `packages/cli/src/data-volumes.integration.test.ts` and `data.test.ts`
@@ -360,6 +361,39 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - `.github/workflows/docs.yml` needs GitHub Pages switched on in the repository settings. It has never run.
 - Schemas have to be copied into the CLI package under `schema/`, where the first line of new manifests points.
 
+## Stage 12 — Hardening and release v1.0.0
+**Plan:**
+- [x] Fuzzing, review of all hints, dependency audit and licences
+- [x] Package with schemas, index and licence; install, size and start time in a clean container
+- [x] Changesets, release workflow, gate with fixtures
+- [x] Release checklist, smoke guide and results template, support matrix, roadmap, walkthrough of the example
+- [x] Negative security tests, power cuts with a restarted engine, next release with an older lock
+- [ ] Smoke runs by a person, licences of Microsoft, owner of the npm scope
+
+**Acceptance criteria:**
+- [x] AC-12.1 — `core/src/fuzz.test.ts`: 10,000 cases for each of 5 properties, with the unit tests
+- [x] AC-12.2, AC-12.3, AC-12.9 — `e2e/src/package.integration.test.ts` in `node:20-slim`: 14.5 MB with dependencies (limit 15), `lam --version` 214 ms (limit 300) (Linux container on Windows, not yet the Linux runner)
+- [x] AC-12.4, AC-12.8 — `tests/repo/release.test.ts`; coverage core 93.4 %, CLI 93.7 %
+- [x] AC-12.5 — `release.test.ts`, `ci-workflow.test.ts`; actionlint and `npm publish --dry-run` also run by hand. The workflow itself has never run on GitHub
+- [ ] AC-12.6 — the template exists (`release.test.ts`); **all four runs are pending human runs**
+- [ ] AC-12.7 — nothing waits for Docker, a JDK or Maven. Open: the tests of Service Bus, Event Hubs and Cosmos DB, whose licences a person has to accept (stages 08 and 10)
+- [x] AC-12.10 — `acceptance.integration.test.ts` with the package installed by npm: first healthy start 8 s after 23 s of downloads (images from a local mirror), 48 s from `npm install` to green tests with Maven prepared. Without Service Bus, as above
+- [x] AC-12.11 — `security.test.ts`, `core/src/state/snapshots.test.ts`, and the older ones listed under stages 05, 07, 08 and 09
+- [x] AC-12.12 — `power-loss.integration.test.ts`, `state.test.ts`
+- [x] AC-12.13 — `docs/support-matrix.md`; `e2e/src/shells.integration.test.ts` in PowerShell 5.1 and cmd
+- [x] AC-12.14 — `release.test.ts`
+- [x] AC-12.15 — `release.integration.test.ts`, `release.test.ts`
+
+**Found and fixed on the way:**
+- An unpacked copy of a database stayed in `.lam` after a power cut during a restore (ADR-179).
+- `tar` 7 had 22 known problems; LAM no longer uses it (ADR-175).
+- Unusual keys in `lam.yaml` made Node.js print a warning of its own.
+
+**Notes for whoever releases:**
+- Start with `docs/release-checklist.md`. The gate refuses 1.0.0 today, on purpose.
+- The size is close to its limit of 15 MB; most of it is `zod` and `handlebars`.
+- Only one run of the integration tests at a time: each builds the package in `packages/cli/dist`.
+
 ## Session log
 | Date | Docker | Stages touched | Summary |
 |---|---|---|---|
@@ -377,3 +411,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-26 | yes (28.4.0) | 09 | Pull, cache, bundles, doctor; nested Linux machines prove offline starts on both image stores and that nothing goes out; lint, types, unit, e2e and all Docker suites green (115 passed, 22 wait for Microsoft licences) |
 | 2026-12-26 | yes (28.4.0) | 10 | Git and npm registries, asset authoring, update comparison, registry template, orders service with the acceptance flow in nested machines |
 | 2026-12-26 | yes (28.4.0) | 11 | Interactive init, Compose import, live status, completion, reasons for failures, documentation site; fixed the lost `--` in PowerShell; all checks and all Docker suites green (120 passed, 22 wait for Microsoft licences) |
+| 2026-12-26 | yes (28.4.0) | 12 | Package, release workflow and gate, fuzzing, security and power-cut tests, support matrix; all checks and all Docker suites green (132 passed, 22 wait for Microsoft licences) |

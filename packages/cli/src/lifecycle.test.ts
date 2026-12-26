@@ -86,7 +86,7 @@ const setYaml = (box: Sandbox, text: string) =>
   box.write("lam.yaml", `lamVersion: 1\nname: shop\n${text}`);
 
 describe("compose file", () => {
-  it("AC-03.1, AC-03.3: is the same on every machine and labels every service", async () => {
+  it("AC-03.1, AC-03.3, AC-07.8: is the same on every machine and labels every service", async () => {
     const box = await Sandbox.project();
     await box.ok("install", "postgres@16", "--as", "db");
     await box.ok("install", "redis", "--as", "cache");

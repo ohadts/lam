@@ -17,11 +17,14 @@ const tableOf = ({ outputs }: Started) =>
 describeAsset(import.meta.url, {
   params: { containers: ["invoices", "logs"], queues: ["jobs"], tables: ["orders"] },
   async use(started) {
-    // AC-08.6: the container comes from the parameters.
     await blobOf(started).upload("paid", 4);
     expect(String(await blobOf(started).downloadToBuffer())).toBe("paid");
   },
   checks: {
+    async "AC-08.6: a blob goes into a container from the parameters and comes back"(started) {
+      await blobOf(started).upload("paid", 4);
+      expect(String(await blobOf(started).downloadToBuffer())).toBe("paid");
+    },
     async "AC-08.13: queues and tables from the parameters can be used"(started) {
       const queue = queueOf(started);
       await queue.sendMessage("ship it");
