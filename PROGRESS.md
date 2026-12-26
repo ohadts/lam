@@ -19,7 +19,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 05 | Core catalog | done | a194e29 | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 06 | Data lifecycle | done | e5cd59e | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 07 | HTTP mocks | done | e38b6be | All ACs pass with Docker 28.4.0 on Windows (amd64); recording from `localhost` on Linux not run |
-| 08 | Azure assets | done | a29282d | All ACs pass with Docker 28.4.0 on Windows (amd64), with the Microsoft emulators since 2026-12-26 |
+| 08 | Azure assets | done | 9f0515a | All ACs pass with Docker 28.4.0 on Windows (amd64), with the Microsoft emulators since 2026-12-26 |
 | 09 | Offline mode | done | 2412ed3 | All ACs pass with Docker 28.4.0 on Windows; the isolated tests run in nested Linux machines with both image stores (amd64) |
 | 10 | Custom assets & registries | done | b41fdd2 | All ACs pass with Docker 28.4.0; the message step since 2026-12-26 |
 | 11 | DX polish | done | 9f456bb | All ACs pass with Docker 28.4.0; first `lam up` of the example with cached images: 18.0 s (limit 60 s), in a nested Linux machine on Windows, not yet on the CI runner |
