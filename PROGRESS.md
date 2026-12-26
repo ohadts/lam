@@ -22,8 +22,8 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 08 | Azure assets | done (human-pending) | a29282d | Azurite, licences, generators and the example without Service Bus pass; tests of the Microsoft emulators wait for a person to accept their licences |
 | 09 | Offline mode | done | 2412ed3 | All ACs pass with Docker 28.4.0 on Windows; the isolated tests run in nested Linux machines with both image stores (amd64) |
 | 10 | Custom assets & registries | done (human-pending) | b41fdd2 | All ACs pass with Docker 28.4.0; the message step of AC-10.13 and AC-10.14 waits for the Service Bus licence |
-| 11 | DX polish | todo | | |
-| 12 | Release v1.0.0 | todo | | |
+| 11 | DX polish | done | 9f456bb | All ACs pass with Docker 28.4.0; first `lam up` of the example with cached images: 18.0 s (limit 60 s), in a nested Linux machine on Windows, not yet on the CI runner |
+| 12 | Release v1.0.0 | in-progress | | |
 
 ## Docker-pending items
 <!-- e.g. AC-03.4, AC-03.5 — written but not yet run against real Docker -->
@@ -335,6 +335,31 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - Nested machines: `buildNestedDocker({ java: true })` for Java, `egress.test-support.ts` for blocked traffic.
 - `lam update` prints with `reporter.nested()`; `lam asset test` runs the normal commands the same way.
 
+## Stage 11 — Developer-experience polish
+**Plan:**
+- [x] `lam init --interactive` and `lam import compose`
+- [x] `lam status --watch` with processor and memory use
+- [x] Completion for four shells
+- [x] Reasons for the 15 most common failures, suggestions as hints
+- [x] Tests for profiles, output and network requests
+- [x] Documentation site with generated references, guides and a workflow for GitHub Pages
+
+**Acceptance criteria:**
+- [x] AC-11.1, AC-11.2 — `packages/cli/src/import.test.ts`, `run/terminal.test.ts`
+- [x] AC-11.3, AC-11.10 — `profiles.test.ts`
+- [x] AC-11.4 — `completion.test.ts`; the scripts also tried by hand in fish, zsh (Alpine) and PowerShell 5.1
+- [x] AC-11.5, AC-11.13 — `output.test.ts`, `main.test.ts`
+- [x] AC-11.6, AC-11.11 — `requests.test.ts`
+- [x] AC-11.7, AC-11.12 — `tests/repo/docs.test.ts`, `ci-workflow.test.ts`
+- [x] AC-11.8 — `acceptance.integration.test.ts`: 18.0 s
+- [x] AC-11.9 — `watch.test.ts`, `containers.integration.test.ts`
+
+**Notes for next stage:**
+- `pnpm generate` also writes `docs/reference` and `docs/assets`; a test fails when they are old, or when a page names a command or flag that does not exist.
+- npm's launcher for PowerShell loses `--` (ADR-172). The Windows smoke run has to use the installed package, not `node dist/cli.js`.
+- `.github/workflows/docs.yml` needs GitHub Pages switched on in the repository settings. It has never run.
+- Schemas have to be copied into the CLI package under `schema/`, where the first line of new manifests points.
+
 ## Session log
 | Date | Docker | Stages touched | Summary |
 |---|---|---|---|
@@ -351,3 +376,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-26 | yes (28.4.0) | 08 | Licence and memory checks, four Azure assets, guide; Azurite and the example without Service Bus pass with Docker, tests of the Microsoft emulators skipped for lack of an accepted licence |
 | 2026-12-26 | yes (28.4.0) | 09 | Pull, cache, bundles, doctor; nested Linux machines prove offline starts on both image stores and that nothing goes out; lint, types, unit, e2e and all Docker suites green (115 passed, 22 wait for Microsoft licences) |
 | 2026-12-26 | yes (28.4.0) | 10 | Git and npm registries, asset authoring, update comparison, registry template, orders service with the acceptance flow in nested machines |
+| 2026-12-26 | yes (28.4.0) | 11 | Interactive init, Compose import, live status, completion, reasons for failures, documentation site; fixed the lost `--` in PowerShell; all checks and all Docker suites green (120 passed, 22 wait for Microsoft licences) |
