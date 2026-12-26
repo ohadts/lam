@@ -89,7 +89,7 @@ describeDocker("a computer without a network", () => {
 
   it(
     "AC-09.2: neither lamctl nor Docker tries to reach anything",
-    { timeout: 300_000 },
+    { timeout: 600_000 },
     async () => {
       // The instruments notice each of the three.
       await machine.run(`timeout 1 node -e 'require("net").connect(443, "192.0.2.1")' || true`);
@@ -127,7 +127,7 @@ describeDocker("a computer without a network", () => {
     },
   );
 
-  it("AC-09.12: everything local works offline", { timeout: 300_000 }, async () => {
+  it("AC-09.12: everything local works offline", { timeout: 600_000 }, async () => {
     const query = (sql: string) =>
       machine.run(`psql "$(lamctl outputs db url --show-secrets)" -qtAc "${sql}"`);
     await machine.run("lamctl up --offline");

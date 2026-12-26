@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit && pnpm -r --parallel run typecheck",
     "test:unit": "vitest run --project unit --project repo --maxWorkers=6",
     "test:coverage": "vitest run --project unit --coverage --maxWorkers=6",
-    "test:integration": "vitest run --project integration --project timed --maxWorkers=8",
+    "test:integration": "vitest run --project integration --project timed",
     "test:e2e": "pnpm run build && vitest run --project e2e",
     "test:smoke": "vitest run --project smoke --passWithNoTests",
     "verify": "pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:integration",

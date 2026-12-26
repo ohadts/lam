@@ -36,11 +36,8 @@ describeDocker("lamctl with postgres and redis", () => {
       "cache/main": { health: "healthy" },
     });
 
-    const started = performance.now();
+    // How long this takes is measured in up-again.timed.test.ts.
     await box.ok("up");
-    const elapsed = performance.now() - started;
-    // The limit applies to the reference Linux runner. Docker's CLI is slower elsewhere.
-    expect(elapsed).toBeLessThan(process.platform === "linux" ? 1_000 : 4_000);
     expect(await statusOf(box)).toEqual(first);
 
     const sql = (text: string) =>

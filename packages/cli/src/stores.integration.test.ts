@@ -78,14 +78,6 @@ describeDocker("image stores", () => {
     await machines.containerd.run(`lamctl down`);
   });
 
-  it("AC-03.5: an up without changes takes less than a second on Linux", async () => {
-    await machines.containerd.run(`lamctl up`);
-    const { stdout, stderr } = await machines.containerd.run(`time -p lamctl up`);
-    expect(stdout).toContain("already running");
-    expect(Number(/^real (.*)$/m.exec(stderr)?.[1])).toBeLessThan(1);
-    await machines.containerd.run(`lamctl down`);
-  });
-
   it("AC-04.5: Ctrl-C reaches the program of lamctl run once, and its exit code counts", async () => {
     // Exits with 40 plus the number of signals it got.
     const program = `let count = 0; process.on("SIGINT", () => {

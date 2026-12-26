@@ -636,3 +636,8 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** accepted (replaces ADR-174 and the naming in ADR-010)
 **Context:** The npm organization `lam` belongs to someone else, and the npm package `lam` installs a command `lam` of its own. The user decided on 2026-12-26 to use `lamctl` for the package, the command and the product. On that day npm had no package with this name. Nothing had been published.
 **Decision:** `npm install --global lamctl` installs the command `lamctl`. The short prefix `lam` stays in everything that belongs to a project or a computer: `lam.yaml`, `lam.lock`, `lam/`, `.lam/`, `.env.lam`, `application-lam.yml` and its profile, `~/.lam`, `LAM_*`, `LAM_E_*`, `lam.dev/v1`, `dev.lam.*`, the names of containers and volumes, npm packages named `lam-asset-*`, the reserved instance name, and the default user of the databases. So existing projects and their data keep working. The private packages of this repository stay `@lam/*`. The specs and stages use the new name throughout; entries in this file and in PROGRESS.md from before keep the old one.
+
+### ADR-185 — Docker tests on small machines
+**Status:** accepted
+**Context:** On GitHub, with four cores and eight test files at a time, an `up` without changes took 1.5 and 2.4 s, and the traffic test did not finish in 5 minutes. Both pass on a developer's computer.
+**Decision:** The two measurements of AC-03.5 move to a `*.timed.test.ts` file, which runs alone (as in ADR-182); the limit of one second on Linux stays. GitHub runs four files at a time. The traffic tests may take 10 minutes, which only guards against hanging.

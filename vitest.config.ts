@@ -73,6 +73,8 @@ export default defineConfig({
           globalSetup: [DOCKER_SETUP, "./e2e/src/package-setup.ts"],
           testTimeout: 180_000,
           hookTimeout: 180_000,
+          // The machines of GitHub have four cores (ADR-185).
+          maxWorkers: process.env.CI ? 4 : 8,
         },
       },
       {
