@@ -1,9 +1,10 @@
 {
   "name": "@lam/catalog",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "LAM built-in asset catalog",
   "license": "Apache-2.0",
   "type": "module",
+  "private": true,
   "engines": {
     "node": ">=20.19"
   },

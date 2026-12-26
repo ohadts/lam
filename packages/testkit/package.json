@@ -1,6 +1,6 @@
 {
   "name": "@lam/testkit",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "LAM test helpers",
   "license": "Apache-2.0",
   "type": "module",

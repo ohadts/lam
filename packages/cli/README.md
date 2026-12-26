@@ -1,0 +1,25 @@
+# LAM — Local Assets Manager
+
+`npm` for the infrastructure your project depends on. Declare databases, caches, message brokers, cloud
+emulators and third-party APIs in `lam.yaml`. LAM runs them in Docker, tells your application where they
+are, fills them with data, and works without a network once everything is downloaded.
+
+```sh
+npm install --global @lam/cli
+
+lam init
+lam install postgres redis
+lam install http-mock --as payments-api
+lam up
+lam run -- npm start        # your application, with the addresses in its environment
+```
+
+You need Node.js 20.19 or later, and Docker with Compose 2.
+
+- [Getting started](https://github.com/ohadts/lam/blob/main/docs/getting-started.md)
+- [Commands](https://github.com/ohadts/lam/blob/main/docs/cli.md)
+- [Built-in assets](https://github.com/ohadts/lam/blob/main/docs/assets/index.md)
+- [Where it runs](https://github.com/ohadts/lam/blob/main/docs/support-matrix.md)
+
+Your project's names, addresses and data stay on your computer: LAM has no telemetry. Licensed under
+Apache-2.0. The images it starts have licences of their own; LAM asks where one has to be accepted.

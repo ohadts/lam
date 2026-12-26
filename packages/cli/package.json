@@ -1,6 +1,6 @@
 {
   "name": "@lam/cli",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "LAM (Local Assets Manager): npm for your project's infrastructure dependencies",
   "license": "Apache-2.0",
   "type": "module",
@@ -17,7 +17,24 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "schema"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ohadts/lam.git",
+    "directory": "packages/cli"
+  },
+  "keywords": [
+    "docker",
+    "local-development",
+    "offline",
+    "mock",
+    "testing"
   ],
   "scripts": {
     "build": "tsup",
@@ -30,7 +47,6 @@
     "execa": "catalog:",
     "handlebars": "catalog:",
     "semver": "catalog:",
-    "tar": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"
   },

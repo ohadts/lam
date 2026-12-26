@@ -1,9 +1,10 @@
 {
   "name": "@lam/core",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "LAM core: model, schemas, resolver, planner and the Runtime interface",
   "license": "Apache-2.0",
   "type": "module",
+  "private": true,
   "engines": {
     "node": ">=20.19"
   },
@@ -28,13 +29,13 @@
   "dependencies": {
     "handlebars": "catalog:",
     "semver": "catalog:",
-    "tar": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "@types/semver": "catalog:",
+    "fast-check": "^4.11.1",
     "tsup": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",

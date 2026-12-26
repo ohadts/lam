@@ -70,6 +70,29 @@ describe("state file", () => {
 });
 
 describe("project lock", () => {
+  it("AC-12.12: deletes what a process that is gone left under a temporary name", async () => {
+    const dir = await tempDir();
+    const gone = "999999999-0123abcd.tmp";
+    const own = `${process.pid}-0123abcd.tmp`;
+    await writeFiles(dir, {
+      [`.env.lam.${gone}`]: "PASSWORD=x",
+      [`.lam/snapshots/db/x.content.${gone}/data.tar`]: "data",
+      [`.lam/state.json.${own}`]: "being written",
+      "notes.tmp": "mine",
+      [`src/a.${gone}`]: "not looked at",
+    });
+    await withProjectLock(dir, () => Promise.resolve());
+    const files = (await readdir(dir, { recursive: true })).map((path) =>
+      path.replaceAll("\\", "/"),
+    );
+    expect(files.filter((path) => path.endsWith(".tmp")).sort()).toEqual([
+      `.lam/state.json.${own}`,
+      "notes.tmp",
+      `src/a.${gone}`,
+    ]);
+    expect(files).toContain(".lam/snapshots/db");
+  });
+
   const isRunning = (pid: number) => pid === 1;
 
   it("AC-02.10, AC-02.21: refuses while a live process holds it", async () => {

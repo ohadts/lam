@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir } from "node:fs/promises";
+import { copyFile, mkdir, readdir, rm } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "tsup";
@@ -14,7 +14,7 @@ export default defineConfig({
   format: "esm",
   target: "node20",
   clean: true,
-  // The built-in assets travel next to the bundle, where catalogDir() looks for them.
+  // The built-in assets and their index travel next to the bundle, where the catalog looks for them.
   async onSuccess() {
     const from = folder("../catalog/assets/");
     for (const entry of await readdir(from, { recursive: true, withFileTypes: true })) {
@@ -24,6 +24,17 @@ export default defineConfig({
       await mkdir(dirname(target), { recursive: true });
       await copyFile(source, target);
     }
+    await copyFile(
+      folder("../catalog/release-index.json"),
+      join(folder("./dist/"), "release-index.json"),
+    );
+    // Editors find the schemas in the package, see SCHEMA_COMMENT.
+    await rm(folder("./schema/"), { recursive: true, force: true });
+    await mkdir(folder("./schema/"));
+    for (const name of await readdir(folder("../core/schema/"))) {
+      await copyFile(folder(`../core/schema/${name}`), folder(`./schema/${name}`));
+    }
+    await copyFile(folder("../../LICENSE"), folder("./LICENSE"));
   },
   // Bundle the workspace packages, from source, into the single published file.
   noExternal: [/^@lam\//],

@@ -29,6 +29,7 @@ import {
   renderLock,
   specsDirOf,
   stageBundle,
+  removeAbandoned,
   temporaryPath,
   verifyImageArchive,
   verifyLock,
@@ -175,6 +176,7 @@ export async function bundleLoad(context: Context, file: string): Promise<void> 
       });
     }
     const { platform } = await toolbox.runtime.detect();
+    await removeAbandoned(toolbox.settings.cacheDir);
     const work = temporaryPath(join(toolbox.settings.cacheDir, "bundle"));
     await mkdir(work, { recursive: true });
     try {

@@ -152,7 +152,7 @@ describe("AC-05.17: release index", () => {
     expect(await currentIndex(shipped, BUILTIN_ASSETS, next)).toEqual(shipped);
     shipped.assets.rabbitmq!["1.0.0"]!.generator = `sha256:${"0".repeat(64)}`;
     await expect(currentIndex(shipped, ["rabbitmq"], next)).rejects.toThrow(
-      /rabbitmq 1\.0\.0 was released with 0\.0\.0.*raise metadata\.version/,
+      /rabbitmq 1\.0\.0 was released with 1\.0\.0.*raise metadata\.version/,
     );
   });
 });

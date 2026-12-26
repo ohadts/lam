@@ -5,7 +5,13 @@ import { join } from "node:path";
 import { ensureImages } from "../engine/apply.js";
 import type { EventSink, Runtime } from "../engine/runtime.js";
 import type { NetworkGate } from "../net/gate.js";
-import { finishTemporary, retryTransient, temporaryPath, writeFileAtomic } from "../util/atomic.js";
+import {
+  finishTemporary,
+  removeAbandoned,
+  retryTransient,
+  temporaryPath,
+  writeFileAtomic,
+} from "../util/atomic.js";
 import { readTextIfExists } from "../util/files.js";
 import {
   type ImageRecord,
@@ -147,6 +153,7 @@ export class ImageCache {
     const found = await stat(path).catch(() => undefined);
     if (known && found?.size === known.archive.size) return false;
     await mkdir(this.#dir, { recursive: true });
+    await removeAbandoned(this.#dir);
     const temporary = temporaryPath(path);
     try {
       const record = await archiveImage(tools, image, temporary);

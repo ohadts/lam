@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { rmSync } from "node:fs";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 /** Codes Windows reports while an antivirus or indexer briefly holds a file (specs/06 §2). */
@@ -45,6 +45,41 @@ export function finishTemporary(path: string): void {
 export function removeUnfinished(): void {
   for (const path of unfinished) rmSync(path, { recursive: true, force: true });
   unfinished.clear();
+}
+
+const TEMPORARY = /\.(\d+)-[0-9a-f]{8}\.tmp$/;
+
+/** Whether a process exists. */
+export function isProcessRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM: the process exists but belongs to someone else.
+    return errorCode(error) === "EPERM";
+  }
+}
+
+/**
+ * Delete temporary files and folders in `dir` whose process is gone, for example because the
+ * computer was switched off. They can hold copies of data and secrets. What cannot be read or deleted
+ * stays: no command should fail because of it.
+ */
+export async function removeAbandoned(
+  dir: string,
+  { recursive = false, isRunning = isProcessRunning } = {},
+): Promise<void> {
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) {
+    const path = join(dir, entry.name);
+    const pid = TEMPORARY.exec(entry.name)?.[1];
+    if (pid !== undefined) {
+      if (isRunning(Number(pid))) continue;
+      await rm(path, { recursive: true, force: true, maxRetries: 5 }).catch(() => undefined);
+    } else if (recursive && entry.isDirectory()) {
+      await removeAbandoned(path, { recursive, isRunning });
+    }
+  }
 }
 
 export interface AtomicWriteOptions {

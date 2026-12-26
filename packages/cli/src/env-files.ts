@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
   type EnvFile,
   type EnvFileState,
@@ -9,6 +9,7 @@ import {
   inspectEnvFile,
   readTextIfExists,
   renderEnvFiles,
+  removeAbandoned,
   writeFileAtomic,
 } from "@lam/core";
 import type { Context, Project } from "./context.js";
@@ -94,6 +95,7 @@ export async function writeEnvFiles(
       if (!(await isIgnored(dir, path))) {
         await appendLines(join(dir, ".gitignore"), [`/${path.replace(/[*?[\]]| $/g, "\\$&")}`]);
       }
+      await removeAbandoned(dirname(join(dir, path)));
       await writeFileAtomic(join(dir, path), content, { mode: 0o600 });
       reporter.success(`wrote ${path}`);
     }

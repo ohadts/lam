@@ -5,7 +5,7 @@ import { defineConfig } from "vitepress";
 const docs = fileURLToPath(new URL("../", import.meta.url));
 /** `owner/name`, set by GitHub Actions. */
 const repository = process.env.GITHUB_REPOSITORY;
-const OUTSIDE = /^(?:\.\/)?(?:\.\.\/)+((?:packages|examples|specs|templates)\/.*)$/;
+const OUTSIDE = /^(?:\.\/)?(?:\.\.\/)+((?:packages|examples|specs|templates)\/.*|SMOKE(?:\.md)?)$/;
 
 const assets = readdirSync(`${docs}assets`)
   .filter((file) => file !== "index.md")
@@ -74,6 +74,14 @@ export default defineConfig({
           { text: "lam.yaml", link: "/reference/lam-yaml" },
           { text: "Asset manifest", link: "/reference/asset-manifest" },
           { text: "Error codes", link: "/errors" },
+        ],
+      },
+      {
+        text: "The project",
+        items: [
+          { text: "Where LAM runs", link: "/support-matrix" },
+          { text: "Roadmap", link: "/roadmap" },
+          { text: "Release checklist", link: "/release-checklist" },
         ],
       },
       { text: "Assets", collapsed: true, items: assets },

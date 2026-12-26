@@ -1,8 +1,7 @@
 import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
-import { mkdir, readdir, rename, rm, stat, statfs } from "node:fs/promises";
+import { type FileHandle, mkdir, open, readdir, rename, rm, stat, statfs } from "node:fs/promises";
 import { join } from "node:path";
-import * as tar from "tar";
 import { LamError } from "../errors/lam-error.js";
 import {
   type SnapshotEntry,
@@ -17,6 +16,7 @@ import {
   writeFileAtomic,
 } from "../util/atomic.js";
 import { readTextIfExists } from "../util/files.js";
+import { readTar, writeTarGz } from "../util/tar.js";
 import { STATE_DIR, ensureStateDir } from "./state-store.js";
 
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
@@ -127,7 +127,8 @@ export class SnapshotStore {
       const paths = (await readdir(work)).sort();
       const files = [];
       for (const path of paths) files.push({ path, ...(await measure(join(work, path))) });
-      await tar.create({ gzip: true, file: archive, cwd: work, portable: true }, paths);
+      const sources = files.map(({ path, size }) => ({ name: path, file: join(work, path), size }));
+      await writeTarGz(archive, sources);
       const entry: SnapshotEntry = { ...facts, createdAt, files, ...(await measure(archive)) };
       await retryTransient(() => rename(archive, this.#archive(instance, name)));
       await this.#write(instance, [...(await this.list(instance)), entry]);
@@ -179,21 +180,29 @@ export class SnapshotStore {
     }
     const dir = temporaryPath(join(this.#dir(instance), `${name}.content`));
     const dispose = (): Promise<void> => discard(dir);
+    let output: FileHandle | undefined;
     try {
       await mkdir(dir);
-      const expected = new Set(entry.files.map(({ path }) => path));
-      const unexpected: string[] = [];
-      await tar.extract({
-        file: archive,
-        cwd: dir,
-        strict: true,
-        filter: (path, item) => {
-          const wanted = expected.has(path) && "type" in item && item.type === "File";
-          if (!wanted) unexpected.push(path);
-          return wanted;
-        },
+      const expected = new Map(entry.files.map(({ path, size }) => [path, size]));
+      await readTar({ name: archive, gzip: true }, async (item) => {
+        const size = expected.get(item.name);
+        // The index only allows relative paths, so nothing is written outside the folder.
+        if (item.type !== "file" || size === undefined) {
+          throw corrupt(`contains an unknown file: ${item.name}`);
+        }
+        expected.delete(item.name);
+        if (item.size !== size) throw corrupt(`has a damaged ${item.name}`);
+        const file = await open(join(dir, item.name), "wx", 0o600);
+        output = file;
+        return {
+          write: async (chunk) => {
+            for (let start = 0; start < chunk.length;) {
+              start += (await file.write(chunk, start)).bytesWritten;
+            }
+          },
+          end: () => file.close(),
+        };
       });
-      if (unexpected.length > 0) throw corrupt(`contains unknown files: ${unexpected.join(", ")}`);
       for (const { path, size, digest } of entry.files) {
         const actual = await measure(join(dir, path)).catch(() => undefined);
         if (!actual) throw corrupt(`is incomplete: ${path} is missing`);
@@ -201,8 +210,12 @@ export class SnapshotStore {
           throw corrupt(`has a damaged ${path}`);
       }
     } catch (error) {
+      // Windows does not delete a folder with an open file. Closing twice does no harm.
+      await output?.close();
       await dispose();
-      throw error instanceof LamError ? error : corrupt("cannot be unpacked", error);
+      throw error instanceof LamError && error.code === "LAM_E_SNAPSHOT_CORRUPT"
+        ? error
+        : corrupt("cannot be unpacked", error);
     }
     return { entry, dir, dispose };
   }

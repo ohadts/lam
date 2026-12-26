@@ -1,4 +1,4 @@
-# LAM — Local Assets Manager (specification set)
+# LAM — Local Assets Manager
 
 > `npm` for your project's infrastructure dependencies. Declare the databases, caches,
 > brokers, cloud emulators and third-party APIs your service needs; LAM installs, runs,
@@ -13,37 +13,44 @@ lam up
 lam run -- mvn spring-boot:run      # app starts with all connection env vars injected
 ```
 
-This folder contains **specs only**. Implementation is done autonomously by Claude Code,
-following `CLAUDE.md`.
+Version 1.0.0 is complete but **not published yet**: smoke runs by a person on Linux, macOS and Windows are still
+missing, see the [release checklist](docs/release-checklist.md). Until then, build it from this repository. You need
+Node.js 20.19 or later, pnpm, and Docker with Compose 2.
+
+```bash
+pnpm install
+pnpm release:package release
+npm install --global ./release/lam-cli-1.0.0.tgz
+```
+
+## Read on
+
+| Page | About |
+|---|---|
+| [Getting started](docs/getting-started.md) | From nothing to a running project |
+| [Example](examples/README.md) | A Spring Boot service with six dependencies, in five minutes |
+| [Documentation](docs/README.md) | Guides, commands, file formats, error codes |
+| [Where LAM runs](docs/support-matrix.md) | What has been verified, and what has not |
+| [Roadmap](docs/roadmap.md) | What may come later |
+| [Contributing](CONTRIBUTING.md) | How to build and test |
+
+## Built-in assets
+
+[Databases, caches, brokers, mocks and Azure emulators](docs/assets/index.md): PostgreSQL, MySQL, MongoDB, Redis,
+RabbitMQ, Kafka, MinIO, Mailpit, Keycloak, HTTP and OpenAPI mocks, Azurite, Azure Service Bus, Azure Event Hubs and
+Azure Cosmos DB.
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
-| `CLAUDE.md` | How the agent works: reading order, stage loop, ambiguity rules |
-| `PROGRESS.md` | Live status per stage (the agent updates it) |
-| `DECISIONS.md` | ADR log: accepted decisions + decisions the agent makes along the way |
-| `specs/00-vision.md` | Problem, goals, non-goals, personas, success metrics |
-| `specs/01-architecture.md` | Packages, modules, data flow, runtime model |
-| `specs/02-cli-reference.md` | Every command, flag, exit code |
-| `specs/03-project-file.md` | `lam.yaml` + `lam.lock` + `.lam/` state format |
-| `specs/04-asset-manifest.md` | The asset spec format (`*.lam.yaml`, `kind: Asset`) |
-| `specs/05-catalog.md` | Built-in assets and what each must provide |
-| `specs/06-conventions.md` | Code style, testing, errors, logging, security |
-| `stages/stage-00 … stage-12` | Ordered build plan with deliverables + acceptance criteria |
-| `examples/` | A realistic project (`lam.yaml`), a custom asset, mock mappings |
-
-## Built-in assets
-
-[postgres](packages/catalog/assets/postgres/README.md) ·
-[mysql](packages/catalog/assets/mysql/README.md) ·
-[mongo](packages/catalog/assets/mongo/README.md) ·
-[redis](packages/catalog/assets/redis/README.md) ·
-[rabbitmq](packages/catalog/assets/rabbitmq/README.md) ·
-[kafka](packages/catalog/assets/kafka/README.md) ·
-[mailpit](packages/catalog/assets/mailpit/README.md) ·
-[minio](packages/catalog/assets/minio/README.md) ·
-[keycloak](packages/catalog/assets/keycloak/README.md)
+| `packages/` | `core` (model and planning), `runtime-docker`, `catalog` (built-in assets), `cli`, `testkit` |
+| `docs/` | User documentation, also built as a site |
+| `examples/` | A realistic project with its own asset and recorded API |
+| `templates/` | Starting point for a registry of your own |
+| `scripts/release/` | Packing, and the gate that decides about a release |
+| `specs/`, `stages/` | What was to be built, in which order, with acceptance criteria |
+| `PROGRESS.md`, `DECISIONS.md` | What is done and why it was done this way |
 
 ## Stage map
 

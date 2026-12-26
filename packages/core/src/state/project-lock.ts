@@ -3,7 +3,7 @@ import { mkdir, open, readFile, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { LamError } from "../errors/lam-error.js";
-import { errorCode, retryTransient } from "../util/atomic.js";
+import { errorCode, isProcessRunning, removeAbandoned, retryTransient } from "../util/atomic.js";
 import { STATE_DIR, ensureStateDir } from "./state-store.js";
 
 /** How long a lock file without readable content may still be one that is being written. */
@@ -13,16 +13,6 @@ export interface ProjectLockOptions {
   pid?: number;
   /** Whether a process exists. Replaced in tests. */
   isRunning?: (pid: number) => boolean;
-}
-
-export function isProcessRunning(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    // EPERM: the process exists but belongs to someone else.
-    return errorCode(error) === "EPERM";
-  }
 }
 
 const held = new Set<string>();
@@ -44,7 +34,15 @@ export async function withProjectLock<Result>(
 ): Promise<Result> {
   const dir = join(projectDir, STATE_DIR);
   await ensureStateDir(dir);
-  return withFileLock(join(dir, "lock.pid"), action, options);
+  return withFileLock(
+    join(dir, "lock.pid"),
+    async () => {
+      await removeAbandoned(projectDir);
+      await removeAbandoned(dir, { recursive: true });
+      return action();
+    },
+    options,
+  );
 }
 
 export type ProjectLockState =

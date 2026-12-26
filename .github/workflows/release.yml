@@ -1,0 +1,106 @@
+name: Release
+
+# A tag publishes, after docs/release-checklist.md. Started by hand, the workflow only builds the package
+# for the smoke runs and tries out the publication.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm release:package release
+      - name: Compare the built-in assets with the last release
+        run: |
+          name=$(node -p "require('./packages/cli/package.json').name")
+          if version=$(npm view "$name" version 2>/dev/null) && [ -n "$version" ]; then
+            mkdir earlier
+            npm pack "$name@$version" --pack-destination earlier
+            pnpm release:index earlier/*.tgz release/*.tgz
+          else
+            echo "Nothing has been published yet."
+          fi
+      - name: Try out the publication
+        run: npm publish ./release/*.tgz --dry-run --access public
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: release/*.tgz
+          if-no-files-found: error
+
+  gate:
+    if: github.event_name == 'push'
+    needs: [checks, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v7
+        with:
+          name: package
+          path: release
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: reports-*
+          path: reports
+      - name: Refuse the release if anything is missing
+        env:
+          TAG: ${{ github.ref_name }}
+        run: pnpm release:gate --tag "$TAG" --package release/*.tgz --reports reports
+
+  publish:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Settings of the repository can ask for an approval here.
+    environment: npm
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v7
+        with:
+          name: package
+          path: release
+      - run: npm publish ./release/*.tgz --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Create the release on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # The part of the changelog about this version.
+          awk -v version="${TAG#v}" '/^## /{ on = ($2 == version); next } on' packages/cli/CHANGELOG.md > notes.md
+          gh release create "$TAG" release/*.tgz --title "LAM $TAG" --notes-file notes.md --verify-tag

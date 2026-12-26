@@ -18,6 +18,17 @@ export default defineConfig({
   resolve: { conditions },
   ssr: { resolve: { conditions } },
   test: {
+    // Used by `pnpm test:coverage`. The limits are those of specs/06 §3.
+    coverage: {
+      provider: "v8",
+      reporter: ["text-summary"],
+      include: ["packages/core/src/**", "packages/cli/src/**"],
+      exclude: ["**/*.test-support.ts", "**/*.test.ts"],
+      thresholds: {
+        "packages/core/src/**": { lines: 90 },
+        "packages/cli/src/**": { lines: 75 },
+      },
+    },
     projects: [
       {
         extends: true,
@@ -56,7 +67,7 @@ export default defineConfig({
           name: "integration",
           include: [INTEGRATION, CONFORMANCE],
           exclude: IGNORED,
-          globalSetup: [DOCKER_SETUP],
+          globalSetup: [DOCKER_SETUP, "./e2e/src/package-setup.ts"],
           testTimeout: 180_000,
           hookTimeout: 180_000,
         },

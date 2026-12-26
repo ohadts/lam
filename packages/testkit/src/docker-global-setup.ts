@@ -4,6 +4,8 @@ import { DOCKER_SKIP_MESSAGE, resolveDockerAvailability } from "./docker.js";
 declare module "vitest" {
   export interface ProvidedContext {
     dockerAvailable: boolean;
+    /** The packed CLI, from e2e/src/package-setup.ts. Empty without Docker. */
+    lamPackage: string;
   }
 }
 

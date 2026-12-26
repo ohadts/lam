@@ -1,5 +1,8 @@
-import { createReadStream } from "node:fs";
+import { createReadStream, createWriteStream } from "node:fs";
 import { open } from "node:fs/promises";
+import { Readable, pipeline as connect } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { createGunzip, createGzip } from "node:zlib";
 import { LamError } from "../errors/lam-error.js";
 
 const BLOCK = 512;
@@ -25,37 +28,48 @@ export type TarSource = { name: string } & (
 const damaged = (path: string, what: string): LamError =>
   new LamError("LAM_E_ARCHIVE_INVALID", `${path} is not a complete tar archive: ${what}`);
 
+type Sources = Iterable<TarSource> | AsyncIterable<TarSource>;
+
 /** Write regular files into a new archive. Equal input gives equal bytes. */
-export async function writeTar(
-  path: string,
-  sources: Iterable<TarSource> | AsyncIterable<TarSource>,
-): Promise<void> {
+export async function writeTar(path: string, sources: Sources): Promise<void> {
   const output = await open(path, "wx", 0o600);
   try {
-    const write = async (bytes: Uint8Array): Promise<void> => {
+    for await (const bytes of pieces(sources)) {
       for (let start = 0; start < bytes.length;) {
         start += (await output.write(bytes, start)).bytesWritten;
       }
-    };
-    for await (const source of sources) {
-      const size = "content" in source ? source.content.length : source.size;
-      await write(header(source.name, size));
-      if ("content" in source) await write(source.content);
-      else {
-        let written = 0;
-        for await (const chunk of createReadStream(source.file, { highWaterMark: 1 << 20 })) {
-          written += (chunk as Buffer).length;
-          await write(chunk as Buffer);
-        }
-        if (written !== size) throw new Error(`${source.file} changed while it was read`);
-      }
-      await write(Buffer.alloc(padding(size)));
     }
-    await write(Buffer.alloc(2 * BLOCK));
     await output.sync();
   } finally {
     await output.close();
   }
+}
+
+/** Like `writeTar`, compressed with gzip. */
+export function writeTarGz(path: string, sources: Sources): Promise<void> {
+  return pipeline(
+    Readable.from(pieces(sources), { objectMode: false }),
+    createGzip(),
+    createWriteStream(path, { flags: "wx", mode: 0o600, flush: true }),
+  );
+}
+
+async function* pieces(sources: Sources): AsyncGenerator<Uint8Array> {
+  for await (const source of sources) {
+    const size = "content" in source ? source.content.length : source.size;
+    yield header(source.name, size);
+    if ("content" in source) yield source.content;
+    else {
+      let written = 0;
+      for await (const chunk of createReadStream(source.file, { highWaterMark: 1 << 20 })) {
+        written += (chunk as Buffer).length;
+        yield chunk as Buffer;
+      }
+      if (written !== size) throw new Error(`${source.file} changed while it was read`);
+    }
+    yield Buffer.alloc(padding(size));
+  }
+  yield Buffer.alloc(2 * BLOCK);
 }
 
 const padding = (size: number): number => (BLOCK - (size % BLOCK)) % BLOCK;
@@ -102,17 +116,21 @@ const MAX_META = 1 << 20;
 
 /**
  * Read an archive from its beginning to its end. `accept` is called for every entry and returns
- * where its content goes, or nothing to skip it. The archive is a file, or bytes with a name.
+ * where its content goes, or nothing to skip it. The archive is a file, which may be compressed with
+ * gzip, or bytes with a name.
  */
 export async function readTar(
-  archive: string | { name: string; content: Uint8Array },
+  archive: string | { name: string; content: Uint8Array } | { name: string; gzip: true },
   accept: (item: TarItem) => TarSink | undefined | Promise<TarSink | undefined>,
 ): Promise<void> {
   const path = typeof archive === "string" ? archive : archive.name;
   const input: AsyncIterable<unknown> | Iterable<unknown> =
     typeof archive === "string"
       ? createReadStream(archive, { highWaterMark: 1 << 20 })
-      : [Buffer.from(archive.content)];
+      : "gzip" in archive
+        ? // Errors of the file reach the loop below through the last stream.
+          connect(createReadStream(path), createGunzip(), () => undefined)
+        : [Buffer.from(archive.content)];
   let pending = Buffer.alloc(0);
   let sink: TarSink | undefined;
   /** Bytes of the current content, and of the padding after it. */

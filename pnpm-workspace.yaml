@@ -17,9 +17,14 @@ catalog:
   typescript: ~5.9.3
   vitest: ^4.1.12
   handlebars: ^4.7.10
-  tar: ^7.5.2
   yaml: ^2.9.1
   zod: ^4.6.7
 
 onlyBuiltDependencies:
   - esbuild
+
+# Newer than what the development tools ask for, because of known vulnerabilities. Nothing here is
+# part of the published package.
+overrides:
+  vitepress>vite: ^6.4.6
+  tsup>esbuild: ^0.28.2

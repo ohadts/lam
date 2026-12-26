@@ -93,21 +93,28 @@ export class NestedDocker {
 
   static async start(
     label: string,
-    options: { store: Store; bundle: string; offline?: boolean; daemon?: string[]; java?: boolean },
+    options: {
+      store: Store;
+      bundle?: string;
+      offline?: boolean;
+      daemon?: string[];
+      java?: boolean;
+    },
   ): Promise<NestedDocker> {
     const machine = new NestedDocker(`lam-test-${label}-${process.pid}`);
     const mirror = options.offline ? [] : ["--registry-mirror", await startMirror()];
     await execa("docker", [
       ...["run", "--detach", "--rm", "--privileged", "--name", machine.name, "--label", LABEL],
       ...(options.offline ? ["--network", "none"] : []),
-      ...["--env", "DOCKER_TLS_CERTDIR="],
+      // Empty after a restart, as on a real computer. Docker does not start with old files in it.
+      ...["--env", "DOCKER_TLS_CERTDIR=", "--tmpfs", "/run"],
       ...(options.java ? ["--volume", MAVEN_CACHE, JAVA_TAG] : [TAG]),
       ...["--feature", `containerd-snapshotter=${STORES[options.store]}`],
       ...mirror,
       ...(options.daemon ?? []),
     ]);
     try {
-      await machine.copyIn(options.bundle, "/lam");
+      if (options.bundle) await machine.copyIn(options.bundle, "/lam");
       await machine.root("until docker info >/dev/null 2>&1; do sleep 0.3; done", {
         timeout: 60_000,
       });
@@ -140,8 +147,31 @@ export class NestedDocker {
     );
   }
 
+  /** Install the packed CLI as a user does, in place of the program in /lam. */
+  async install(archive: string): Promise<void> {
+    await this.copyIn(archive, "/lam-cli.tgz");
+    await this.root(
+      "rm /usr/local/bin/lam; npm install --global --prefix /usr/local --no-audit --no-fund /lam-cli.tgz",
+    );
+  }
+
+  /** Bring the CLI that `other` has installed to a machine without a network. */
+  async installFrom(other: NestedDocker): Promise<void> {
+    await other.root("tar cf /installed.tar -C /usr/local/lib node_modules/@lam");
+    await other.copyTo(this, "/installed.tar");
+    await this.root(
+      "mkdir -p /usr/local/lib; tar xf /installed.tar -C /usr/local/lib; ln -sf ../lib/node_modules/@lam/cli/dist/cli.js /usr/local/bin/lam",
+    );
+  }
+
   async write(path: string, content: string): Promise<void> {
     await this.run(`mkdir -p "$(dirname ${path})"; cat > ${path}`, { input: content });
+  }
+
+  /** Stop the machine without warning, and wait until its Docker is there again. */
+  async restart(): Promise<void> {
+    await execa("docker", ["restart", "--time", "0", this.name]);
+    await this.root("until docker info >/dev/null 2>&1; do sleep 0.3; done", { timeout: 60_000 });
   }
 
   copyIn(from: string, to: string) {

@@ -1,9 +1,10 @@
 {
   "name": "@lam/runtime-docker",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "LAM Runtime implementation driving docker compose v2",
   "license": "Apache-2.0",
   "type": "module",
+  "private": true,
   "engines": {
     "node": ">=20.19"
   },

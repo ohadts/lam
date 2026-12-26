@@ -2,7 +2,7 @@
 export const NPM_SCOPE = "@lam";
 
 /** Version of this package. A test keeps it equal to package.json. */
-export const CORE_VERSION = "0.0.0";
+export const CORE_VERSION = "1.0.0";
 
 export { ERROR_CODES, EXIT, type ExitCode, type LamErrorCode } from "./errors/codes.js";
 export { LamError, type LamErrorOptions } from "./errors/lam-error.js";
@@ -61,7 +61,6 @@ export {
   type ProjectLockOptions,
   type ProjectLockState,
   inspectProjectLock,
-  isProcessRunning,
   releaseHeldLocks,
   withProjectLock,
 } from "./state/project-lock.js";
@@ -73,9 +72,11 @@ export {
 } from "./state/state-store.js";
 export {
   finishTemporary,
+  isProcessRunning,
   removeUnfinished,
   temporaryPath,
   writeFileAtomic,
+  removeAbandoned,
 } from "./util/atomic.js";
 export { type TarItem, type TarSource, readTar, writeTar } from "./util/tar.js";
 export { canonicalJson, digestBytes, digestData } from "./util/digest.js";

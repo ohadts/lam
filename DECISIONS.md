@@ -47,7 +47,7 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Consequences:** No eval anywhere. Handlebars is a runtime dependency of core.
 
 ### ADR-010 — Package naming
-**Status:** provisional
+**Status:** accepted (details in ADR-174)
 **Decision:** Use the `@lam/*` scope in code. Before publishing (stage 12), check scope availability on npm. If it is taken, switch to a configurable alternative (e.g. `@lamdev/*` or unscoped `lam-cli`). Keep the scope in one constant so the rename is trivial.
 
 ### ADR-011 — License Apache-2.0; no telemetry in v1
@@ -370,7 +370,7 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Decision:** Assets use the names of Spring Boot 4.2 and Spring Cloud AWS 4.2, recorded in `packages/catalog/spring-properties.json`, which a test compares with the manifests. MongoDB sets both names, so that Spring Boot 3 works too.
 
 ### ADR-140 — tar
-**Status:** provisional
+**Status:** superseded by ADR-175
 **Decision:** `tar` 7 is a runtime dependency of core and the CLI. It packs and safely unpacks snapshots without a program on the host; version 8 needs Node.js 22.
 
 ### ADR-141 — When a seed runs
@@ -583,3 +583,31 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 ### ADR-173 — Stats for `lam status --watch`
 **Status:** accepted
 **Decision:** The `Runtime` interface gets `stats`, which runs `docker stats --no-stream`. It takes one to two seconds, so the view measures in the background and shows the last known values. Without a terminal the table is printed every five seconds.
+
+### ADR-174 — The npm scope before the first release
+**Status:** accepted
+**Context:** ADR-010 asks whether `@lam` is free. On 2026-12-26 npm answered for the organization `lam` as it does for existing ones without public packages; names nobody has give "Scope not found". `@lam/cli` does not exist. Who owns the organization cannot be seen without signing in.
+**Decision:** The code keeps `@lam/cli`. Publishing needs the owner of the scope, so nothing can go wrong silently, and the release checklist puts this question first. If the scope belongs to someone else, it is replaced before the first release, because the address of the schemas in new files (`unpkg.com/@lam/cli`) would lead to their package.
+
+### ADR-175 — Snapshots without the `tar` package
+**Status:** accepted
+**Context:** `pnpm audit` reported 22 problems in `tar` 7, several of them about links that leave the folder. Version 8 fixes them but needs Node.js 22, and LAM supports 20.
+**Decision:** Snapshots use the reader and writer for plain tar files that bundles already have, with gzip from Node.js. It accepts regular files with the names and sizes from the index and nothing else. Snapshots made before can still be read. `pnpm audit --prod` runs in CI. Two development tools get newer versions of `vite` and `esbuild` through overrides; reports about `minio`, a client in tests, stay open because no fixed version exists.
+
+### ADR-176 — Development dependencies for the release
+**Status:** accepted
+**Decision:** `fast-check` for random input, `@vitest/coverage-v8` for the limits on coverage, `@changesets/cli` for versions and changelog. None is part of the package.
+
+### ADR-177 — What is packed and what is compared
+**Status:** accepted
+**Context:** `npm pack` leaves the version names of the pnpm workspace in `package.json`. `pnpm pack` resolves them, but orders files differently each time, so that two archives of the same files have different digests.
+**Decision:** The package is made with `pnpm pack` and published as that file. The gate and the smoke results use a digest over names and contents. The index of built-in assets is a file in the package, which can be compared with an earlier release without running it.
+
+### ADR-178 — The gate of a release
+**Status:** accepted
+**Decision:** `scripts/release/gate.ts` refuses a tag unless four recorded smoke runs were done with the package to be published, every stage is `done`, every criterion is ticked, and every criterion has a test that passed in the runs of that tag. A test that was skipped everywhere counts as missing. So the tests of Microsoft's emulators have to run, which needs a person to accept their licenses. AC-12.6 is the only criterion without a test, since the runs themselves are its proof.
+
+### ADR-179 — Remains of a power cut
+**Status:** accepted
+**Context:** A computer switched off during `lam restore` kept an unpacked copy of the database in `.lam/snapshots` for good.
+**Decision:** When LAM takes the lock of a project, it deletes temporary files and folders of its own naming scheme whose process is gone, in the project folder and in `.lam`. Caches and generated files are cleaned when the next one is written.

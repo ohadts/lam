@@ -122,6 +122,7 @@ export async function buildStandalone(): Promise<string> {
   await copyFile(join(packageDir, "package.json"), join(root, "package.json"));
   const assets = join(packageDir, "../catalog/assets");
   await copyFolder(assets, join(outDir, "assets"), isShipped);
+  await copyFile(join(assets, "../release-index.json"), join(outDir, "release-index.json"));
   return root;
 }
 

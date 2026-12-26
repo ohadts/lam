@@ -25,7 +25,12 @@ export class YamlFile {
   constructor(path: string, text: string) {
     this.path = path;
     this.text = text;
-    this.document = parseDocument(text, { lineCounter: this.#lines, prettyErrors: false });
+    this.document = parseDocument(text, {
+      lineCounter: this.#lines,
+      prettyErrors: false,
+      // Otherwise Node.js prints a warning about keys that are maps. The schema rejects them anyway.
+      logLevel: "error",
+    });
   }
 
   /** Syntax errors, plus duplicate keys, which leave the rest of the file usable. */

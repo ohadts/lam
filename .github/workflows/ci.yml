@@ -4,19 +4,21 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The release runs the same checks.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   check:
     name: ${{ matrix.os }} / Node ${{ matrix.node }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -32,13 +34,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test:unit
-      - run: pnpm test:e2e
+      - name: Install what some tests look for
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install --yes zsh fish
+          docker run --rm --entrypoint cat rhysd/actionlint:1.7.7 /usr/local/bin/actionlint > actionlint
+          sudo install actionlint /usr/local/bin/actionlint
+      - run: pnpm test:unit --reporter=default --reporter=json --outputFile.json=reports/unit.json
+      - run: pnpm test:e2e --reporter=default --reporter=json --outputFile.json=reports/e2e.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reports-${{ matrix.os }}-${{ matrix.node }}
+          path: reports
 
-  integration:
-    name: Integration (Docker)
+  coverage:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -47,10 +58,35 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod
+      - run: pnpm test:coverage
+
+  integration:
+    name: Integration (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm install --frozen-lockfile
       - run: pnpm catalog:check-images
-      - run: pnpm test:integration
+      - run: pnpm test:integration --reporter=verbose --reporter=json --outputFile.json=reports/integration.json
         env:
           LAM_TEST_DOCKER: required
+          # Set by a person who has read the licenses, in the variables of the repository (ADR-157).
+          LAM_ACCEPT_EULA: ${{ vars.LAM_ACCEPT_EULA }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reports-integration
+          path: reports
 
   actionlint:
     runs-on: ubuntu-latest
