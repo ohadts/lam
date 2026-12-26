@@ -1,5 +1,5 @@
 # Nothing here says where the dependencies are. The profile "lam" comes from application-lam.yml,
-# which `lam up` writes.
+# which `lamctl up` writes.
 spring:
   application:
     name: orders-service

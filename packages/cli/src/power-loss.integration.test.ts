@@ -5,7 +5,7 @@ import { NestedDocker, buildNestedDocker } from "./dind.test-support.js";
 import { buildStandalone, removeStandalone } from "./docker-sandbox.test-support.js";
 
 /**
- * Notes in its volume what LAM did: every start of the container with a number of its own, the hook
+ * Notes in its volume what lamctl did: every start of the container with a number of its own, the hook
  * with the number of the start it belongs to, and every run of the seed.
  */
 const ASSET = `apiVersion: lam.dev/v1
@@ -54,7 +54,7 @@ describeDocker("a computer that stops in the middle", () => {
     await machine.write("diary.lam.yaml", ASSET);
     await machine.write("rows.txt", "one\n");
     await machine.write("lam.yaml", PROJECT);
-    await machine.run("lam install; lam pull");
+    await machine.run("lamctl install; lamctl pull");
   }, 300_000);
   afterAll(async () => {
     await machine?.remove();
@@ -107,12 +107,12 @@ describeDocker("a computer that stops in the middle", () => {
     const before = (await machine.run("cat lam.yaml lam.lock")).stdout;
     for (const seconds of ["0.15", "0.25", "0.35", "0.5", "0.8"]) {
       const kill = "timeout -s KILL";
-      await machine.run(`${kill} ${seconds} lam install ./diary.lam.yaml --as more`, {
+      await machine.run(`${kill} ${seconds} lamctl install ./diary.lam.yaml --as more`, {
         reject: false,
       });
-      await machine.run("lam list --json; lam install");
-      if ((await machine.run("lam list")).stdout.includes("more"))
-        await machine.run("lam uninstall more -y");
+      await machine.run("lamctl list --json; lamctl install");
+      if ((await machine.run("lamctl list")).stdout.includes("more"))
+        await machine.run("lamctl uninstall more -y");
       // The formatting of the list may stay as the edit left it.
       expect((await machine.run("cat lam.yaml lam.lock")).stdout.replaceAll(/\s/g, "")).toBe(
         before.replaceAll(/\s/g, ""),
@@ -121,48 +121,48 @@ describeDocker("a computer that stops in the middle", () => {
   });
 
   it("AC-12.12: an up that stopped before the seed goes on", TIMEOUT, async () => {
-    await interrupt("lam up", `test -n "${CONTAINER}"`);
-    await machine.run("lam up");
+    await interrupt("lamctl up", `test -n "${CONTAINER}"`);
+    await machine.run("lamctl up");
     expect(await file("rows")).toEqual(["one"]);
     await expectClean();
   });
 
   it("AC-12.12: a seed that stopped halfway is never repeated by itself", TIMEOUT, async () => {
-    await machine.run("lam down --volumes -y");
-    await interrupt("lam up", inside("test -s /data/rows"));
-    const { stderr, exitCode } = await machine.run("lam up", { reject: false });
+    await machine.run("lamctl down --volumes -y");
+    await interrupt("lamctl up", inside("test -s /data/rows"));
+    const { stderr, exitCode } = await machine.run("lamctl up", { reject: false });
     expect(stderr).toContain("LAM_E_SEED_INCOMPLETE");
     expect(exitCode).not.toBe(0);
-    await machine.run("lam reset notes -y");
+    await machine.run("lamctl reset notes -y");
     expect(await file("rows")).toEqual(["one"]);
     await expectClean();
   });
 
   it("AC-12.12: a reset that stopped ends with new data, seeded once", TIMEOUT, async () => {
     await machine.run(inside("echo mine >> /data/rows"));
-    await interrupt("lam reset notes -y", `test -z "${CONTAINER}"`);
-    const { exitCode } = await machine.run("lam up", { reject: false });
-    if (exitCode !== 0) await machine.run("lam reset notes -y");
+    await interrupt("lamctl reset notes -y", `test -z "${CONTAINER}"`);
+    const { exitCode } = await machine.run("lamctl up", { reject: false });
+    if (exitCode !== 0) await machine.run("lamctl reset notes -y");
     const rows = await file("rows");
     // Stopped before anything was deleted, or after.
     expect([["one"], ["one", "mine"]]).toContainEqual(rows);
-    await machine.run("lam reset notes -y");
+    await machine.run("lamctl reset notes -y");
     expect(await file("rows")).toEqual(["one"]);
     await expectClean();
   });
 
   it("AC-12.12: a restore that stopped keeps the data of before", TIMEOUT, async () => {
     await machine.run(inside("echo saved >> /data/rows"));
-    await machine.run("lam snapshot notes good");
+    await machine.run("lamctl snapshot notes good");
     await machine.run(inside("echo live >> /data/rows"));
     const volumes = "docker volume ls -q --filter label=dev.lam.project | wc -l";
-    await interrupt("lam restore notes good -y", `test "$(${volumes})" -gt 1`);
-    const { stderr } = await machine.run("lam up");
+    await interrupt("lamctl restore notes good -y", `test "$(${volumes})" -gt 1`);
+    const { stderr } = await machine.run("lamctl up");
     expect(await file("rows"), stderr).toEqual(["one", "saved", "live"]);
     await expectNoRemains();
-    await machine.run("lam restore notes good -y");
+    await machine.run("lamctl restore notes good -y");
     expect(await file("rows")).toEqual(["one", "saved"]);
-    await machine.run("lam restart notes");
+    await machine.run("lamctl restart notes");
     expect(await file("rows")).toEqual(["one", "saved"]);
   });
 });

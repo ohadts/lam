@@ -1,7 +1,7 @@
 {
   "name": "@lam/core",
   "version": "1.0.0",
-  "description": "LAM core: model, schemas, resolver, planner and the Runtime interface",
+  "description": "lamctl core: model, schemas, resolver, planner and the Runtime interface",
   "license": "Apache-2.0",
   "type": "module",
   "private": true,

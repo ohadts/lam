@@ -20,7 +20,7 @@ spec:
     recordTarget:
       type: string
       pattern: "^https?://"
-      description: Address of the real API, for lam mock record
+      description: Address of the real API, for lamctl mock record
     globalResponseTemplating:
       type: boolean
       default: false

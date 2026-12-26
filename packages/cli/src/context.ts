@@ -47,7 +47,7 @@ export interface GlobalFlags {
 }
 
 export interface RuntimeOptions {
-  /** Folder for what LAM remembers about images. */
+  /** Folder for what lamctl remembers about images. */
   imageCacheDir: string;
   signal?: AbortSignal | undefined;
 }
@@ -149,7 +149,7 @@ export async function createToolbox(
   });
   const gate = new NetworkGate({
     offline: forceOffline || settings.offline,
-    ...(forceOffline ? { hint: "run lam install first" } : {}),
+    ...(forceOffline ? { hint: "run lamctl install first" } : {}),
     reachable: services.reachable,
     env,
   });
@@ -165,7 +165,7 @@ export async function createToolbox(
     git: services.git({ root: join(lamHome(env), "registries"), signal }),
     npm: services.npm({ cwd: projectDir, signal }),
     onStale: (url) =>
-      reporter.warn(`${url} cannot be reached; using the copy of the last lam registry sync`),
+      reporter.warn(`${url} cannot be reached; using the copy of the last lamctl registry sync`),
     cache,
     gate,
   });

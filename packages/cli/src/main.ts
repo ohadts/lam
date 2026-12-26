@@ -27,7 +27,7 @@ import { terminalKeys } from "./run/keys.js";
 import { openUrl } from "./run/open-url.js";
 
 export interface MainOptions {
-  /** Arguments after `lam`. */
+  /** Arguments after `lamctl`. */
   args: readonly string[];
   cwd: string;
   env: Environment;

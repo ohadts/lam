@@ -20,7 +20,7 @@ async function project(
 
 const golden = (asset: string, file: string) => join(catalogDir(), asset, "fixtures", file);
 
-/** The Config.json LAM would mount. There is no real emulator to wait for. */
+/** The Config.json lamctl would mount. There is no real emulator to wait for. */
 async function configOf(box: Sandbox): Promise<string> {
   await box.lam(["up", "--wait-timeout", "10ms"]);
   const instance = box.runtime.prepared!.plan.instances.find(({ name }) => name === "it")!;

@@ -164,16 +164,16 @@ function reportSeeds(
   for (const [name, status] of statuses) {
     if (seeding.has(name)) continue;
     if (status === "changed") {
-      const text = `the seed of ${name} changed since its data was created; the data stays as it is. Run lam reset ${name} to use the new seed`;
+      const text = `the seed of ${name} changed since its data was created; the data stays as it is. Run lamctl reset ${name} to use the new seed`;
       emit({ type: "notice", text });
     }
     if (status === "pending") {
-      emit({ type: "notice", text: `${name} is not seeded yet; the next lam up does it` });
+      emit({ type: "notice", text: `${name} is not seeded yet; the next lamctl up does it` });
     }
     if (status === "unknown") {
       emit({
         type: "warning",
-        text: `${name} has data, but it is not known whether its seed ran, so it is left alone. If the data is fine, run lam seed ${name} --mark-seeded; otherwise run lam seed ${name} --force or lam reset ${name}`,
+        text: `${name} has data, but it is not known whether its seed ran, so it is left alone. If the data is fine, run lamctl seed ${name} --mark-seeded; otherwise run lamctl seed ${name} --force or lamctl reset ${name}`,
       });
     }
   }
@@ -240,7 +240,7 @@ export async function applyPlan(input: ApplyInput): Promise<{ changed: boolean }
   if (state.pendingOperation && !input.continues) {
     const { kind } = state.pendingOperation;
     const text = ["reset", "restore", "snapshot"].includes(kind)
-      ? `the previous lam ${kind} did not finish; continuing with the data that is there`
+      ? `the previous lamctl ${kind} did not finish; continuing with the data that is there`
       : "the previous operation did not finish; continuing from there";
     emit({ type: "warning", text });
   }
@@ -467,7 +467,7 @@ async function bringUp(
     return new LamError(
       result === "exited" ? "LAM_E_SERVICE_FAILED" : "LAM_E_HEALTH_TIMEOUT",
       mask(`${key}: ${what}${tail}`),
-      { hint: `run lam logs ${key} for more, or lam up again to retry` },
+      { hint: `run lamctl logs ${key} for more, or lamctl up again to retry` },
     );
   }
 }
@@ -541,7 +541,7 @@ async function seedInstance(
   emit({ type: "seed.start", instance: name });
   for (const [index, step] of actionsOf(instance.seed.steps).entries()) {
     const label = describeAction(step, index);
-    // Written first: if LAM ends here, nobody knows how much of the step was done.
+    // Written first: if lamctl ends here, nobody knows how much of the step was done.
     setSeedFields(state, name, {
       seed: { status: "incomplete", failedStep: label, volumes: identity },
       seedHash: content.hash,

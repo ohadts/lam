@@ -66,7 +66,7 @@ export class GitProgram implements GitClient {
       this.#files.clear();
       return;
     }
-    // Another lam may do the same. The first complete copy stays.
+    // Another lamctl may do the same. The first complete copy stays.
     const temporary = `${folder}.${process.pid}.tmp`;
     await mkdir(temporary, { recursive: true });
     try {

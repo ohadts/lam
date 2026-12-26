@@ -5,7 +5,7 @@ import {
   type AssetManifest,
   DiskTree,
   LamError,
-  NPM_SCOPE,
+  NPM_PACKAGE,
   type Plan,
   Probe,
   type ResolvedAsset,
@@ -47,7 +47,7 @@ import { down, up } from "./lifecycle.js";
 const SUFFIX = ".lam.yaml";
 const INSTANCE = "asset";
 
-// --- lam asset new ---------------------------------------------------------------------------
+// --- lamctl asset new ---------------------------------------------------------------------------
 
 const manifestTemplate = (name: string): string => `apiVersion: lam.dev/v1
 kind: Asset
@@ -85,7 +85,7 @@ spec:
     port: "\${service.main.ports.http}"
     url: "http://\${outputs.host}:\${outputs.port}"
 
-  # Variables LAM writes to .env.lam.
+  # Variables lamctl writes to .env.lam.
   env:
     common:
       ${name.toUpperCase().replaceAll("-", "_")}_URL: "\${outputs.url}"
@@ -102,11 +102,11 @@ ${description ?? "Describe what this stands in for."}
 
 ${parameters.length === 0 ? "It has no parameters." : `| Parameter | Meaning |\n|---|---|\n${parameters.join("\n")}`}
 
-Check it with \`lam asset validate ${file}\` and \`lam asset test ${file}\`.
+Check it with \`lamctl asset validate ${file}\` and \`lamctl asset test ${file}\`.
 `;
 };
 
-const CHECKS_TEMPLATE = `# Used by lam asset test. Nothing here is required.
+const CHECKS_TEMPLATE = `# Used by lamctl asset test. Nothing here is required.
 
 # Parameters of the asset during the test.
 with: {}
@@ -127,7 +127,7 @@ destroy: []
 `;
 
 /** Lets editors check and complete a manifest. */
-export const SCHEMA_COMMENT = `# yaml-language-server: $schema=https://unpkg.com/${NPM_SCOPE}/cli@1/schema/asset.v1.json`;
+export const SCHEMA_COMMENT = `# yaml-language-server: $schema=https://unpkg.com/${NPM_PACKAGE}@1/schema/asset.v1.json`;
 
 /** Create a manifest with everything around it, in a project or in a registry repository. */
 export async function assetNew(
@@ -181,7 +181,7 @@ export async function assetNew(
   reporter.success(`created ${shown}`);
   reporter.result(
     { name, manifest: path, files: targets },
-    `Edit it, then run  lam asset validate ${shown}`,
+    `Edit it, then run  lamctl asset validate ${shown}`,
   );
 }
 
@@ -216,7 +216,7 @@ function copyManifest(
   return doc.text;
 }
 
-// --- lam asset validate ----------------------------------------------------------------------
+// --- lamctl asset validate ----------------------------------------------------------------------
 
 /** The manifest a user means: a file, or the folder of an asset. */
 async function manifestPathOf(cwd: string, typed: string): Promise<string> {
@@ -346,7 +346,7 @@ async function planDefaults(
       project: project.model,
       previous: undefined,
       resolver,
-      // Whether an image exists is found out by lam asset test.
+      // Whether an image exists is found out by lamctl asset test.
       images: { resolve: () => Promise.resolve({ [context.services.platform]: NO_DIGEST }) },
       gate,
       platform: context.services.platform,
@@ -389,7 +389,7 @@ const projectText = (use: string, params: Record<string, unknown>): string =>
 const projectWith = (use: string, params: Record<string, unknown>) =>
   parseProjectFile(projectText(use, params), "lam.yaml");
 
-// --- lam asset test --------------------------------------------------------------------------
+// --- lamctl asset test --------------------------------------------------------------------------
 
 /** Start an asset the way a project would, check it and remove every trace of it. */
 export async function assetTest(
@@ -474,7 +474,8 @@ export async function assetTest(
     }
     await down(inside, [], { volumes: true });
     const left = await leftovers(inside);
-    if (left.length > 0) throw failed(`left behind after lam down --volumes: ${left.join(", ")}`);
+    if (left.length > 0)
+      throw failed(`left behind after lamctl down --volumes: ${left.join(", ")}`);
     done("it is removed without a trace");
     reporter.result({ name, version, passed: true, steps }, "");
   } finally {

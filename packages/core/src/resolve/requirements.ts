@@ -13,7 +13,7 @@ import type { ResolvedAsset } from "./asset.js";
 type Requirement = AssetSpec["requires"][number];
 
 export interface Requirements {
-  /** lam.yaml with the private instances LAM adds, each after the instance it belongs to. */
+  /** lam.yaml with the private instances lamctl adds, each after the instance it belongs to. */
   project: ProjectFile;
   /** Instance behind each requirement, by consumer and alias. */
   providers: Map<string, Record<string, string>>;
@@ -94,7 +94,7 @@ export async function resolveRequirements(
           const [disabled] = matching;
           unmet(
             disabled === undefined ? "" : `, but \`${disabled}\` is disabled`,
-            disabled === undefined ? `run lam install ${asset}` : `enable ${disabled}`,
+            disabled === undefined ? `run lamctl install ${asset}` : `enable ${disabled}`,
           );
           continue;
         }

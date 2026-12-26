@@ -25,7 +25,7 @@ export interface Plan {
 export interface PlannedInstance {
   name: string;
   asset: { name: string; version: string; source: AssetSource; digest: string };
-  /** Owner of a private instance LAM added (specs/04 §4). */
+  /** Owner of a private instance lamctl added (specs/04 §4). */
   managedBy?: string;
   /** In start order: a service comes after the ones it depends on. */
   services: PlannedService[];

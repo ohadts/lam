@@ -8,7 +8,7 @@ import { afterAll, beforeAll, expect, inject, it } from "vitest";
 
 const windows = process.platform === "win32";
 
-/** How each shell of this system runs a line, with the folder of the installed `lam` in its PATH. */
+/** How each shell of this system runs a line, with the folder of the installed `lamctl` in its PATH. */
 const SHELLS: Record<string, (line: string) => [string, string[]]> = windows
   ? {
       PowerShell: (line) => [
@@ -66,22 +66,22 @@ describeDocker("the installed CLI in the shells of this system", () => {
     ];
     await writeFile(join(dir, "lam.yaml"), lines.join("\r\n"));
     try {
-      await run("lam install");
-      await run("lam up");
+      await run("lamctl install");
+      await run("lamctl up");
       expect(await readFile(join(dir, "lam.yaml"), "utf8")).toBe(lines.join("\r\n"));
-      const { services } = StatusOutputSchema.parse(JSON.parse(await run("lam status --json")));
+      const { services } = StatusOutputSchema.parse(JSON.parse(await run("lamctl status --json")));
       expect(services).toMatchObject([{ service: "cache/main", health: "healthy" }]);
       // PowerShell loses the separator in the script npm made (ADR-172).
-      expect(await run("lam exec cache -- redis-cli ECHO hello")).toBe("hello");
+      expect(await run("lamctl exec cache -- redis-cli ECHO hello")).toBe("hello");
       await writeFile(join(dir, "show it.js"), "console.log(process.env.REDIS_URL)\r\n");
-      expect(await run('lam run -- node "show it.js"')).toMatch(/^redis:\/\/.*127\.0\.0\.1:\d+/);
+      expect(await run('lamctl run -- node "show it.js"')).toMatch(/^redis:\/\/.*127\.0\.0\.1:\d+/);
       // A program that is a script itself on Windows, and a folder given as a full path.
-      expect(await run("lam run -- npm --version")).toMatch(/^\d+\.\d+\.\d+$/);
-      await run("lam snapshot cache one");
-      await run("lam restore cache one -y");
-      expect(await run(`lam -C "${dir}" list`)).toContain("redis@7");
+      expect(await run("lamctl run -- npm --version")).toMatch(/^\d+\.\d+\.\d+$/);
+      await run("lamctl snapshot cache one");
+      await run("lamctl restore cache one -y");
+      expect(await run(`lamctl -C "${dir}" list`)).toContain("redis@7");
     } finally {
-      await run("lam down --volumes -y");
+      await run("lamctl down --volumes -y");
     }
   });
 });

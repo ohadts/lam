@@ -232,7 +232,7 @@ describe.each([
             manifest: asset.manifestDigest,
             generator: digestBytes(files.get("generator.mjs")!),
             files: asset.fileDigests,
-            package: { name: "@lam/cli", version: "0.9.0" },
+            package: { name: "lamctl", version: "0.9.0" },
           },
         },
       },

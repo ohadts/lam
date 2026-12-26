@@ -36,7 +36,7 @@ export interface ResolvedInstance {
   images: LockEntry["images"];
   /** Instance behind each requirement, by alias. */
   providers: Readonly<Record<string, string>>;
-  /** Owner, for a private instance LAM added (specs/04 §4). */
+  /** Owner, for a private instance lamctl added (specs/04 §4). */
   managedBy?: string;
   /** API descriptions by parameter, or why one in the project cannot be used. */
   descriptions?: ReadonlyMap<string, ApiDescription | LamError>;
@@ -55,7 +55,7 @@ export interface LockInput {
   /** Platform containers run on, such as linux/amd64. */
   platform: string;
   /**
-   * Instances that move to what their references give now, with what LAM added for them: newer
+   * Instances that move to what their references give now, with what lamctl added for them: newer
    * assets, images and API descriptions.
    */
   refresh?: ReadonlySet<string>;
@@ -85,7 +85,7 @@ export function renderLock(lock: LockFile): string {
     entry.files.sort((a, b) => (a.path < b.path ? -1 : 1));
   }
   const document = new Document({ lockVersion: sorted.lockVersion, assets: sorted.assets });
-  document.commentBefore = " Written by lam. Commit this file, but do not edit it.";
+  document.commentBefore = " Written by lamctl. Commit this file, but do not edit it.";
   return document.toString({ lineWidth: 0 });
 }
 
@@ -179,7 +179,7 @@ export async function verifyLock(input: Omit<LockInput, "images" | "gate">): Pro
     throw new LamError(
       "LAM_E_LOCK_MISMATCH",
       ["lam.lock does not match the project", ...problems.map((text) => `  ${text}`)].join("\n"),
-      { hint: "run lam install without --frozen-lockfile and commit lam.lock" },
+      { hint: "run lamctl install without --frozen-lockfile and commit lam.lock" },
     );
   };
   if (!previous) return fail(["lam.lock is missing"]);

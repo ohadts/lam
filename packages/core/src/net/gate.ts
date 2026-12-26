@@ -26,7 +26,7 @@ export interface GatedRequest {
 
 /**
  * The only way to the outside world (specs/01 §3). Everything that leaves the machine runs
- * through `request`, which refuses when LAM is offline. Call it only on an actual cache miss.
+ * through `request`, which refuses when lamctl is offline. Call it only on an actual cache miss.
  */
 export class NetworkGate {
   readonly offline: boolean;
@@ -56,7 +56,7 @@ export class NetworkGate {
 
   /**
    * `what` completes the sentence "cannot … while offline". `target` is the URL or the image
-   * reference that is asked for. The host is only contacted by LAM itself when the request fails
+   * reference that is asked for. The host is only contacted by lamctl itself when the request fails
    * or does not get anywhere, which tells a missing network from other problems (specs/03 §6).
    */
   async request<Result>(
@@ -85,7 +85,7 @@ export class NetworkGate {
     const stuck = new Promise<never>((_resolve, reject) => {
       const test = async (): Promise<void> => {
         if (!waiting || (await answers())) return;
-        // Docker may use a proxy LAM does not know about, so give it another moment.
+        // Docker may use a proxy lamctl does not know about, so give it another moment.
         timer = setTimeout(() => {
           if (!waiting) return;
           reject(unreachable());

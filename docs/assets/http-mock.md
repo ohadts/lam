@@ -6,18 +6,18 @@ Stands in for an HTTP API of someone else. Write its answers by hand, or record 
 real API and replay them offline from then on.
 
 ```sh
-lam install http-mock --as payments-api
-lam mock record payments-api --target https://sandbox.payments.example
+lamctl install http-mock --as payments-api
+lamctl mock record payments-api --target https://sandbox.payments.example
 # send some requests to the mock, then:
-lam mock replay payments-api
+lamctl mock replay payments-api
 ```
 
 ## Parameters
 
 | Name | Default | |
 |---|---|---|
-| `mappings` | `lam/mocks/<instance>` | Folder of the project with `mappings/` and `__files/`. LAM creates it. |
-| `recordTarget` |  | Address of the real API, for `lam mock record` without `--target` |
+| `mappings` | `lam/mocks/<instance>` | Folder of the project with `mappings/` and `__files/`. lamctl creates it. |
+| `recordTarget` |  | Address of the real API, for `lamctl mock record` without `--target` |
 | `globalResponseTemplating` | `false` | Treat every response as a template. Otherwise only those with `"transformers": ["response-template"]`. |
 | `latency` | `0` | Milliseconds to wait before every response |
 | `strict` | `true` | Answer unknown requests with 404 and the closest stub. When off, they get an empty 200. |
@@ -57,15 +57,15 @@ None.
 
 ## Gotchas
 
-- Files are read when the container starts. After editing them, run `lam mock replay <instance>`,
+- Files are read when the container starts. After editing them, run `lamctl mock replay <instance>`,
   which loads them without a restart.
 - Hand-written stubs win over recorded ones, because recorded ones have a higher `priority` number.
 - Only the headers `Authorization` and `X-Api-Key` are compared with a recorded request, and those
   listed in `mockRecord.captureHeaders`. Their secret values are not saved, so on replay any value
   is accepted, but the header must be there.
 - Recorded answers contain `__LAM_REDACTED__` where a secret was. Check recordings before you
-  commit them: LAM recognizes secrets by the names of fields and typical formats, not by meaning.
-- LAM refuses to save content it cannot search for secrets, such as uploads with `multipart` or
+  commit them: lamctl recognizes secrets by the names of fields and typical formats, not by meaning.
+- lamctl refuses to save content it cannot search for secrets, such as uploads with `multipart` or
   archives. Write such stubs by hand.
 - The admin interface below `/__admin` has no password. It is only reachable from this machine
   unless you change `settings.bindAddress`.

@@ -98,7 +98,9 @@ export class NpmAssets {
       throw new LamError(
         "LAM_E_LOCK_MISMATCH",
         `the package ${locator.package}@${locator.version} is not the one in lam.lock`,
-        { hint: "somebody replaced it; if that was intended, review the change with lam update" },
+        {
+          hint: "somebody replaced it; if that was intended, review the change with lamctl update",
+        },
       );
     }
     return this.#load(locator, archive);
@@ -153,7 +155,7 @@ function manifestPath(files: AssetFiles, label: string): string {
   const isPath = typeof path === "string" && path.endsWith(".lam.yaml");
   const normal = isPath ? posix.normalize(path) : "";
   if (isPath && relativePathProblem(normal) === undefined && files.has(normal)) return normal;
-  throw new LamError("LAM_E_SCHEMA_INVALID", `${label} is not an asset for LAM`, {
+  throw new LamError("LAM_E_SCHEMA_INVALID", `${label} is not an asset for lamctl`, {
     hint: 'its package.json needs "lam": { "manifest": "asset.lam.yaml" }, naming a file it contains',
   });
 }

@@ -3,7 +3,7 @@
 Message broker (AMQP 0-9-1) with a management interface.
 
 ```sh
-lam install rabbitmq --as mq --with queues=orders,invoices
+lamctl install rabbitmq --as mq --with queues=orders,invoices
 ```
 
 ## Parameters
@@ -79,9 +79,9 @@ A copy of the data volume.
 ## Gotchas
 
 - RabbitMQ adds what the parameters describe whenever it starts, but never removes anything. A queue
-  you take out of `lam.yaml` stays until you delete it or run `lam down mq --volumes`.
+  you take out of `lam.yaml` stays until you delete it or run `lamctl down mq --volumes`.
 - An existing queue or exchange keeps its settings. Delete it first to change them.
-- `lam open mq` opens the management interface. Sign in with `user` and `password`.
+- `lamctl open mq` opens the management interface. Sign in with `user` and `password`.
 - AMQP 1.0, MQTT and STOMP are not enabled.
 - Telemetry and update checks: RabbitMQ has none.
 

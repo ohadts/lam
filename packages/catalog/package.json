@@ -1,7 +1,7 @@
 {
   "name": "@lam/catalog",
   "version": "1.0.0",
-  "description": "LAM built-in asset catalog",
+  "description": "lamctl built-in asset catalog",
   "license": "Apache-2.0",
   "type": "module",
   "private": true,

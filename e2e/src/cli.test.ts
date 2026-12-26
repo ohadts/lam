@@ -19,7 +19,7 @@ it("AC-00.2: --version prints the version from packages/cli/package.json", async
 });
 
 it("--help prints usage", async () => {
-  expect((await lam("--help")).stdout).toContain("Usage: lam");
+  expect((await lam("--help")).stdout).toContain("Usage: lamctl");
 });
 
 it("the built file starts with a node shebang", () => {
@@ -58,12 +58,12 @@ it("AC-04.4, AC-04.6: the built binary runs programs with their own streams and 
     });
   await run("init", "--name", "shop");
   const file = await readFile(join(root, "lam.yaml"), "utf8");
-  await writeFile(join(root, "lam.yaml"), `${file}  vars: { GREETING: "hello from lam" }\n`);
+  await writeFile(join(root, "lam.yaml"), `${file}  vars: { GREETING: "hello from lamctl" }\n`);
 
   const script = "console.log(process.env.GREETING); console.error('problem'); process.exit(7)";
   for (const flags of [[], ["--no-up"]]) {
     const result = await run("run", ...flags, "--", "node", "-e", script);
-    expect(result).toMatchObject({ exitCode: 7, stdout: "hello from lam" });
+    expect(result).toMatchObject({ exitCode: 7, stdout: "hello from lamctl" });
     expect(result.stderr).toMatch(/replaced variables of your environment: GREETING[^]*problem/);
   }
   const npm = await run("run", "--", "npm", "--version");

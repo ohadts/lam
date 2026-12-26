@@ -164,7 +164,7 @@ describeDocker("HTTP mocks", () => {
     expect(missing.status).toBe(404);
   });
 
-  it("AC-07.15: large text and pictures stay in memory until they are saved by LAM", async () => {
+  it("AC-07.15: large text and pictures stay in memory until they are saved by lamctl", async () => {
     const text = `first {{request.url}}\n${"long line\n".repeat(40_000)}`;
     const picture = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0]), randomBytes(300_000)]);
     const upstream = await api(({ url }, response) => {

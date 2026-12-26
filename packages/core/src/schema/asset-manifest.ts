@@ -296,7 +296,9 @@ const Spec = strict({
       }),
     )
     .default({})
-    .describe("Files in a container that `lam outputs <instance> <name>` copies to this machine"),
+    .describe(
+      "Files in a container that `lamctl outputs <instance> <name>` copies to this machine",
+    ),
   env: envBlocks.default({}),
   shell: strict({ service: AssetName, command: NonEmptyCommand }).nullish(),
   ui: strict({

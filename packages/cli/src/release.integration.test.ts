@@ -13,7 +13,7 @@ assets:
  */
 const NEXT_RELEASE = `
 const fs = require("fs");
-const dist = "/usr/local/lib/node_modules/@lam/cli/dist/";
+const dist = "/usr/local/lib/node_modules/lamctl/dist/";
 const sha = (data) => "sha256:" + require("crypto").createHash("sha256").update(data).digest("hex");
 const folder = dist + "assets/rabbitmq/";
 const manifest = fs.readFileSync(folder + "asset.lam.yaml", "utf8").replace("version: 1.0.0", "version: 1.1.0");
@@ -27,7 +27,7 @@ fs.writeFileSync(dist + "release-index.json", JSON.stringify(index));
 `;
 
 /** A project from the previous release, moved in a bundle to a computer with the next one. */
-describeDocker("the next release of LAM", () => {
+describeDocker("the next release of lamctl", () => {
   let old: NestedDocker;
   let next: NestedDocker;
 
@@ -40,7 +40,7 @@ describeDocker("the next release of LAM", () => {
     await old.install(inject("lamPackage"));
     await next.installFrom(old);
     await old.write("lam.yaml", PROJECT);
-    await old.run("lam install; lam pull; lam bundle -o /home/lam/shop.tar");
+    await old.run("lamctl install; lamctl pull; lamctl bundle -o /home/lam/shop.tar");
     await old.root("mv /home/lam/shop.tar /shop.tar");
     await old.copyTo(next, "/shop.tar");
     for (const file of ["lam.yaml", "lam.lock"]) {
@@ -50,14 +50,14 @@ describeDocker("the next release of LAM", () => {
   afterAll(() => Promise.all([old?.remove(), next?.remove()]));
 
   it("AC-12.15: refuses the bundle when it lost what was released", async () => {
-    await next.root("cp -r /usr/local/lib/node_modules/@lam/cli/dist /dist");
+    await next.root("cp -r /usr/local/lib/node_modules/lamctl/dist /dist");
     await next.root(`cat > /next.cjs`, { input: NEXT_RELEASE });
     await next.root("KEEP=no node /next.cjs");
-    const { stderr, exitCode } = await next.run("lam bundle load /shop.tar", { reject: false });
+    const { stderr, exitCode } = await next.run("lamctl bundle load /shop.tar", { reject: false });
     expect(stderr).toContain("built-in asset rabbitmq 1.0.0 was never released");
     expect(exitCode).toBe(3);
     await next.root(
-      "rm -r /usr/local/lib/node_modules/@lam/cli/dist; mv /dist /usr/local/lib/node_modules/@lam/cli/dist",
+      "rm -r /usr/local/lib/node_modules/lamctl/dist; mv /dist /usr/local/lib/node_modules/lamctl/dist",
     );
   });
 
@@ -67,14 +67,14 @@ describeDocker("the next release of LAM", () => {
     expect(lock).toContain("1.0.0");
     // A home nobody has used: no approval, no cache.
     await next.run("rm -rf /home/lam/*");
-    await next.run("lam bundle load /shop.tar");
-    const up = await next.run("lam up --offline 2>&1");
+    await next.run("lamctl bundle load /shop.tar");
+    const up = await next.run("lamctl up --offline 2>&1");
     expect(up.stdout).not.toMatch(/generator|allow/i);
-    const { stdout } = await next.run("lam exec mq -- rabbitmqctl list_queues --quiet name");
+    const { stdout } = await next.run("lamctl exec mq -- rabbitmqctl list_queues --quiet name");
     expect(stdout).toContain("orders");
     expect((await next.run("cat lam.lock")).stdout).toBe(lock);
-    expect((await next.run("lam list")).stdout).toContain("rabbitmq");
+    expect((await next.run("lamctl list")).stdout).toContain("rabbitmq");
     // New projects get the new version, whose generator fails here.
-    await next.run("lam down");
+    await next.run("lamctl down");
   });
 });

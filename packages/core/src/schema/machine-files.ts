@@ -108,7 +108,7 @@ export type PendingOperation = z.output<typeof PendingOperation>;
 /** What is known about the seed of an instance, apart from the data it belongs to. */
 const seedRecord = {
   status: z.enum(["pending", "complete", "incomplete", "acknowledged"]),
-  /** Step that failed, or that ran when LAM was interrupted. */
+  /** Step that failed, or that ran when lamctl was interrupted. */
   failedStep: NonEmpty.optional(),
 };
 const seedFacts = {
@@ -185,7 +185,7 @@ export const StateFileSchema = z.looseObject({
   envFiles: z
     .record(RelativePath, z.looseObject({ digest: Digest }))
     .default({})
-    .describe("Files of env.outputs as LAM wrote them, relative to the project"),
+    .describe("Files of env.outputs as lamctl wrote them, relative to the project"),
   pendingOperation: PendingOperation.nullable().default(null),
   mocks: z
     .record(
@@ -235,7 +235,7 @@ export const GlobalConfigSchema = strict({
   configVersion: z.literal(1).default(1),
   registries: Registries.default({}),
   cacheDir: NonEmpty.optional(),
-  telemetry: z.literal("off").optional().describe("LAM has no telemetry"),
+  telemetry: z.literal("off").optional().describe("lamctl has no telemetry"),
   settings: Settings.default({}),
   acceptedEulas: z
     .array(strict({ id: Key, url: NonEmpty.optional(), acceptedAt: Timestamp }))

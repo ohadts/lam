@@ -6,7 +6,7 @@ Answers requests with the examples of an OpenAPI 2.0, 3.0 or 3.1 description, an
 requests fit it.
 
 ```sh
-lam install openapi-mock --as petstore --with spec=./api/petstore.yaml
+lamctl install openapi-mock --as petstore --with spec=./api/petstore.yaml
 ```
 
 ## Parameters
@@ -52,10 +52,10 @@ None. The mock remembers nothing: a `POST` does not change what a later `GET` re
 ## Gotchas
 
 - A description from a URL is downloaded once, with everything it refers to, and locked in
-  `lam.lock`. Accept a newer one with `lam update <instance>`.
-- Changes to a description in the project take effect with the next `lam up`.
+  `lam.lock`. Accept a newer one with `lamctl update <instance>`.
+- Changes to a description in the project take effect with the next `lamctl up`.
 - Choose another response with the header `Prefer: code=404` or `Prefer: example=name`.
-- With `validateRequests` off, LAM removes parameters, request bodies and security from its copy
+- With `validateRequests` off, lamctl removes parameters, request bodies and security from its copy
   of the description, because Prism always checks what is there.
 - The image exists for `linux/amd64` only. On Macs with Apple silicon, Docker Desktop emulates it,
   which is slower.

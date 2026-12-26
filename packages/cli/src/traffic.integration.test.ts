@@ -54,7 +54,7 @@ describeDocker("a computer without a network", () => {
     await machine.copyIn(join(repo, "examples", "lam"), "/work/lam");
     await machine.write("blob.cjs", BLOB_CLIENT);
     await machine.root("chown -R dev /work");
-    await machine.run("lam pull");
+    await machine.run("lamctl pull");
     await blockTraffic(machine);
   }, 600_000);
 
@@ -63,20 +63,20 @@ describeDocker("a computer without a network", () => {
     await removeStandalone(bundle);
   });
 
-  /** What programs of the project do with their services, without any help from LAM. */
+  /** What programs of the project do with their services, without any help from lamctl. */
   async function useServices(): Promise<void> {
     const sql =
       "create table if not exists proof (n int); insert into proof values (1); select count(*) > 0 from proof";
-    // One after the other: lam run holds the lock of the project while it starts things.
+    // One after the other: lamctl run holds the lock of the project while it starts things.
     const fetchIt = (path: string, print: string) =>
-      `lam run -- node -e 'fetch(${path}).then(async (r) => console.log(${print}))'`;
+      `lamctl run -- node -e 'fetch(${path}).then(async (r) => console.log(${print}))'`;
     for (const [script, expected] of [
-      [`psql "$(lam outputs db url --show-secrets)" -qtAc "${sql}"`, "t"],
+      [`psql "$(lamctl outputs db url --show-secrets)" -qtAc "${sql}"`, "t"],
       [
-        'url="$(lam outputs cache url --show-secrets)"; redis-cli -u "$url" set a 1; redis-cli -u "$url" get a',
+        'url="$(lamctl outputs cache url --show-secrets)"; redis-cli -u "$url" set a 1; redis-cli -u "$url" get a',
         "OK\n1",
       ],
-      ["lam run -- node blob.cjs", "201 paid"],
+      ["lamctl run -- node blob.cjs", "201 paid"],
       [
         fetchIt('process.env.CRM_BASE_URL + "/customers/7"', "r.status, (await r.json()).tier"),
         "200 gold",
@@ -87,62 +87,66 @@ describeDocker("a computer without a network", () => {
     }
   }
 
-  it("AC-09.2: neither LAM nor Docker tries to reach anything", { timeout: 300_000 }, async () => {
-    // The instruments notice each of the three.
-    await machine.run(`timeout 1 node -e 'require("net").connect(443, "192.0.2.1")' || true`);
-    expect(await attempts(machine)).toMatchObject({
-      lam: ["192.0.2.1 tcp 443"],
-      docker: [],
-      names: [],
-    });
-    await machine.run(`timeout 3 docker pull ${DOCKER_CONTROL}/nothing:1 || true`);
-    const pulled = await attempts(machine, true);
-    expect(pulled.docker).toEqual([`${DOCKER_CONTROL} tcp 443`]);
-    expect(pulled.containers).toEqual([]);
-    await machine.root(
-      `docker network create probe; docker run --rm --network probe --pull never $(docker image ls -q busybox | head -1) sh -c 'wget -T 1 -q -O- http://192.0.2.1; timeout 2 nslookup probe.example.; true'; docker network rm probe`,
-    );
-    const contained = await attempts(machine);
-    expect(contained.containers).toEqual([expect.stringMatching(/ 192\.0\.2\.1 tcp 80$/)]);
-    expect(contained.names).toContain("probe.example");
-    expect(contained).toMatchObject({ lam: [], docker: [] });
+  it(
+    "AC-09.2: neither lamctl nor Docker tries to reach anything",
+    { timeout: 300_000 },
+    async () => {
+      // The instruments notice each of the three.
+      await machine.run(`timeout 1 node -e 'require("net").connect(443, "192.0.2.1")' || true`);
+      expect(await attempts(machine)).toMatchObject({
+        lam: ["192.0.2.1 tcp 443"],
+        docker: [],
+        names: [],
+      });
+      await machine.run(`timeout 3 docker pull ${DOCKER_CONTROL}/nothing:1 || true`);
+      const pulled = await attempts(machine, true);
+      expect(pulled.docker).toEqual([`${DOCKER_CONTROL} tcp 443`]);
+      expect(pulled.containers).toEqual([]);
+      await machine.root(
+        `docker network create probe; docker run --rm --network probe --pull never $(docker image ls -q busybox | head -1) sh -c 'wget -T 1 -q -O- http://192.0.2.1; timeout 2 nslookup probe.example.; true'; docker network rm probe`,
+      );
+      const contained = await attempts(machine);
+      expect(contained.containers).toEqual([expect.stringMatching(/ 192\.0\.2\.1 tcp 80$/)]);
+      expect(contained.names).toContain("probe.example");
+      expect(contained).toMatchObject({ lam: [], docker: [] });
 
-    const seen = { containers: new Set<string>(), names: new Set<string>() };
-    for (const up of ["lam up --offline", "lam up"]) {
-      await machine.run(up);
-      await useServices();
-      await machine.run("lam status; lam logs db --tail 5; lam down");
-      const { lam, docker, containers, names } = await attempts(machine);
-      expect({ lam, docker }, up).toEqual({ lam: [], docker: [] });
-      // Which port matters, the addresses of containers change.
-      for (const target of containers) seen.containers.add(target.replace(/^\S+ /, ""));
-      for (const name of names) seen.names.add(name);
-    }
-    console.info(
-      `containers tried to reach: ${[...seen.containers, ...seen.names].join(", ") || "nothing"}`,
-    );
-  });
+      const seen = { containers: new Set<string>(), names: new Set<string>() };
+      for (const up of ["lamctl up --offline", "lamctl up"]) {
+        await machine.run(up);
+        await useServices();
+        await machine.run("lamctl status; lamctl logs db --tail 5; lamctl down");
+        const { lam, docker, containers, names } = await attempts(machine);
+        expect({ lam, docker }, up).toEqual({ lam: [], docker: [] });
+        // Which port matters, the addresses of containers change.
+        for (const target of containers) seen.containers.add(target.replace(/^\S+ /, ""));
+        for (const name of names) seen.names.add(name);
+      }
+      console.info(
+        `containers tried to reach: ${[...seen.containers, ...seen.names].join(", ") || "nothing"}`,
+      );
+    },
+  );
 
   it("AC-09.12: everything local works offline", { timeout: 300_000 }, async () => {
     const query = (sql: string) =>
-      machine.run(`psql "$(lam outputs db url --show-secrets)" -qtAc "${sql}"`);
-    await machine.run("lam up --offline");
-    expect((await machine.run("lam env")).stdout).toContain("CRM_BASE_URL=http://127.0.0.1:");
+      machine.run(`psql "$(lamctl outputs db url --show-secrets)" -qtAc "${sql}"`);
+    await machine.run("lamctl up --offline");
+    expect((await machine.run("lamctl env")).stdout).toContain("CRM_BASE_URL=http://127.0.0.1:");
     await query("create table kept (n int); insert into kept values (41)");
-    await machine.run("lam snapshot db before --offline");
+    await machine.run("lamctl snapshot db before --offline");
     await query("update kept set n = 0");
-    await machine.run("lam restore db before --yes --offline");
+    await machine.run("lamctl restore db before --yes --offline");
     expect((await query("select n from kept")).stdout).toBe("41");
-    await machine.run("lam reset db --yes --offline");
+    await machine.run("lamctl reset db --yes --offline");
     expect((await query("select to_regclass('kept') is null")).stdout).toBe("t");
-    await machine.run("lam seed db --force --yes --offline");
-    await machine.run("lam mock replay payments-api --offline");
-    const recording = await machine.run("lam mock record payments-api --offline", {
+    await machine.run("lamctl seed db --force --yes --offline");
+    await machine.run("lamctl mock replay payments-api --offline");
+    const recording = await machine.run("lamctl mock record payments-api --offline", {
       reject: false,
     });
     expect(recording).toMatchObject({ exitCode: 6 });
-    expect((await machine.run("lam doctor --offline")).stdout).not.toMatch(/^x /m);
-    await machine.run("lam down --offline");
+    expect((await machine.run("lamctl doctor --offline")).stdout).not.toMatch(/^x /m);
+    await machine.run("lamctl down --offline");
     expect(await attempts(machine)).toMatchObject({ lam: [], docker: [] });
   });
 
@@ -154,10 +158,12 @@ describeDocker("a computer without a network", () => {
       ["--offline", 3],
       ["", 5],
     ] as const) {
-      const result = await machine.run(`cd /work/other; time -p lam up ${flag}`, { reject: false });
+      const result = await machine.run(`cd /work/other; time -p lamctl up ${flag}`, {
+        reject: false,
+      });
       expect(result.stderr).toContain("LAM_E_OFFLINE_REQUIRED");
       expect(result.stderr).toContain("mailpit");
-      expect(result.stderr).toContain("lam pull while online");
+      expect(result.stderr).toContain("lamctl pull while online");
       expect(result.exitCode).toBe(6);
       expect(Number(/^real (.*)$/m.exec(result.stderr)![1])).toBeLessThan(limit);
     }

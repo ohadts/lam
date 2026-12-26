@@ -21,7 +21,7 @@ function invalid(message: string, node?: hbs.AST.Node): LamError {
  * Render a file template: first `${…}`, then Handlebars (specs/04 §2). Values are inserted as they
  * are, without HTML escaping, and are never themselves read as template code.
  *
- * Only Handlebars' parser is used. Its runtime compiles templates into JavaScript, which LAM
+ * Only Handlebars' parser is used. Its runtime compiles templates into JavaScript, which lamctl
  * avoids for manifests from other people, and silently ignores inputs that do not exist.
  */
 export function renderTemplate(text: string, scope: Scope): Evaluated {

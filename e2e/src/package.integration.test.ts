@@ -21,28 +21,30 @@ describeDocker("the packed CLI", () => {
       ...["run", "--detach", "--rm", "--name", name, "--label", "dev.lam.test=true"],
       ...["--workdir", "/work", IMAGE, "sleep", "900"],
     ]);
-    await execa("docker", ["cp", inject("lamPackage"), `${name}:/lam-cli.tgz`]);
-    await run("npm install --global --no-audit --no-fund /lam-cli.tgz");
-    installed = `${(await run("npm root --global")).stdout}/@lam/cli`;
+    await execa("docker", ["cp", inject("lamPackage"), `${name}:/lamctl.tgz`]);
+    await run("npm install --global --no-audit --no-fund /lamctl.tgz");
+    installed = `${(await run("npm root --global")).stdout}/lamctl`;
   });
   afterAll(() => execa("docker", ["rm", "--force", name], { reject: false }));
 
   it("AC-12.2: starts, and installs assets with the fake runtime", async () => {
     const files = await packageFiles(inject("lamPackage"));
     const { version } = JSON.parse(files.get("package.json")!.toString()) as { version: string };
-    expect((await run("lam --version")).stdout).toBe(version);
+    expect((await run("lamctl --version")).stdout).toBe(version);
     const images = JSON.stringify(fixtureDigests(["postgres:16-alpine", "redis:7-alpine"]));
     await run(`echo '${images}' > /images.json`);
     const fake = "export LAM_RUNTIME=fake LAM_FAKE_IMAGES=/images.json LAM_HOME='/home/ü x'; ";
-    await run(`${fake} lam init --name shop; lam install postgres@16 --as db; lam install redis@7`);
-    const { stdout } = await run(`${fake} lam list --json`);
+    await run(
+      `${fake} lamctl init --name shop; lamctl install postgres@16 --as db; lamctl install redis@7`,
+    );
+    const { stdout } = await run(`${fake} lamctl list --json`);
     expect(JSON.parse(stdout)).toMatchObject({
       instances: [
         { name: "db", asset: "postgres", source: "builtin" },
         { name: "redis", asset: "redis", source: "builtin" },
       ],
     });
-    const refused = await run(`${fake} lam up`, { reject: false });
+    const refused = await run(`${fake} lamctl up`, { reject: false });
     expect(refused.stderr).toContain("LAM_E_RUNTIME_UNAVAILABLE");
     expect(refused.exitCode).toBe(4);
   });
@@ -72,13 +74,13 @@ describeDocker("the packed CLI", () => {
 
     // The address in new files leads to a file of this package.
     const { stdout } = await run(
-      "export LAM_RUNTIME=fake; mkdir -p /new; cd /new; lam init >&2; lam asset new thing >&2; cat $(find . -name '*.lam.yaml')",
+      "export LAM_RUNTIME=fake; mkdir -p /new; cd /new; lamctl init >&2; lamctl asset new thing >&2; cat $(find . -name '*.lam.yaml')",
     );
-    const [, path] = /\$schema=https:\/\/unpkg\.com\/@lam\/cli@1\/(\S+)/.exec(stdout)!;
+    const [, path] = /\$schema=https:\/\/unpkg\.com\/lamctl@1\/(\S+)/.exec(stdout)!;
     const schema = JSON.parse((await run(`cat ${installed}/${path}`)).stdout) as object;
     expect(schema).toHaveProperty("properties.spec");
     expect(
-      (await run("cd /new; LAM_RUNTIME=fake lam asset validate $(find . -name '*.lam.yaml')"))
+      (await run("cd /new; LAM_RUNTIME=fake lamctl asset validate $(find . -name '*.lam.yaml')"))
         .exitCode,
     ).toBe(0);
   });

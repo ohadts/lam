@@ -204,7 +204,7 @@ function noteRecordings({ reporter }: Context, { mocks }: StateFile): void {
   for (const [name, { mode, target }] of Object.entries(mocks)) {
     if (mode !== "record") continue;
     reporter.notice(
-      `${name} is recording ${target ?? "its API"}; run lam mock replay ${name} to finish`,
+      `${name} is recording ${target ?? "its API"}; run lamctl mock replay ${name} to finish`,
     );
   }
 }
@@ -435,7 +435,7 @@ export async function stopInstances(
     names = withPrivate(requested, state);
     assertNotInUse(names, activeUses(state, observed.services), {
       verb: options.kind === "uninstall" ? "remove" : "stop",
-      command: options.kind === "uninstall" ? "lam uninstall" : "lam down",
+      command: options.kind === "uninstall" ? "lamctl uninstall" : "lamctl down",
     });
   }
   const inScope = (key: string): boolean => names?.includes(instanceOfKey(key)) ?? true;
@@ -705,7 +705,7 @@ async function dryRun(
       problems.push({
         code: "LAM_E_OFFLINE_REQUIRED",
         message: `the image ${image.ref} is not available locally`,
-        hint: "run lam pull while online",
+        hint: "run lamctl pull while online",
       });
     } catch (error) {
       if (!(error instanceof LamError)) throw error;
@@ -740,6 +740,6 @@ async function dryRun(
       details: data,
     });
   }
-  const pulls = downloads.map((ref) => `lam up will download ${ref}`);
+  const pulls = downloads.map((ref) => `lamctl up will download ${ref}`);
   context.reporter.result(data, [describeChanges(session, ports), ...pulls].join("\n"));
 }

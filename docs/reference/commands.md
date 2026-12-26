@@ -2,7 +2,7 @@
 
 <!-- Generated from the program by `pnpm generate`. Do not edit. -->
 
-What `lam help <command>` shows. [Command line](../cli.md) explains the commands in more detail.
+What `lamctl help <command>` shows. [Command line](../cli.md) explains the commands in more detail.
 
 ## Global flags
 
@@ -19,12 +19,12 @@ What `lam help <command>` shows. [Command line](../cli.md) explains the commands
 | `--no-color` | print without colors |
 | `-y, --yes` | answer yes to confirmations |
 
-## `lam init`
+## `lamctl init`
 
 Create lam.yaml in the current folder.
 
 ```text
-lam init [options]
+lamctl init [options]
 ```
 
 | Flag | Meaning |
@@ -33,15 +33,15 @@ lam init [options]
 | `--force` | replace an existing lam.yaml |
 | `-i, --interactive` | look at the project and choose its assets from a list |
 
-## `lam install`
+## `lamctl install`
 
 Add assets to the project, or install what lam.yaml and lam.lock describe.
 
 ```text
-lam install [options] [refs...]
+lamctl install [options] [refs...]
 ```
 
-Also: `lam i`
+Also: `lamctl i`
 
 | Argument | Meaning |
 | --- | --- |
@@ -56,54 +56,54 @@ Also: `lam i`
 | `--frozen-lockfile` | fail when lam.lock does not match, and change nothing |
 | `--allow-generators` | approve the code that assets from outside the catalog run; review it first |
 
-## `lam uninstall`
+## `lamctl uninstall`
 
 Remove instances from the project; their data is kept.
 
 ```text
-lam uninstall [options] <instances...>
+lamctl uninstall [options] <instances...>
 ```
 
-Also: `lam rm`
+Also: `lamctl rm`
 
 | Flag | Meaning |
 | --- | --- |
 | `--purge` | also delete their data and snapshots, after a confirmation |
 
-## `lam update`
+## `lamctl update`
 
 Move to newer assets, images and API descriptions, and show what changed.
 
 ```text
-lam update [options] [instances...]
+lamctl update [options] [instances...]
 ```
 
 | Flag | Meaning |
 | --- | --- |
 | `--allow-generators` | approve the code that assets from outside the catalog run; review it first |
 
-## `lam up`
+## `lamctl up`
 
 Start the project, or some instances and what they depend on.
 
 ```text
-lam up [options] [instances...]
+lamctl up [options] [instances...]
 ```
 
 | Flag | Meaning |
 | --- | --- |
 | `--recreate` | replace the containers even when nothing changed |
 | `--wait-timeout <duration>` | limit for each service to become ready, such as 90s |
-| `--no-seed` | leave new data without its seed until the next lam up |
+| `--no-seed` | leave new data without its seed until the next lamctl up |
 | `--dry-run` | show what would happen and check it, without changing anything |
 | `--allow-generators` | approve the code that assets from outside the catalog run; review it first |
 
-## `lam down`
+## `lamctl down`
 
 Stop and remove containers; data is kept.
 
 ```text
-lam down [options] [instances...]
+lamctl down [options] [instances...]
 ```
 
 | Flag | Meaning |
@@ -111,20 +111,20 @@ lam down [options] [instances...]
 | `--volumes` | also delete the data, after a confirmation |
 | `--force` | stop even when a preStop step fails |
 
-## `lam restart`
+## `lamctl restart`
 
 Replace containers and those that use them; data is kept.
 
 ```text
-lam restart [options] [instances...]
+lamctl restart [options] [instances...]
 ```
 
-## `lam seed`
+## `lamctl seed`
 
 Load the seed files of lam.yaml into instances that were never seeded.
 
 ```text
-lam seed [options] [instances...]
+lamctl seed [options] [instances...]
 ```
 
 | Flag | Meaning |
@@ -132,20 +132,20 @@ lam seed [options] [instances...]
 | `--force` | run the seed again on the data as it is |
 | `--mark-seeded` | take the data as seeded, without running anything |
 
-## `lam reset`
+## `lamctl reset`
 
 Delete the data, after a confirmation, and start again with the seed.
 
 ```text
-lam reset [options] [instances...]
+lamctl reset [options] [instances...]
 ```
 
-## `lam snapshot`
+## `lamctl snapshot`
 
-Save the data of an instance: lam snapshot db before-migration.
+Save the data of an instance: lamctl snapshot db before-migration.
 
 ```text
-lam snapshot [options] [instance] [name]
+lamctl snapshot [options] [instance] [name]
 ```
 
 | Argument | Meaning |
@@ -156,12 +156,12 @@ lam snapshot [options] [instance] [name]
 | --- | --- |
 | `--all` | save every instance that keeps data, under the same name |
 
-## `lam restore`
+## `lamctl restore`
 
 Replace the data of an instance with a snapshot, after a confirmation.
 
 ```text
-lam restore [options] [instance] [name]
+lamctl restore [options] [instance] [name]
 ```
 
 | Flag | Meaning |
@@ -169,46 +169,46 @@ lam restore [options] [instance] [name]
 | `--all` | restore every instance that has a snapshot with this name |
 | `--force` | also accept a snapshot of another major version of the asset |
 
-## `lam snapshots`
+## `lamctl snapshots`
 
 List snapshots with their size and date.
 
 ```text
-lam snapshots [options] [instance]
+lamctl snapshots [options] [instance]
 ```
 
 | Flag | Meaning |
 | --- | --- |
 | `--all` | list those of every instance, which is the default |
 
-## `lam status`
+## `lamctl status`
 
 Show the containers of the project and whether they are healthy.
 
 ```text
-lam status [options]
+lamctl status [options]
 ```
 
-Also: `lam ps`
+Also: `lamctl ps`
 
 | Flag | Meaning |
 | --- | --- |
 | `-w, --watch` | keep the table up to date, with processor and memory use |
 
-## `lam diff`
+## `lamctl diff`
 
-Show what lam up would change.
+Show what lamctl up would change.
 
 ```text
-lam diff [options] [instances...]
+lamctl diff [options] [instances...]
 ```
 
-## `lam logs`
+## `lamctl logs`
 
 Print the output of containers.
 
 ```text
-lam logs [options] [targets...]
+lamctl logs [options] [targets...]
 ```
 
 | Argument | Meaning |
@@ -221,40 +221,40 @@ lam logs [options] [targets...]
 | `--since <time>` | only lines after a duration ago or a time, such as 10m |
 | `--tail <lines>` | only the last lines of each container |
 
-## `lam exec`
+## `lamctl exec`
 
-Run a command in a container: lam exec db -- psql -U lam.
+Run a command in a container: lamctl exec db -- psql -U lam.
 
 ```text
-lam exec [options] <target> <command...>
+lamctl exec [options] <target> <command...>
 ```
 
 | Argument | Meaning |
 | --- | --- |
 | `target` | an instance, or &lt;instance>/&lt;service> |
 
-## `lam shell`
+## `lamctl shell`
 
 Open the client of an instance, such as psql, or sh.
 
 ```text
-lam shell [options] <instance>
+lamctl shell [options] <instance>
 ```
 
-## `lam open`
+## `lamctl open`
 
 Open the web interface of an instance in the browser.
 
 ```text
-lam open [options] <instance>
+lamctl open [options] <instance>
 ```
 
-## `lam env`
+## `lamctl env`
 
 Print the variables your application needs, or write its env files.
 
 ```text
-lam env [options]
+lamctl env [options]
 ```
 
 | Flag | Meaning |
@@ -263,24 +263,24 @@ lam env [options]
 | `--shell <name>` | syntax for the shell format (bash, zsh, fish, pwsh) |
 | `--write` | write the files listed under env.outputs in lam.yaml |
 
-## `lam run`
+## `lamctl run`
 
-Start the project, then run a command with its variables: lam run -- npm start.
+Start the project, then run a command with its variables: lamctl run -- npm start.
 
 ```text
-lam run [options] <command...>
+lamctl run [options] <command...>
 ```
 
 | Flag | Meaning |
 | --- | --- |
 | `--no-up` | do not start anything first |
 
-## `lam outputs`
+## `lamctl outputs`
 
 Print how to reach an instance, or a single value.
 
 ```text
-lam outputs [options] <instance> [key]
+lamctl outputs [options] <instance> [key]
 ```
 
 | Flag | Meaning |
@@ -288,104 +288,104 @@ lam outputs [options] <instance> [key]
 | `--internal` | as other containers of the project reach it |
 | `--show-secrets` | show secret values |
 
-## `lam pull`
+## `lamctl pull`
 
 Download everything the project needs, so that it works offline.
 
 ```text
-lam pull [options]
+lamctl pull [options]
 ```
 
 | Flag | Meaning |
 | --- | --- |
 | `--all-platforms` | also get images for other processors, for a bundle |
 
-## `lam cache save`
+## `lamctl cache save`
 
 Save the images of the project.
 
 ```text
-lam cache save [options]
+lamctl cache save [options]
 ```
 
-## `lam cache load`
+## `lamctl cache load`
 
 Load the images of the project into Docker.
 
 ```text
-lam cache load [options] [file]
+lamctl cache load [options] [file]
 ```
 
 | Argument | Meaning |
 | --- | --- |
 | `file` | a single archive from the cache of another computer |
 
-## `lam cache ls`
+## `lamctl cache ls`
 
 List the saved images.
 
 ```text
-lam cache ls [options]
+lamctl cache ls [options]
 ```
 
-## `lam cache prune`
+## `lamctl cache prune`
 
 Delete images no known project uses, after a confirmation.
 
 ```text
-lam cache prune [options]
+lamctl cache prune [options]
 ```
 
-## `lam bundle load`
+## `lamctl bundle load`
 
 Check a bundle and load it, in a checkout of the same project.
 
 ```text
-lam bundle load [options] <file>
+lamctl bundle load [options] <file>
 ```
 
-## `lam doctor`
+## `lamctl doctor`
 
-Find out what could keep lam up from working, without changing anything.
+Find out what could keep lamctl up from working, without changing anything.
 
 ```text
-lam doctor [options]
+lamctl doctor [options]
 ```
 
-## `lam clean`
+## `lamctl clean`
 
 Remove containers and networks of projects and instances that are gone.
 
 ```text
-lam clean [options]
+lamctl clean [options]
 ```
 
-## `lam mock record`
+## `lamctl mock record`
 
 Pass requests on to the real API and remember its answers.
 
 ```text
-lam mock record [options] <instance>
+lamctl mock record [options] <instance>
 ```
 
 | Flag | Meaning |
 | --- | --- |
 | `--target <url>` | address of the real API; default: recordTarget in lam.yaml |
 
-## `lam mock replay`
+## `lamctl mock replay`
 
 Stop recording and save what was recorded, without secrets.
 
 ```text
-lam mock replay [options] <instance>
+lamctl mock replay [options] <instance>
 ```
 
-## `lam mock requests`
+## `lamctl mock requests`
 
 Show the requests a mock received, and how unknown ones differ from its stubs.
 
 ```text
-lam mock requests [options] <instance>
+lamctl mock requests [options] <instance>
 ```
 
 | Flag | Meaning |
@@ -393,144 +393,144 @@ lam mock requests [options] <instance>
 | `--unmatched` | only requests that no stub answered |
 | `--since <duration>` | only the latest requests, for example 5m |
 
-## `lam import compose`
+## `lamctl import compose`
 
 Add the services of a Compose file, after showing what becomes of them.
 
 ```text
-lam import compose [options] <file>
+lamctl import compose [options] <file>
 ```
 
 | Argument | Meaning |
 | --- | --- |
 | `file` | such as docker-compose.yml |
 
-## `lam export compose`
+## `lamctl export compose`
 
-Write a Compose file that works without lam.
+Write a Compose file that works without lamctl.
 
 ```text
-lam export compose [options]
+lamctl export compose [options]
 ```
 
 | Flag | Meaning |
 | --- | --- |
 | `-o, --output <file>` | file to write; files it needs are placed next to it |
 
-## `lam list`
+## `lamctl list`
 
 List the instances of the project.
 
 ```text
-lam list [options]
+lamctl list [options]
 ```
 
-Also: `lam ls`
+Also: `lamctl ls`
 
-## `lam info`
+## `lamctl info`
 
 Describe an asset or an instance.
 
 ```text
-lam info [options] <asset|instance>
+lamctl info [options] <asset|instance>
 ```
 
 | Flag | Meaning |
 | --- | --- |
 | `--show-secrets` | show the values of secret parameters |
 
-## `lam search`
+## `lamctl search`
 
 Find assets in the catalog and in registries.
 
 ```text
-lam search [options] [query...]
+lamctl search [options] [query...]
 ```
 
-## `lam asset new`
+## `lamctl asset new`
 
 Create the manifest of a new asset, with a README and checks.
 
 ```text
-lam asset new [options] <name>
+lamctl asset new [options] <name>
 ```
 
 | Flag | Meaning |
 | --- | --- |
 | `--from <asset>` | start with a copy of an existing asset |
 
-## `lam asset validate`
+## `lamctl asset validate`
 
 Check a manifest and show what it would run; starts nothing.
 
 ```text
-lam asset validate [options] <file>
+lamctl asset validate [options] <file>
 ```
 
-## `lam asset test`
+## `lamctl asset test`
 
 Start an asset in a temporary project, check it, and remove everything again.
 
 ```text
-lam asset test [options] <file>
+lamctl asset test [options] <file>
 ```
 
 | Flag | Meaning |
 | --- | --- |
 | `--allow-generators` | approve the code that assets from outside the catalog run; review it first |
 
-## `lam registry add`
+## `lamctl registry add`
 
 Add a Git repository or an npm scope with assets.
 
 ```text
-lam registry add [options] <name> <address>
+lamctl registry add [options] <name> <address>
 ```
 
 | Argument | Meaning |
 | --- | --- |
 | `address` | such as https://github.com/acme/lam-assets.git or @acme |
 
-## `lam registry remove`
+## `lamctl registry remove`
 
 Remove a registry; installed assets keep working.
 
 ```text
-lam registry remove [options] <name>
+lamctl registry remove [options] <name>
 ```
 
-## `lam registry list`
+## `lamctl registry list`
 
 List the registries.
 
 ```text
-lam registry list [options]
+lamctl registry list [options]
 ```
 
-## `lam registry sync`
+## `lamctl registry sync`
 
 Get the latest state of Git repositories, to work with it offline.
 
 ```text
-lam registry sync [options]
+lamctl registry sync [options]
 ```
 
-## `lam completion`
+## `lamctl completion`
 
 Print a script that completes commands and instances in your shell.
 
 ```text
-lam completion [options] <shell>
+lamctl completion [options] <shell>
 ```
 
 | Argument | Meaning |
 | --- | --- |
 | `shell` | bash, zsh, fish, pwsh |
 
-## `lam version`
+## `lamctl version`
 
-Print the versions of lam and its parts.
+Print the versions of lamctl and its parts.
 
 ```text
-lam version [options]
+lamctl version [options]
 ```

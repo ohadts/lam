@@ -23,13 +23,13 @@ interface ErrorCodeInfo {
 }
 
 /**
- * Every error LAM can show. Codes are stable: never rename or reuse one.
+ * Every error lamctl can show. Codes are stable: never rename or reuse one.
  * After a change run `pnpm generate` to refresh docs/errors.md.
  */
 export const ERROR_CODES = {
   LAM_E_INTERNAL: {
     exitCode: EXIT.generic,
-    description: "An unexpected error inside LAM.",
+    description: "An unexpected error inside lamctl.",
     hint: "run again with --debug and report the output as a bug",
   },
   LAM_E_FETCH_FAILED: {
@@ -39,7 +39,7 @@ export const ERROR_CODES = {
   },
   LAM_E_COMMAND_FAILED: {
     exitCode: EXIT.generic,
-    description: "The program given to lam run cannot be started.",
+    description: "The program given to lamctl run cannot be started.",
     hint: "check its name, and that it is installed and on the PATH",
   },
   LAM_E_USAGE: {
@@ -55,33 +55,33 @@ export const ERROR_CODES = {
   LAM_E_SELECTION_INVALID: {
     exitCode: EXIT.usage,
     description: "A command names an instance or profile that cannot be selected.",
-    hint: "run lam list to see the instances of the project",
+    hint: "run lamctl list to see the instances of the project",
   },
   LAM_E_SNAPSHOT_NOT_FOUND: {
     exitCode: EXIT.usage,
     description: "There is no snapshot with this name.",
-    hint: "run lam snapshots to list them",
+    hint: "run lamctl snapshots to list them",
   },
   LAM_E_SNAPSHOT_CORRUPT: {
     exitCode: EXIT.validation,
     description: "A snapshot is damaged or incomplete. Nothing was changed.",
-    hint: "restore another snapshot; lam snapshots lists them",
+    hint: "restore another snapshot; lamctl snapshots lists them",
   },
   LAM_E_ARCHIVE_INVALID: {
     exitCode: EXIT.validation,
     description:
-      "A bundle or image archive is incomplete or not one LAM made. Nothing was imported.",
+      "A bundle or image archive is incomplete or not one lamctl made. Nothing was imported.",
     hint: "create or copy the file again",
   },
   LAM_E_FILE_UNREADABLE: {
     exitCode: EXIT.validation,
-    description: "A file LAM needs does not exist or cannot be read.",
+    description: "A file lamctl needs does not exist or cannot be read.",
     hint: "check that the path exists and that you may read it",
   },
   LAM_E_PROJECT_NOT_FOUND: {
     exitCode: EXIT.validation,
     description: "There is no lam.yaml at the given location.",
-    hint: "run lam init to create one, or use -C <dir> to select another project",
+    hint: "run lamctl init to create one, or use -C <dir> to select another project",
   },
   LAM_E_YAML_SYNTAX: {
     exitCode: EXIT.validation,
@@ -95,8 +95,8 @@ export const ERROR_CODES = {
   },
   LAM_E_VERSION_UNSUPPORTED: {
     exitCode: EXIT.validation,
-    description: "A file uses a format version this LAM release does not know.",
-    hint: "upgrade lam to a release that supports this format version",
+    description: "A file uses a format version this lamctl release does not know.",
+    hint: "upgrade lamctl to a release that supports this format version",
   },
   LAM_E_SCHEMA_INVALID: {
     exitCode: EXIT.validation,
@@ -105,7 +105,7 @@ export const ERROR_CODES = {
   },
   LAM_E_KEY_UNKNOWN: {
     exitCode: EXIT.validation,
-    description: "A file contains a field LAM does not define.",
+    description: "A file contains a field lamctl does not define.",
     hint: "remove the field or correct its spelling",
   },
   LAM_E_VALIDATION: {
@@ -120,7 +120,7 @@ export const ERROR_CODES = {
   },
   LAM_E_NAME_RESERVED: {
     exitCode: EXIT.validation,
-    description: "An instance uses a name reserved by LAM (`lam`, `all`, `self`).",
+    description: "An instance uses a name reserved by lamctl (`lam`, `all`, `self`).",
     hint: "choose another instance name",
   },
   LAM_E_NAME_DUPLICATE: {
@@ -188,12 +188,12 @@ export const ERROR_CODES = {
   LAM_E_PARAM_UNKNOWN: {
     exitCode: EXIT.validation,
     description: "A parameter is not declared by the asset.",
-    hint: "run lam info <asset> to list its parameters",
+    hint: "run lamctl info <asset> to list its parameters",
   },
   LAM_E_PARAM_INVALID: {
     exitCode: EXIT.validation,
     description: "A parameter value does not satisfy the asset's rules for it.",
-    hint: "run lam info <asset> to see the accepted values",
+    hint: "run lamctl info <asset> to see the accepted values",
   },
   LAM_E_PARAM_REQUIRED: {
     exitCode: EXIT.validation,
@@ -213,7 +213,7 @@ export const ERROR_CODES = {
   LAM_E_MANIFEST_FORBIDDEN: {
     exitCode: EXIT.validation,
     description:
-      "A manifest asks for host access or privileges LAM never grants, such as a writable host mount or a privileged container.",
+      "A manifest asks for host access or privileges lamctl never grants, such as a writable host mount or a privileged container.",
     hint: "remove the setting; assets only get read-only mounts and an unprivileged container",
   },
   LAM_E_PATH_ESCAPE: {
@@ -239,7 +239,7 @@ export const ERROR_CODES = {
   LAM_E_LOCK_MISMATCH: {
     exitCode: EXIT.validation,
     description: "lam.lock is missing, out of date, or disagrees with the content of an asset.",
-    hint: "run lam install, or lam update <instance> to accept new content",
+    hint: "run lamctl install, or lamctl update <instance> to accept new content",
   },
   LAM_E_AMBIGUOUS_ASSET: {
     exitCode: EXIT.validation,
@@ -249,7 +249,7 @@ export const ERROR_CODES = {
   LAM_E_ASSET_NOT_FOUND: {
     exitCode: EXIT.validation,
     description: "No catalog or registry offers the requested asset.",
-    hint: "run lam search to list the available assets",
+    hint: "run lamctl search to list the available assets",
   },
   LAM_E_PLATFORM_UNSUPPORTED: {
     exitCode: EXIT.validation,
@@ -273,7 +273,7 @@ export const ERROR_CODES = {
   },
   LAM_E_GENERATOR_FAILED: {
     exitCode: EXIT.validation,
-    description: "A generator failed or returned something LAM cannot use.",
+    description: "A generator failed or returned something lamctl cannot use.",
     hint: "check the parameters of the instance, and the generator of the asset",
   },
   LAM_E_RECORDING_UNSAFE: {
@@ -289,17 +289,17 @@ export const ERROR_CODES = {
   LAM_E_HEALTH_TIMEOUT: {
     exitCode: EXIT.healthTimeout,
     description: "A service did not become ready in time.",
-    hint: "check lam logs, or allow more time with --wait-timeout",
+    hint: "check lamctl logs, or allow more time with --wait-timeout",
   },
   LAM_E_SERVICE_FAILED: {
     exitCode: EXIT.healthTimeout,
     description: "A container could not start, or ended before its service was ready.",
-    hint: "check lam logs <instance> and the parameters of the asset",
+    hint: "check lamctl logs <instance> and the parameters of the asset",
   },
   LAM_E_OFFLINE_REQUIRED: {
     exitCode: EXIT.offline,
-    description: "Something must be fetched, but LAM is offline.",
-    hint: "run lam pull while online",
+    description: "Something must be fetched, but lamctl is offline.",
+    hint: "run lamctl pull while online",
   },
   LAM_E_INSTANCE_EXISTS: {
     exitCode: EXIT.conflict,
@@ -313,14 +313,14 @@ export const ERROR_CODES = {
   },
   LAM_E_LOCKED: {
     exitCode: EXIT.conflict,
-    description: "Another lam process is changing this project.",
+    description: "Another lamctl process is changing this project.",
     hint: "wait for it to finish and try again",
   },
   LAM_E_IDENTITY_AMBIGUOUS: {
     exitCode: EXIT.conflict,
     description:
       "Existing containers or volumes could belong to more than one project or instance.",
-    hint: "run lam clean to see them, and remove the ones you do not need",
+    hint: "run lamctl clean to see them, and remove the ones you do not need",
   },
   LAM_E_PORT_IN_USE: {
     exitCode: EXIT.conflict,
@@ -335,22 +335,22 @@ export const ERROR_CODES = {
   LAM_E_VOLUME_INCOMPATIBLE: {
     exitCode: EXIT.conflict,
     description: "Existing data does not match the engine version.",
-    hint: "go back to the previous version and take a snapshot, or run lam reset to discard the data",
+    hint: "go back to the previous version and take a snapshot, or run lamctl reset to discard the data",
   },
   LAM_E_DATA_INCOMPLETE: {
     exitCode: EXIT.conflict,
     description: "Volumes of an instance are missing, for example after an interrupted reset.",
-    hint: "run lam reset <instance> to start with new data",
+    hint: "run lamctl reset <instance> to start with new data",
   },
   LAM_E_RECORDING_STATE: {
     exitCode: EXIT.conflict,
     description: "A mock is already recording, or its recording was lost.",
-    hint: "run lam mock record <instance> to start again",
+    hint: "run lamctl mock record <instance> to start again",
   },
   LAM_E_SNAPSHOT_EXISTS: {
     exitCode: EXIT.conflict,
     description: "The instance already has a snapshot with this name.",
-    hint: "choose another name; lam snapshots lists them",
+    hint: "choose another name; lamctl snapshots lists them",
   },
   LAM_E_SNAPSHOT_INCOMPATIBLE: {
     exitCode: EXIT.conflict,
@@ -360,32 +360,32 @@ export const ERROR_CODES = {
   LAM_E_SNAPSHOT_FAILED: {
     exitCode: EXIT.actionFailed,
     description: "A snapshot could not be taken or restored.",
-    hint: "check the message above and lam logs <instance>",
+    hint: "check the message above and lamctl logs <instance>",
   },
   LAM_E_ASSET_TEST_FAILED: {
     exitCode: EXIT.actionFailed,
-    description: "`lam asset test` found that an asset does not do what it promises.",
+    description: "`lamctl asset test` found that an asset does not do what it promises.",
     hint: "run the command again with -v for details",
   },
   LAM_E_HOOK_FAILED: {
     exitCode: EXIT.actionFailed,
     description: "A `postStart` or `preStop` action failed.",
-    hint: "check lam logs <instance>; the step is retried on the next lam up",
+    hint: "check lamctl logs <instance>; the step is retried on the next lamctl up",
   },
   LAM_E_SEED_FAILED: {
     exitCode: EXIT.actionFailed,
     description: "A seed action failed during this run.",
-    hint: "fix the seed content, then run lam reset <instance>",
+    hint: "fix the seed content, then run lamctl reset <instance>",
   },
   LAM_E_INTERRUPTED: {
     exitCode: EXIT.interrupted,
     description: "The command was interrupted.",
-    hint: "run lam up to continue, or lam down to stop everything",
+    hint: "run lamctl up to continue, or lamctl down to stop everything",
   },
   LAM_E_SEED_INCOMPLETE: {
     exitCode: EXIT.actionFailed,
     description: "An earlier seed failed partway and has not been resolved.",
-    hint: "run lam reset <instance>, or lam seed <instance> with --force or --mark-seeded",
+    hint: "run lamctl reset <instance>, or lamctl seed <instance> with --force or --mark-seeded",
   },
 } as const satisfies Record<`LAM_E_${string}`, ErrorCodeInfo>;
 

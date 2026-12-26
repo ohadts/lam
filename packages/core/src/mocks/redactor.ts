@@ -225,11 +225,11 @@ export class Redactor {
     if (/[/+](xml|html)$/.test(type) || /^\s*<[?!a-z]/i.test(text)) return this.#markup(text);
     if (/(csv|yaml|toml|tab-separated-values)$/.test(type)) {
       const name = [...text.matchAll(/[\w.-]{2,64}/g)].find(([word]) => this.isSensitive(word));
-      if (name) throw unsafe(`the body has a field ${name[0]} in a format LAM cannot change`);
+      if (name) throw unsafe(`the body has a field ${name[0]} in a format lamctl cannot change`);
       return this.text(text);
     }
     if (type === "" || /^text\/|javascript$|graphql$/.test(type)) return this.text(text);
-    throw unsafe(`LAM cannot look for secrets in ${type}`);
+    throw unsafe(`lamctl cannot look for secrets in ${type}`);
   }
 
   #lines(text: string): string {
@@ -251,7 +251,7 @@ export class Redactor {
     ].map(([, name]) => name!);
     const sensitive = names.find((name) => this.isSensitive(name));
     if (sensitive !== undefined) {
-      throw unsafe(`the body has a field ${sensitive} in a format LAM cannot change`);
+      throw unsafe(`the body has a field ${sensitive} in a format lamctl cannot change`);
     }
     return this.text(text);
   }

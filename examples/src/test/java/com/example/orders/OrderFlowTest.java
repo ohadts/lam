@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Places one order and looks at every dependency on its own, so that a failure names the one that
  * is broken. The correlation ID is new each time: earlier runs do not matter.
  *
- * <p>Run it with {@code lam run -- ./mvnw test}.
+ * <p>Run it with {@code lamctl run -- ./mvnw test}.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

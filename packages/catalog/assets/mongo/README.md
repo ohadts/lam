@@ -3,7 +3,7 @@
 Document database.
 
 ```sh
-lam install mongo@7.0 --as docs --with replicaSet=true
+lamctl install mongo@7.0 --as docs --with replicaSet=true
 ```
 
 ## Parameters

@@ -106,7 +106,9 @@ describeDocker("assets of a team, without a network", () => {
         "nohup node /srv/server.cjs >/dev/null 2>&1 & sleep 1",
       ].join("\n"),
     );
-    await machine.run("lam install --allow-generators; lam pull; lam bundle -o /srv/project.tar");
+    await machine.run(
+      "lamctl install --allow-generators; lamctl pull; lamctl bundle -o /srv/project.tar",
+    );
     // Nothing is left of where the assets came from.
     await machine.root(
       "pkill -f '[s]erver.cjs'; rm -rf /srv/team /srv/team.git /srv/build /srv/*.tgz",
@@ -122,7 +124,7 @@ describeDocker("assets of a team, without a network", () => {
   /** All three answer with what their sources contained. */
   async function useServices(target: NestedDocker): Promise<void> {
     const get = (name: string, output: string, path: string) =>
-      target.run(`wget -qO- "$(lam outputs ${name} ${output})${path}"`);
+      target.run(`wget -qO- "$(lamctl outputs ${name} ${output})${path}"`);
     for (const name of ["from-git", "from-npm"]) {
       expect((await get(name, "url", "/generated.txt")).stdout).toBe("generated hello");
       expect((await get(name, "url", "/static/page.txt")).stdout).toBe("from greeter");
@@ -134,14 +136,14 @@ describeDocker("assets of a team, without a network", () => {
     const lock = (await machine.run("cat lam.lock")).stdout;
     expect(lock).toMatch(/source: git/);
     expect(lock).toMatch(/source: npm/);
-    await machine.run("lam install --frozen-lockfile --offline");
-    for (const up of ["lam up --offline", "lam up"]) {
+    await machine.run("lamctl install --frozen-lockfile --offline");
+    for (const up of ["lamctl up --offline", "lamctl up"]) {
       await machine.run(up);
       await useServices(machine);
-      await machine.run("lam down");
+      await machine.run("lamctl down");
     }
     expect(await attempts(machine)).toMatchObject({ lam: [], docker: [] });
-    const sync = await machine.run("lam registry sync --offline", { reject: false });
+    const sync = await machine.run("lamctl registry sync --offline", { reject: false });
     expect(sync).toMatchObject({ exitCode: 6 });
     expect((await machine.run("cat lam.lock")).stdout).toBe(lock);
   });
@@ -154,14 +156,14 @@ describeDocker("assets of a team, without a network", () => {
         await fresh.write(name, (await machine.run(`cat ${name}`)).stdout + "\n");
       }
       await machine.copyTo(fresh, "/srv/project.tar");
-      const missing = await fresh.run("lam up --offline", { reject: false });
+      const missing = await fresh.run("lamctl up --offline", { reject: false });
       expect(missing.exitCode, missing.stderr).toBe(6);
-      await fresh.run("lam bundle load /srv/project.tar");
+      await fresh.run("lamctl bundle load /srv/project.tar");
       // The approval of the sender does not count here.
-      const refused = await fresh.run("lam up --offline", { reject: false });
+      const refused = await fresh.run("lamctl up --offline", { reject: false });
       expect(refused.stderr).toContain("LAM_E_GENERATOR_UNTRUSTED");
       await fresh.run(
-        "lam install --frozen-lockfile --offline --allow-generators; lam up --offline",
+        "lamctl install --frozen-lockfile --offline --allow-generators; lamctl up --offline",
       );
       await useServices(fresh);
       expect((await fresh.run("cat lam.lock")).stdout).toBe(

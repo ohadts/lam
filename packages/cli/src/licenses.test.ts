@@ -130,7 +130,7 @@ it("copies an exported file to this machine and prints where it is", async () =>
   expect((await box.ok("outputs", "bus", "cert")).stdout.trim()).toBe(path);
   expect(await readFile(path, "utf8")).toBe("content of /data/bus.crt\n");
   expect((await box.ok("outputs", "bus")).stderr).toContain(
-    "lam outputs bus cert copies the certificate",
+    "lamctl outputs bus cert copies the certificate",
   );
   await box.ok("down");
   const stopped = await box.lam(["outputs", "bus", "cert"]);

@@ -3,12 +3,12 @@
 Queues, topics and subscriptions, with the emulator of Microsoft and the SQL Server it needs.
 
 ```sh
-lam install azure-service-bus --as bus
+lamctl install azure-service-bus --as bus
 ```
 
 ## Accepting the licence
 
-The images may only be used after accepting the licence of Microsoft. `lam` asks once per person and
+The images may only be used after accepting the licence of Microsoft. `lamctl` asks once per person and
 machine, and remembers the answer in `~/.lam/config.yaml`. Without a terminal, such as in CI, set
 `LAM_ACCEPT_EULA=azure-service-bus` after reading it. `--yes` does not accept licences.
 
@@ -51,7 +51,7 @@ assets:
                 - { name: region, correlation: { Properties: { region: eu } } }
 ```
 
-After a change, `lam up` replaces the emulator and leaves SQL Server running.
+After a change, `lamctl up` replaces the emulator and leaves SQL Server running.
 
 ## Outputs
 
@@ -89,7 +89,7 @@ None. The emulator loses all messages when it stops.
 
 ## Gotchas
 
-- Docker should have at least 4 GB of memory. LAM warns when it has less.
+- Docker should have at least 4 GB of memory. lamctl warns when it has less.
 - There are no images for ARM, because SQL Server has none.
 - At most 50 queues and topics together. There is one namespace, `sbemulatorns`.
 - Libraries that create queues themselves need `adminConnectionString`. What they create is gone after

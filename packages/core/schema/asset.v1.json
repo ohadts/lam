@@ -1,5 +1,5 @@
 {
-  "title": "LAM asset manifest",
+  "title": "lamctl asset manifest",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "properties": {
@@ -41,7 +41,7 @@
             "type": "string",
             "minLength": 1
           },
-          "description": "Words lam search finds it by"
+          "description": "Words lamctl search finds it by"
         },
         "homepage": {
           "type": "string",
@@ -516,7 +516,7 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991,
-                    "description": "Failed checks until lam up gives up"
+                    "description": "Failed checks until lamctl up gives up"
                   },
                   "startPeriod": {
                     "default": "0s",
@@ -588,11 +588,11 @@
                   "secret": {
                     "default": false,
                     "type": "boolean",
-                    "description": "Hide the value wherever LAM shows it"
+                    "description": "Hide the value wherever lamctl shows it"
                   },
                   "description": {
                     "type": "string",
-                    "description": "One sentence for lam info"
+                    "description": "One sentence for lamctl info"
                   }
                 },
                 "required": [
@@ -606,7 +606,7 @@
         },
         "exports": {
           "default": {},
-          "description": "Files in a container that `lam outputs <instance> <name>` copies to this machine",
+          "description": "Files in a container that `lamctl outputs <instance> <name>` copies to this machine",
           "type": "object",
           "propertyNames": {
             "type": "string",
@@ -626,7 +626,7 @@
               },
               "description": {
                 "type": "string",
-                "description": "One sentence for lam info"
+                "description": "One sentence for lamctl info"
               }
             },
             "required": [
@@ -668,7 +668,7 @@
                   "boolean"
                 ]
               },
-              "description": "In dotenv files and lam run"
+              "description": "In dotenv files and lamctl run"
             },
             "shell": {
               "type": "object",
@@ -683,7 +683,7 @@
                   "boolean"
                 ]
               },
-              "description": "For lam env --format shell"
+              "description": "For lamctl env --format shell"
             },
             "json": {
               "type": "object",
@@ -763,7 +763,7 @@
               "type": "null"
             }
           ],
-          "description": "What lam shell runs"
+          "description": "What lamctl shell runs"
         },
         "ui": {
           "anyOf": [
@@ -798,7 +798,7 @@
               "type": "null"
             }
           ],
-          "description": "What lam open shows"
+          "description": "What lamctl open shows"
         },
         "data": {
           "default": {},
@@ -1431,7 +1431,7 @@
         },
         "description": {
           "type": "string",
-          "description": "One sentence for lam info"
+          "description": "One sentence for lamctl info"
         },
         "minimum": {
           "type": "number",
@@ -1451,7 +1451,7 @@
         },
         "secret": {
           "type": "boolean",
-          "description": "Hide the value wherever LAM shows it"
+          "description": "Hide the value wherever lamctl shows it"
         }
       },
       "required": [

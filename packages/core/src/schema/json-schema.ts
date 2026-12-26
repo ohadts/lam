@@ -43,9 +43,9 @@ export function renderJsonSchemas(): Record<string, string> {
       // Draft 7 is what the YAML language server supports best.
       const schema = z.toJSONSchema(FILE_SCHEMAS[kind], { target: "draft-7", io: "input" });
       const { label } = FILE_KINDS[kind];
-      // The other files are written by LAM only.
+      // The other files are written by lamctl only.
       if (kind === "project" || kind === "asset") describe(schema, label, "");
-      const content = { title: `LAM ${label}`, ...schema };
+      const content = { title: `lamctl ${label}`, ...schema };
       return [`${kind}.v1.json`, `${JSON.stringify(content, null, 2)}\n`];
     }),
   );

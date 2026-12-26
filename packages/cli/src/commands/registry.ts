@@ -48,7 +48,7 @@ async function registriesOf(
   if (global) return (await loadGlobalConfig(lamHome(context.env))).registries;
   if ((await findProjectDir(context.cwd)) === undefined) {
     throw new LamError("LAM_E_PROJECT_NOT_FOUND", `there is no lam.yaml in ${context.cwd}`, {
-      hint: "use lam registry --global for the registries of all your projects",
+      hint: "use lamctl registry --global for the registries of all your projects",
     });
   }
   return (await openProject(context.cwd)).model.registries;
@@ -73,12 +73,14 @@ export async function registryAdd(
     options.global ? undefined : await openProject(context.cwd),
     { registries: { [name]: locator } },
   );
-  if (toolbox.gate.offline) reporter.notice("not checked, because LAM is offline");
+  if (toolbox.gate.offline) reporter.notice("not checked, because lamctl is offline");
   else await toolbox.resolver.registries[0]!.sync();
 
   if (options.global) await setGlobalRegistry(lamHome(env), name, locator);
   else await editRegistries(context, { op: "set-registry", name, locator });
-  reporter.success(`added the registry ${name}; install from it with lam install ${name}/<asset>`);
+  reporter.success(
+    `added the registry ${name}; install from it with lamctl install ${name}/<asset>`,
+  );
   reporter.result({ name, locator, scope: options.global ? "global" : "project" }, "");
 }
 
@@ -143,13 +145,13 @@ export async function registryList(context: Context, options: RegistryOptions): 
     const others = Object.keys((await loadGlobalConfig(lamHome(env))).registries);
     const further = others.filter((name) => !Object.hasOwn(registries, name));
     if (further.length > 0) {
-      reporter.notice(`also available: ${further.join(", ")} (see lam registry --global list)`);
+      reporter.notice(`also available: ${further.join(", ")} (see lamctl registry --global list)`);
     }
   }
   reporter.result(
     { scope: options.global ? "global" : "project", registries: rows },
     rows.length === 0
-      ? "No registries. Add one with  lam registry add team https://github.com/acme/lam-assets.git"
+      ? "No registries. Add one with  lamctl registry add team https://github.com/acme/lam-assets.git"
       : table(
           ["name", "address", "description"],
           rows.map((row) => [row.name, row.locator, row.description ?? ""]),

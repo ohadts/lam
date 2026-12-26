@@ -2,7 +2,7 @@
 
 ## 1. `lam.yaml`
 
-Committed. Human-edited and machine-edited (LAM must preserve comments, key order and
+Committed. Human-edited and machine-edited (lamctl must preserve comments, key order and
 formatting when it edits — use the `yaml` Document API, never re-serialise from scratch).
 > NOTE (ADR-113): edits use the source positions of the Document API and change only the affected text.
 
@@ -50,7 +50,7 @@ assets:                            # map: instance name -> instance spec
     use: team/customer-profile@^2           # from the "team" registry
 
 env:
-  outputs:                         # files LAM writes on `lam up` / `lam env --write`
+  outputs:                         # files lamctl writes on `lamctl up` / `lamctl env --write`
     - format: dotenv
       path: .env.lam
     - format: spring-yaml
@@ -137,12 +137,12 @@ assets:
 ```
 
 Rules:
-- `lam install` with no args installs exactly what the lock says (`npm ci` semantics) if the
+- `lamctl install` with no args installs exactly what the lock says (`npm ci` semantics) if the
   lock matches lam.yaml; otherwise re-resolves only the mismatching instances.
 - A `file` source whose content digest changed is re-locked automatically on `up` with a
   one-line notice (file assets are local; no surprise there).
 - A `git`/`npm` source digest mismatch on fetch → `LAM_E_LOCK_MISMATCH` (supply-chain guard);
-  `lam update <instance>` is the explicit way to accept new content.
+  `lamctl update <instance>` is the explicit way to accept new content.
 
 > NOTE (ADR-147): API descriptions from a URL are locked per instance as `specs: [{ url, digest }]`.
 
@@ -158,10 +158,10 @@ Rules:
   verified config. Its image ID equals the config digest only on the older store. The
   containerd store reports a manifest digest instead, which may differ from the locked one
   if the archive was saved on another store. The stage 03 spike settles how to read the
-  config on each store. If digest lookup fails, use the loaded image's own ID or a LAM-owned
+  config on each store. If digest lookup fails, use the loaded image's own ID or a lamctl-owned
   tag, rechecked immediately before apply. Never use the upstream tag alone.
   The plan hash uses the locked digest, whichever reference is rendered. Exports keep `ref@digest`.
-> NOTE (ADR-122): after a load neither store finds `ref@digest`. LAM uses its own tag to find the
+> NOTE (ADR-122): after a load neither store finds `ref@digest`. lamctl uses its own tag to find the
 > image, verifies it, and runs the image ID.
 
 - Lock entries include a canonical resolution-input hash (`inputDigest`), immutable source locator (Git commit
@@ -174,7 +174,7 @@ Rules:
   cached or bundled artifacts, including generators. This preserves image pins and allows
   `up` and frozen installs across CLI upgrades without changing the lock or asking for trust.
   A missing historical artifact can be fetched from the indexed release through NetworkGate
-  on a cache miss. Offline misses exit 6 with a `lam pull` hint. An older CLI that lacks the
+  on a cache miss. Offline misses exit 6 with a `lamctl pull` hint. An older CLI that lacks the
   requested release asks for an upgrade. Reject unknown identities or changed bytes with
   `LAM_E_LOCK_MISMATCH`. Only explicit `update` selects a newer built-in version (ADR-109).
 - `install`, `pull` and `up` copy the locked built-in files into the cache, even when they
@@ -280,7 +280,7 @@ and omit overrides referring to excluded instances with a diagnostic on stderr. 
 reuse stale endpoints. Thus `minimal` in the example exports DB/cache without CRM or
 payment URLs. Check collisions after filtering and prefixing, before explicit overrides.
 Explicit targets never narrow env output: treat instances already running in the project as
-selected too, so `lam up cache` keeps the variables of a running `db`. Use this union for
+selected too, so `lamctl up cache` keeps the variables of a running `db`. Use this union for
 env rendering only. Reuse observed bindings without starting or recreating unrelated assets.
 An explicit `--profile` still limits this union to its membership and required providers.
 

@@ -1,13 +1,13 @@
-# LAM
+# lamctl
 
-LAM starts everything a project needs on your own computer: databases, caches, message brokers,
+lamctl starts everything a project needs on your own computer: databases, caches, message brokers,
 stand-ins for cloud services and for the APIs of others. Your application gets the addresses and
 credentials as variables. Afterwards all of it works without internet.
 
 ```bash
-lam init --interactive
-lam up
-lam run -- npm start
+lamctl init --interactive
+lamctl up
+lamctl run -- npm start
 ```
 
 ## Start here
@@ -19,9 +19,9 @@ lam run -- npm start
 
 ## Guides
 
-- [Using LAM with Spring Boot](spring-boot.md)
+- [Using lamctl with Spring Boot](spring-boot.md)
 - [Mocking third-party APIs](mocks.md): record once, replay offline
-- [Working offline](offline.md): prepare a project, bundles, `lam doctor`
+- [Working offline](offline.md): prepare a project, bundles, `lamctl doctor`
 - [Azure locally](azure.md): Storage, Service Bus, Event Hubs and Cosmos DB
 - [Writing assets and sharing them](custom-assets.md): your own assets, team registries
 

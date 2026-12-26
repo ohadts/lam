@@ -1,5 +1,5 @@
 {
-  "title": "LAM global config",
+  "title": "lamctl global config",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "properties": {
@@ -24,7 +24,7 @@
       "minLength": 1
     },
     "telemetry": {
-      "description": "LAM has no telemetry",
+      "description": "lamctl has no telemetry",
       "type": "string",
       "const": "off"
     },

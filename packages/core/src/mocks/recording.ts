@@ -163,7 +163,7 @@ function sanitizeRequest(
 ): { matcher: Json; predicates: number } {
   const known = new Set(["method", "url", "urlPath", "headers", "queryParameters", "bodyPatterns"]);
   const unknown = Object.keys(request).find((key) => !known.has(key));
-  if (unknown !== undefined) throw unsafe(`LAM does not know the matcher ${unknown}`);
+  if (unknown !== undefined) throw unsafe(`lamctl does not know the matcher ${unknown}`);
 
   const parameters = new Map<string, string[]>();
   for (const [name, value] of query === undefined ? [] : new URLSearchParams(query)) {
@@ -245,7 +245,7 @@ function sanitizeRequestBody(patterns: unknown, contentType: string, redactor: R
     };
   }
   if (!contentType.startsWith("application/x-www-form-urlencoded")) {
-    throw unsafe("its body contains a secret in a format LAM cannot change");
+    throw unsafe("its body contains a secret in a format lamctl cannot change");
   }
   const fields = new Map<string, string[]>();
   for (const [name, value] of new URLSearchParams(text)) {
@@ -309,7 +309,7 @@ function sanitizeResponseBody(response: Json, contentType: string, redactor: Red
     const isText = !bytes.includes(0) && Buffer.from(text, "utf8").equals(bytes);
     if (!isText) {
       const type = contentType.split(";")[0] || "binary data";
-      throw unsafe(`LAM cannot look for secrets in ${type}`);
+      throw unsafe(`lamctl cannot look for secrets in ${type}`);
     }
     return Buffer.from(redactor.body(text, contentType), "utf8");
   }

@@ -78,7 +78,7 @@ function toScript(source: string): string {
 
 /**
  * Run a generator that may be trusted. The context has no access to Node, and everything passes
- * its border as JSON text, so that no object of LAM is reachable from inside. This limits
+ * its border as JSON text, so that no object of lamctl is reachable from inside. This limits
  * accidents; it is not a sandbox against hostile code.
  */
 export function runGenerator(asset: ResolvedAsset, context: GeneratorContext): GeneratorResult {

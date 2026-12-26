@@ -4,9 +4,8 @@ A tag publishes the package. The workflow refuses it when something below is mis
 
 ## Once, before the first release
 
-- [ ] **The name.** `@lam/cli` can only be published by the owner of the npm organization `lam`. On 2026-12-26
-      npm knew that organization, without public packages. If it is not yours, change the scope first
-      ([how](#another-name)).
+- [ ] **The name.** `lamctl` needs no organization, but npm gives a name to whoever publishes it first. On
+      2026-12-26 it was free. Look again with `npm view lamctl`, which must answer with "404 Not Found".
 - [ ] Create a token for npm that may publish, and save it as the secret `NPM_TOKEN` of an environment named
       `npm` in the settings of the repository. An environment can also ask for an approval before publishing.
 - [ ] Read the licenses of Microsoft's emulators. If you accept them, set the variable `LAM_ACCEPT_EULA` of the
@@ -30,7 +29,7 @@ A tag publishes the package. The workflow refuses it when something below is mis
 7. Commit. Nothing in these files is part of the package, so its digest stays the same.
 8. `git tag v<version>` and push the tag. The workflow runs all tests again, asks the gate, publishes with
    provenance and creates the release on GitHub.
-9. Install the published version once: `npm install --global @lam/cli@<version>`, then `lam --version`.
+9. Install the published version once: `npm install --global lamctl@<version>`, then `lamctl --version`.
 
 To ask the gate on your own computer:
 
@@ -39,17 +38,10 @@ pnpm release:package release
 pnpm test:unit --reporter=json --outputFile=reports/unit.json
 pnpm test:integration --reporter=json --outputFile=reports/integration.json
 pnpm test:e2e --reporter=json --outputFile=reports/e2e.json
-pnpm release:gate --tag v1.0.0 --package release/lam-cli-1.0.0.tgz --reports reports
+pnpm release:gate --tag v1.0.0 --package release/lamctl-1.0.0.tgz --reports reports
 ```
-
-## Another name
-
-Replace the scope in `NPM_SCOPE` (`packages/core/src/index.ts`), in `SCOPE` (`eslint.config.mjs`), in the names and
-dependencies of every `package.json`, in the imports and in the documentation: `git grep -l "@lam/"` lists the files.
-Then run `pnpm install`, `pnpm generate` and `pnpm verify`. On 2026-12-26 the unscoped name
-`local-assets-manager` and the scopes `@lam-cli` and `@lam-dev` were unused.
 
 ## If something goes wrong
 
 A version on npm cannot be replaced. Publish the next one, and mark the broken one with
-`npm deprecate @lam/cli@<version> "<reason>"`.
+`npm deprecate lamctl@<version> "<reason>"`.

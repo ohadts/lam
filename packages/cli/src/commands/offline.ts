@@ -118,7 +118,7 @@ export async function pull(context: Context, options: { allPlatforms?: boolean }
     const { images, unsupported, platforms, tools } = await prepareProject(context, dir, options);
     await prepareImages(tools, images);
     reporter.success(
-      `${images.length} images are ready for ${platforms.join(" and ")}; lam up works offline now`,
+      `${images.length} images are ready for ${platforms.join(" and ")}; lamctl up works offline now`,
     );
     reporter.result({ platforms, images, unsupported }, "");
   });
@@ -156,7 +156,7 @@ export async function bundle(
     );
     const { size } = await stat(path);
     reporter.success(`wrote ${path} (${bytes(size)}) for ${platforms.join(" and ")}`);
-    reporter.notice("copy it to the other machine and run: lam bundle load <file>");
+    reporter.notice("copy it to the other machine and run: lamctl bundle load <file>");
     reporter.result({ path, size, platforms, images, unsupported }, "");
   });
 }
@@ -231,7 +231,7 @@ export async function bundleLoad(context: Context, file: string): Promise<void> 
       const state = await recoverState(context, project);
       await new StateStore(dir).write(state);
       await rememberProject(context, state);
-      reporter.success(`loaded ${images.length} images; run lam up --offline`);
+      reporter.success(`loaded ${images.length} images; run lamctl up --offline`);
       reporter.result({ images: images.map(described) }, "");
     } finally {
       await rm(work, { recursive: true, force: true });
@@ -314,14 +314,14 @@ export async function cacheLoad(context: Context, file: string | undefined): Pro
         throw new LamError(
           "LAM_E_LOCK_MISMATCH",
           `${file} contains ${record.ref} for ${record.platform}, which this project does not use here`,
-          { hint: "lam cache load without a file loads what the project needs" },
+          { hint: "lamctl cache load without a file loads what the project needs" },
         );
       }
       archives.push({ path, record });
     }
     if (missing.length > 0) {
       throw new LamError("LAM_E_OFFLINE_REQUIRED", `not in the cache: ${missing.join(", ")}`, {
-        hint: "run lam cache save on a machine that has them, or lam pull while online",
+        hint: "run lamctl cache save on a machine that has them, or lamctl pull while online",
       });
     }
     // All of them first, so that a damaged one leaves everything as it was.
@@ -344,7 +344,7 @@ async function recordOf(path: string, digest?: string): Promise<ImageRecord> {
     "LAM_E_ARCHIVE_INVALID",
     `the description next to ${path} is missing or damaged`,
     {
-      hint: "copy the .json file together with the .tar file, or run lam cache save again",
+      hint: "copy the .json file together with the .tar file, or run lamctl cache save again",
     },
   );
 }
@@ -407,7 +407,7 @@ export async function cacheList(context: Context): Promise<void> {
   context.reporter.result(
     { images },
     images.length === 0
-      ? "The cache is empty; lam cache save fills it"
+      ? "The cache is empty; lamctl cache save fills it"
       : table(["image", "platform", "size", "digest", "projects"], rows),
   );
 }

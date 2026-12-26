@@ -47,14 +47,18 @@ export function envFileConflict({ file, owned, tracked }: EnvFileChange): LamErr
   if (tracked) {
     return new LamError(
       "LAM_E_CONFIRMATION_REQUIRED",
-      `${path} is under version control, but lam would write credentials into it`,
+      `${path} is under version control, but lamctl would write credentials into it`,
       { hint: `run git rm --cached ${path} and commit that, or pass --yes to write it anyway` },
     );
   }
   if (owned) return undefined;
-  return new LamError("LAM_E_CONFIRMATION_REQUIRED", `${path} exists and was not written by lam`, {
-    hint: "move it away or change env.outputs in lam.yaml, or pass --yes to replace it",
-  });
+  return new LamError(
+    "LAM_E_CONFIRMATION_REQUIRED",
+    `${path} exists and was not written by lamctl`,
+    {
+      hint: "move it away or change env.outputs in lam.yaml, or pass --yes to replace it",
+    },
+  );
 }
 
 /** Get consent for every conflict before anything changes. `approved` collects the answers. */

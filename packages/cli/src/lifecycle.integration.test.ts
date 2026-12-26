@@ -16,7 +16,7 @@ const PROJECT = `assets:
   cache: { use: redis, ports: { redis: 16379 } }
 `;
 
-describeDocker("lam with postgres and redis", () => {
+describeDocker("lamctl with postgres and redis", () => {
   let bundle: string;
   beforeAll(async () => {
     bundle = await buildStandalone();

@@ -23,7 +23,7 @@ describe("AC-09.4: an unreachable network", () => {
     await expect(attempt).rejects.toMatchObject({
       code: "LAM_E_OFFLINE_REQUIRED",
       message: "cannot pull the image redis:7: registry-1.docker.io cannot be reached",
-      hint: "run lam pull while online",
+      hint: "run lamctl pull while online",
     });
     await expect(network.request("again", failed, "redis:8")).rejects.toThrow("cannot be reached");
     expect(tested).toEqual(["registry-1.docker.io:443"]);

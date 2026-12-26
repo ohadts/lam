@@ -44,7 +44,7 @@ function mockInstance(
       `${name} is not an instance of ${ASSET}`,
       names.length > 0
         ? `instances of ${ASSET}: ${names.join(", ")}`
-        : `add one with lam install ${ASSET}`,
+        : `add one with lamctl install ${ASSET}`,
     );
   }
   throw new LamError("LAM_E_SELECTION_INVALID", `there is no instance named \`${name}\``, {
@@ -119,7 +119,7 @@ export async function mockRecord(
       const { state, runtime, plan } = session;
       if (state.mocks[name]?.mode === "record") {
         throw new LamError("LAM_E_RECORDING_STATE", `${name} is already recording`, {
-          hint: `run lam mock replay ${name} to save the recording`,
+          hint: `run lamctl mock replay ${name} to save the recording`,
         });
       }
       await applySession(context, session, {}, "mock");
@@ -145,7 +145,7 @@ export async function mockRecord(
         { instance: name, mode: "record", target: target.shown, baseUrl },
         context.reporter.quiet
           ? baseUrl
-          : `Send your requests to ${baseUrl}, then run lam mock replay ${name}`,
+          : `Send your requests to ${baseUrl}, then run lamctl mock replay ${name}`,
       );
     });
   });
@@ -185,7 +185,7 @@ export async function mockReplay(context: Context, name: string): Promise<void> 
       await finish();
       const reason = "its container was stopped or replaced";
       throw new LamError("LAM_E_RECORDING_STATE", `the recording of ${name} is lost: ${reason}`, {
-        hint: `earlier files are unchanged; run lam mock record ${name} to start again`,
+        hint: `earlier files are unchanged; run lamctl mock record ${name} to start again`,
       });
     }
 
@@ -216,7 +216,7 @@ export async function mockReplay(context: Context, name: string): Promise<void> 
     const ids = fixtures.map(({ mapping }) => (JSON.parse(mapping) as { id: string }).id);
     if (!(await waitForStubs(admin, ids))) {
       throw new LamError("LAM_E_SERVICE_FAILED", `${name} has not read the recorded files`, {
-        hint: `the files in ${folder} are complete; run lam restart ${name}`,
+        hint: `the files in ${folder} are complete; run lamctl restart ${name}`,
       });
     }
     if (fixtures.length === 0) reporter.warn("no requests were recorded");
@@ -255,7 +255,7 @@ export async function mockRequests(
   const port = ports[`${name}.http`];
   if (!running.has(name) || port === undefined) {
     throw new LamError("LAM_E_SERVICE_FAILED", `${name} is not running`, {
-      hint: `run lam up ${name}`,
+      hint: `run lamctl up ${name}`,
     });
   }
   const base = baseAddress(input.settings.bindAddress, port);

@@ -124,7 +124,7 @@ describe("compose file", () => {
   });
 });
 
-describe("lam up", () => {
+describe("lamctl up", () => {
   it("AC-03.17: starts dependencies first, stops them last, and runs hooks once", async () => {
     const box = await project();
     await box.ok("up", "duo");
@@ -274,7 +274,7 @@ describe("lam up", () => {
     expect(result.stderr).toMatch(
       /LAM_E_INTERRUPTED: interrupted; still there: lam-shop-\w+-duo-store/,
     );
-    expect(result.stderr).toContain("lam down");
+    expect(result.stderr).toContain("lamctl down");
     const state = JSON.parse(await box.read(".lam/state.json")) as { pendingOperation: object };
     expect(state.pendingOperation).toMatchObject({ kind: "up", targets: ["duo"] });
     await expect(box.read(".lam/lock.pid")).rejects.toThrow("ENOENT");
@@ -382,7 +382,7 @@ describe("previews", () => {
     const box = await project();
     const missing = await box.lam(["diff"]);
     expect(missing.code).toBe(6);
-    expect(missing.stderr).toContain("lam install");
+    expect(missing.stderr).toContain("lamctl install");
     await box.ok("install");
     box.runtime.localImages.clear();
     const files = await box.snapshot();
@@ -504,7 +504,7 @@ describe("live install and uninstall", () => {
   });
 });
 
-describe("lam clean", () => {
+describe("lamctl clean", () => {
   it("AC-03.15: removes abandoned containers and keeps everything doubtful", async () => {
     const box = await project();
     await box.ok("up");

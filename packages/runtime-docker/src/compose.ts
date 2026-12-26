@@ -16,7 +16,7 @@ export const LABEL = {
   compatibility: "dev.lam.compatibility",
 } as const;
 
-/** How often Docker repeats a healthcheck. LAM probes on its own, so this is only for display. */
+/** How often Docker repeats a healthcheck. lamctl probes on its own, so this is only for display. */
 const DISPLAY_INTERVAL = "30s";
 
 export const projectName = (projectId: string): string => `lam-${projectId}`;
@@ -84,7 +84,7 @@ const bind = (source: string, target: string) => ({
 
 /**
  * `.lam/compose.yaml` for a plan. Host paths are relative to the file, so apart from one label
- * the result only depends on the operating system. Network and volumes are external: LAM creates them,
+ * the result only depends on the operating system. Network and volumes are external: lamctl creates them,
  * because Compose offers to delete a volume whose definition changed.
  */
 export function renderCompose(
@@ -153,7 +153,7 @@ export function renderCompose(
         : {}),
       networks: { default: { name: projectName(plan.project.id), external: true } },
     },
-    ` Written by lam into ${STATE_DIR}/. Contains credentials. Do not edit or commit it.`,
+    ` Written by lamctl into ${STATE_DIR}/. Contains credentials. Do not edit or commit it.`,
   );
 }
 
@@ -165,7 +165,7 @@ export interface Sidecar {
 }
 
 /**
- * A Compose file that works without LAM (specs/02). Everything it mounts is listed as a sidecar in
+ * A Compose file that works without lamctl (specs/02). Everything it mounts is listed as a sidecar in
  * the folder `filesDir` next to it.
  */
 export function exportCompose(plan: Plan, filesDir: string): { text: string; sidecars: Sidecar[] } {
@@ -235,7 +235,7 @@ export function exportCompose(plan: Plan, filesDir: string): { text: string; sid
           }
         : {}),
     },
-    " Exported by lam. Contains the credentials of the project.",
+    " Exported by lamctl. Contains the credentials of the project.",
   );
   return { text, sidecars };
 }

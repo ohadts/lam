@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { type AssetOptions, lockOf, manifest } from "./registries.test-support.js";
 import { Sandbox } from "./sandbox.test-support.js";
 
-describe("lam update of built-ins", () => {
+describe("lamctl update of built-ins", () => {
   const builtin = async (version: string, options: AssetOptions) => {
     const box = await Sandbox.project("assets: { main: { use: db, with: { size: 1 } } }\n");
     box.services = {
@@ -79,7 +79,7 @@ function indexOf(lockText: string) {
   const entry = {
     manifest: identity.digest,
     files,
-    package: { name: "@lam/cli", version: "1.0.0" },
+    package: { name: "lamctl", version: "1.0.0" },
   };
   return { indexVersion: 1 as const, assets: { [identity.name]: { [identity.version]: entry } } };
 }

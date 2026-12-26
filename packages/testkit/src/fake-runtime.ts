@@ -31,7 +31,7 @@ async function filesBelow(path: string): Promise<Record<string, string>> {
   return files;
 }
 
-/** A runtime in memory. Tests script its behaviour and read what LAM asked for. */
+/** A runtime in memory. Tests script its behaviour and read what lamctl asked for. */
 export class FakeRuntime implements Runtime {
   readonly id = "docker-compose";
   platform = "linux/amd64";
@@ -46,7 +46,7 @@ export class FakeRuntime implements Runtime {
   readonly logLines = new Map<string, LogLine[]>();
   /** Images available locally, as `<ref>@<digest>`. */
   readonly localImages = new Set<string>();
-  /** Digests of the manifests LAM has cached. */
+  /** Digests of the manifests lamctl has cached. */
   readonly manifests = new Set<string>();
   /** Names given by loaded archives. */
   readonly loadedNames = new Set<string>();

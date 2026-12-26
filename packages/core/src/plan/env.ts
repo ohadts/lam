@@ -104,7 +104,7 @@ function explicitVariables(
     lookup([root, name, , key, ...rest]) {
       if (root === "env") {
         const value = hostEnv[String(name)];
-        // LAM cannot tell which variables of the host are sensitive.
+        // lamctl cannot tell which variables of the host are sensitive.
         return value === undefined ? undefined : { value, secret: true };
       }
       const outputs = byName.get(String(name))?.outputs;

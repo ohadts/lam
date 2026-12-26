@@ -49,7 +49,7 @@ const EnvConfig = strict({
   outputs: z
     .array(strict({ format: z.enum(ENV_FORMATS), path: RelativePath }))
     .default([])
-    .describe("Files LAM writes"),
+    .describe("Files lamctl writes"),
   vars: z.record(PropertyName, Scalar).default({}).describe("Extra or overriding variables"),
   include: z.array(InstanceName).optional().describe("Instances to export; default all enabled"),
   prefix: z.record(InstanceName, EnvName).default({}).describe("Variable prefix per instance"),

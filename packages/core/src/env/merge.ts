@@ -7,7 +7,7 @@ export interface MergedEnvironment {
   replaced: string[];
 }
 
-/** Environment of a child process: that of the host, with the variables of LAM taking priority. */
+/** Environment of a child process: that of the host, with the variables of lamctl taking priority. */
 export function mergeEnvironment(
   host: Environment,
   values: EnvValues,

@@ -53,7 +53,7 @@ async function terminal(keys: string[]) {
   return { box, pictures, output: () => output, released: () => released };
 }
 
-describe("lam status --watch", () => {
+describe("lamctl status --watch", () => {
   it("AC-11.9: shows use of processor and memory, and ends with q", async () => {
     const { box, pictures, output, released } = await terminal(["", "", "q"]);
     const { code, stdout } = await box.lam(["status", "--watch"]);

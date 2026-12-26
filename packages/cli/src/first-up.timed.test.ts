@@ -25,16 +25,16 @@ describeDocker("the first start of the example", () => {
     );
     await machine.copyIn(join(repo, "examples", "lam"), "/work/lam");
     await machine.root("chown -R dev /work");
-    await machine.run("lam pull");
+    await machine.run("lamctl pull");
   }, 600_000);
 
   afterAll(() => machine?.remove());
 
   it("AC-11.8: with cached images, takes less than a minute", { timeout: 300_000 }, async () => {
-    const { stderr } = await machine.run("time -p lam up");
+    const { stderr } = await machine.run("time -p lamctl up");
     const seconds = Number(/^real (.*)$/m.exec(stderr)![1]);
     console.info(
-      `first lam up with cached images: ${seconds} s, ${hasBus ? "with" : "without"} Service Bus`,
+      `first lamctl up with cached images: ${seconds} s, ${hasBus ? "with" : "without"} Service Bus`,
     );
     expect(seconds).toBeLessThan(60);
   });

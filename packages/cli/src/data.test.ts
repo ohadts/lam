@@ -179,7 +179,7 @@ describe("seeding", () => {
     takeCommands(box);
     const { stderr } = await box.ok("up");
     expect(stderr).toContain("the seed of db changed");
-    expect(stderr).toContain("lam reset db");
+    expect(stderr).toContain("lamctl reset db");
     expect(takeCommands(box)).toEqual([]);
     expect(await dataOf(box)).toBe("one;two;");
   });
@@ -226,7 +226,7 @@ describe("seeding", () => {
     const again = await box.lam(["up"]);
     expect(again.code).toBe(8);
     expect(again.stderr).toContain("LAM_E_SEED_INCOMPLETE: db: its seed stopped at second script");
-    for (const way of ["lam reset db", "--force", "--mark-seeded"]) {
+    for (const way of ["lamctl reset db", "--force", "--mark-seeded"]) {
       expect(again.stderr).toContain(way);
     }
     expect(takeCommands(box)).toEqual([]);
@@ -245,7 +245,7 @@ describe("seeding", () => {
     expect(await dataOf(box)).toBe("one;two;");
   });
 
-  it("treats a seed as incomplete when lam is interrupted in the middle", async () => {
+  it("treats a seed as incomplete when lamctl is interrupted in the middle", async () => {
     const box = await project(SEEDED);
     const abort = new AbortController();
     const { onExec } = box.runtime;
@@ -310,7 +310,7 @@ describe("seeding", () => {
   });
 });
 
-describe("lam reset", () => {
+describe("lamctl reset", () => {
   it("AC-06.7: never deletes data without a confirmation", async () => {
     const box = await project(SEEDED);
     await box.ok("up");
@@ -369,7 +369,7 @@ describe("lam reset", () => {
     box.runtime.onExec = (_service, [program]) => ({ exitCode: program === "load" ? 1 : 0 });
     const { code, stderr } = await box.lam(["reset", "db", "-y"]);
     expect(code).toBe(8);
-    expect(stderr).toContain("once db works again, run lam up app");
+    expect(stderr).toContain("once db works again, run lamctl up app");
     expect(running(box)).toEqual(["db"]);
     expect(await dataOf(box, "app")).toBe("orders");
   });
@@ -411,7 +411,7 @@ describe("lam reset", () => {
       box.runtime.onVolume = () => undefined;
       const { stderr } = await box.ok("up");
       expect(stderr).toContain("db: its data was not deleted");
-      expect(stderr).toContain("the previous lam reset did not finish");
+      expect(stderr).toContain("the previous lamctl reset did not finish");
       expect(await dataOf(box)).toBe("mine");
       expect((await stateOf(box)).instances.db).toMatchObject({ seed: { status: "complete" } });
       expect((await box.ok("up")).stderr).toBe("");
@@ -432,7 +432,7 @@ describe("lam reset", () => {
       expect(code).toBe(7);
       expect(stderr).toContain("LAM_E_DATA_INCOMPLETE");
       expect(stderr).toContain(left[0]);
-      expect(stderr).toContain("lam reset db");
+      expect(stderr).toContain("lamctl reset db");
       expect((await box.lam(["seed", "--mark-seeded"])).code).toBe(7);
       expect((await box.lam(["reset"])).code).toBe(2);
       expect([...box.runtime.volumes.keys()]).toEqual(left);
@@ -574,7 +574,7 @@ describe("snapshots", () => {
     await box.ok("down");
     const { code, stderr } = await box.lam(["snapshot", "db", "b"]);
     expect(code).toBe(8);
-    expect(stderr).toContain("lam up db");
+    expect(stderr).toContain("lamctl up db");
   });
 
   it("AC-06.8: refuses a snapshot of another major version of the asset", async () => {
@@ -622,9 +622,9 @@ describe("snapshots", () => {
     const { code, stderr } = await box.lam(["up"]);
     expect(code).toBe(7);
     expect(stderr).toContain("LAM_E_VOLUME_INCOMPATIBLE");
-    expect(stderr).toContain("lam snapshot db before-upgrade");
-    expect(stderr).toContain("lam restore db before-upgrade");
-    expect(stderr).toContain("lam reset db");
+    expect(stderr).toContain("lamctl snapshot db before-upgrade");
+    expect(stderr).toContain("lamctl restore db before-upgrade");
+    expect(stderr).toContain("lamctl reset db");
     expect(box.runtime.calls.filter((call) => /^(create|stop|remove|rm)/.test(call))).toEqual([]);
     expect(box.runtime.contents.get(old)).toBe("mine");
 
@@ -755,7 +755,7 @@ describe("snapshots", () => {
       const { code, stderr } = await box.lam(["restore", "db", "x", "-y"]);
       expect(code).toBe(8);
       expect(stderr).toContain("its original data is unchanged");
-      expect(stderr).toContain("run lam up db to go on with the original data");
+      expect(stderr).toContain("run lamctl up db to go on with the original data");
       expect(running(box)).toEqual([]);
       expect([...box.runtime.volumes.keys()].filter((name) => name.includes("-db-"))).toEqual([
         original,
@@ -813,7 +813,7 @@ describe("snapshots", () => {
   });
 });
 
-describe("lam uninstall", () => {
+describe("lamctl uninstall", () => {
   it("AC-06.15: keeps data and snapshots, and deletes both with --purge once confirmed", async () => {
     const box = await project("db: { use: db }, other: { use: solo }", { solo: asset("solo") });
     await box.ok("up");

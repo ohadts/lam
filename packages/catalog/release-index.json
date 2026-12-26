@@ -7,11 +7,11 @@
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:8a7e21f48f6fd95dd2402dec9ed40a0bfc4fff8ac93b4bcd26cbd43c920a5329"
+            "digest": "sha256:b61666de2297b8845fb41935aa1db3556ee1746fea6ef97a9102fc1f6d18a362"
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -26,7 +26,7 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -41,7 +41,7 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -56,7 +56,7 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -76,7 +76,7 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -91,7 +91,7 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -106,7 +106,7 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -121,7 +121,7 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -136,22 +136,22 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
     },
     "http-mock": {
       "1.0.0": {
-        "manifest": "sha256:131610eaf85aec3108d609fca07b8cc41329935bb529397a15df083c9df0607b",
+        "manifest": "sha256:bdf861f47f13ec829adfeec94fa1a6c34a960f22b036a9381cb8fa61be6c4542",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:bdaaccfc950678b87b5115025ba8492572698af460af1bff6836606fa486bead"
+            "digest": "sha256:0433fbd555655427bb149e9b57c7c15043eeb6f93e6d5f4837a18d9d319ffa66"
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -166,7 +166,7 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -185,7 +185,7 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -197,7 +197,7 @@
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:4dd06a0c85749538c6ee6f3521a3d935d4a297325c7df5a678a9a307df12c26a"
+            "digest": "sha256:2dfd742f6101f1947f91ef27176dd6b2ba553e0ddba97dd43127635967298d77"
           },
           {
             "path": "generator.mjs",
@@ -205,7 +205,7 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -225,7 +225,7 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }
@@ -240,7 +240,7 @@
           }
         ],
         "package": {
-          "name": "@lam/cli",
+          "name": "lamctl",
           "version": "1.0.0"
         }
       }

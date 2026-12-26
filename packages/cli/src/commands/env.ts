@@ -48,7 +48,7 @@ export interface EnvOptions {
   write?: boolean;
 }
 
-/** `lam env`: print the variables of the application, or write its files. */
+/** `lamctl env`: print the variables of the application, or write its files. */
 export async function env(context: Context, options: EnvOptions): Promise<void> {
   const shell = oneOf("--shell", options.shell, SHELL_NAMES);
   const format = oneOf("--format", options.format, ENV_FORMATS) ?? (shell ? "shell" : "dotenv");
@@ -94,7 +94,7 @@ async function writeEnv(context: Context): Promise<void> {
 
 /**
  * Remove what an uninstalled instance left in the files of the application. Only touches files
- * that exist and belong to LAM, and never fails the command that calls it.
+ * that exist and belong to lamctl, and never fails the command that calls it.
  */
 export async function refreshEnvFiles(context: Context, project: Project): Promise<void> {
   const { reporter } = context;
@@ -114,7 +114,9 @@ export async function refreshEnvFiles(context: Context, project: Project): Promi
     if (await writeEnvFiles(context, project, files, state)) await stateWriter(project)(state);
   } catch (error) {
     if (!(error instanceof LamError)) throw error;
-    reporter.warn(`the env files are out of date: ${error.message}\n  hint: run lam env --write`);
+    reporter.warn(
+      `the env files are out of date: ${error.message}\n  hint: run lamctl env --write`,
+    );
   }
 }
 
@@ -125,7 +127,7 @@ function remaining({ running }: Connections, { model }: Project): string[] {
   return active.length > 0 ? active : enabled;
 }
 
-/** `lam outputs`: print how to reach one instance. */
+/** `lamctl outputs`: print how to reach one instance. */
 export async function outputs(
   context: Context,
   name: string,
@@ -147,7 +149,7 @@ export async function outputs(
   }
   if (!hasPorts(input, name, ports)) {
     throw new LamError("LAM_E_SELECTION_INVALID", `${name} has not been started yet`, {
-      hint: `run lam up ${name}`,
+      hint: `run lamctl up ${name}`,
     });
   }
   if (!running.has(name)) reporter.notice(`${name} is not running`);
@@ -170,7 +172,7 @@ export async function outputs(
   }
   for (const file of key === undefined ? Object.keys(exports) : []) {
     const { description = "a file" } = exports[file]!;
-    reporter.notice(`lam outputs ${name} ${file} copies ${description}`);
+    reporter.notice(`lamctl outputs ${name} ${file} copies ${description}`);
   }
   const text =
     key === undefined
@@ -192,7 +194,7 @@ async function exportFile(
 ): Promise<string> {
   if (container?.status !== "running") {
     throw new LamError("LAM_E_SELECTION_INVALID", `${instance} is not running`, {
-      hint: `run lam up ${instance}`,
+      hint: `run lamctl up ${instance}`,
     });
   }
   await ensureStateDir(join(dir, STATE_DIR));
@@ -203,7 +205,7 @@ async function exportFile(
   return path;
 }
 
-/** `lam run`: start what the application needs, then the application itself. */
+/** `lamctl run`: start what the application needs, then the application itself. */
 export async function run(
   context: Context,
   words: readonly string[],

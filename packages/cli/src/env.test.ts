@@ -75,7 +75,7 @@ const envOf = async (box: Sandbox, ...flags: string[]) => {
   return (JSON.parse(stdout) as { variables: Record<string, unknown> }).variables;
 };
 
-/** Let `lam run` start real programs. Returns what they are given and what they print. */
+/** Let `lamctl run` start real programs. Returns what they are given and what they print. */
 function realChildren(box: Sandbox) {
   const seen: { env: Record<string, string>; cwd: string }[] = [];
   box.env = { ...(process.env as Record<string, string>), ...box.env };
@@ -138,7 +138,7 @@ describe("env files", () => {
     expect(ids(box)).toEqual(before);
     expect(await box.read(".gitignore")).toBe(ignored);
 
-    // Tracked, although it looks like a file of lam.
+    // Tracked, although it looks like a file of lamctl.
     git(box, "add", "-f", ".env.lam");
     await box.write(".env.lam", `${GENERATED_HEADER}\nOLD=1\n`);
     const calls = box.runtime.calls.length;
@@ -155,7 +155,7 @@ describe("env files", () => {
     await box.write(YML, "server: { port: 1 }\n");
     const refused = await box.lam(["env", "--write"]);
     expect(refused).toMatchObject({ code: 2 });
-    expect(refused.stderr).toContain("was not written by lam");
+    expect(refused.stderr).toContain("was not written by lamctl");
     box.services.ask = () => Promise.resolve("n");
     expect((await box.lam(["up"])).code).toBe(2);
     expect(await box.read(YML)).toBe("server: { port: 1 }\n");
@@ -235,7 +235,7 @@ describe("env files", () => {
   });
 });
 
-describe("lam env", () => {
+describe("lamctl env", () => {
   it("AC-04.7, AC-04.8: prints real values with the ports in use", async () => {
     const vars = '  vars: { MY_DB: "port=${assets.db.outputs.port}" }\n';
     const box = await project(`${ASSETS}env:\n${vars}`);
@@ -245,7 +245,7 @@ describe("lam env", () => {
       excludedRanges: () => Promise.resolve([]),
     };
     const early = await box.lam(["env"]);
-    expect(early.stderr).toContain("lam install");
+    expect(early.stderr).toContain("lamctl install");
     await box.ok("up");
     const { stdout, stderr } = await box.ok("env");
     expect(stdout).toContain(`DATABASE_URL=sql://me:${ENCODED}@127.0.0.1:20000/x`);
@@ -352,7 +352,7 @@ describe("secrets", () => {
   });
 });
 
-describe("lam run", () => {
+describe("lamctl run", () => {
   it("AC-04.4: starts the project and returns the exit code of the command", async () => {
     const box = await project();
     const seen = realChildren(box);

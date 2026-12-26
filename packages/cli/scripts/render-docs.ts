@@ -16,7 +16,7 @@ const cell = (text: string): string =>
     .replaceAll("\n", " ");
 const code = (text: string): string => `\`${text.replaceAll("|", "\\|")}\``;
 
-export { ERROR_CODES, NPM_SCOPE } from "@lam/core";
+export { ERROR_CODES, NPM_PACKAGE } from "@lam/core";
 export type { Command } from "commander";
 
 export interface DocumentedCommand {
@@ -57,15 +57,15 @@ function renderCommands(): string {
   };
   const sections = documentedCommands().map(({ name, command }) => {
     const parents = name.split(" ").slice(0, -1);
-    const aliases = command.aliases().map((alias) => code(["lam", ...parents, alias].join(" ")));
+    const aliases = command.aliases().map((alias) => code(["lamctl", ...parents, alias].join(" ")));
     const args = command.registeredArguments.filter(({ description }) => description);
     return [
-      `## \`lam ${name}\``,
+      `## \`lamctl ${name}\``,
       "",
       `${sentence(command.description())}`,
       "",
       "```text",
-      `lam ${[...parents, command.name(), command.usage()].join(" ")}`,
+      `lamctl ${[...parents, command.name(), command.usage()].join(" ")}`,
       "```",
       ...(aliases.length > 0 ? ["", `Also: ${aliases.join(", ")}`] : []),
       ...(args.length > 0
@@ -83,7 +83,7 @@ function renderCommands(): string {
 
 ${note("the program")}
 
-What \`lam help <command>\` shows. [Command line](../cli.md) explains the commands in more detail.
+What \`lamctl help <command>\` shows. [Command line](../cli.md) explains the commands in more detail.
 
 ## Global flags
 ${flags(program).join("\n")}
@@ -211,7 +211,7 @@ export function renderDocs(): Record<string, string> {
   });
   return {
     ...pages,
-    "assets/index.md": `# Built-in assets\n\n${note("the catalog")}\n\nInstall one with \`lam install <name>\`. \`lam info <name>\` shows the same facts in the terminal.\n\n| Name | What it is |\n| --- | --- |\n${rows.join("\n")}\n`,
+    "assets/index.md": `# Built-in assets\n\n${note("the catalog")}\n\nInstall one with \`lamctl install <name>\`. \`lamctl info <name>\` shows the same facts in the terminal.\n\n| Name | What it is |\n| --- | --- |\n${rows.join("\n")}\n`,
     "reference/commands.md": renderCommands(),
     "reference/lam-yaml.md": renderSchema(
       "project.v1.json",

@@ -44,7 +44,7 @@ export function projectFile({ name, assets = [], type }: NewProject): string {
     {
       env: {
         outputs,
-        // Loads the file above when the service is started with lam run.
+        // Loads the file above when the service is started with lamctl run.
         ...(type === "spring" ? { vars: { SPRING_PROFILES_ACTIVE: "lam" } } : {}),
         ...(type === "dotnet" ? { vars: { DOTNET_ENVIRONMENT: "Lam" } } : {}),
       },
@@ -85,8 +85,8 @@ export async function init(context: Context, options: InitOptions): Promise<void
   reporter.result(
     { project: { name, dir: cwd }, assets },
     assets.length > 0
-      ? "Start everything with  lam up"
-      : "Add your first asset with  lam install postgres",
+      ? "Start everything with  lamctl up"
+      : "Add your first asset with  lamctl install postgres",
   );
 }
 
@@ -98,7 +98,7 @@ async function chooseAssets(
   const { choose } = services;
   if (!choose || flags.json) {
     throw new LamError("LAM_E_CONFIRMATION_REQUIRED", "--interactive needs a terminal", {
-      hint: "run lam init, and then lam install with the assets you need",
+      hint: "run lamctl init, and then lamctl install with the assets you need",
     });
   }
   const { type, assets: found } = await readHints(cwd);

@@ -100,7 +100,8 @@ export class PackageServer {
 
   constructor(private readonly box: Sandbox) {}
 
-  static async start(box: Sandbox): Promise<PackageServer> {
+  /** Serves the scope @acme only, or everything with `isDefault`. */
+  static async start(box: Sandbox, { isDefault = false } = {}): Promise<PackageServer> {
     const self = new PackageServer(box);
     const server = createServer((request, response) => {
       const [name = "", file] = decodeURIComponent(request.url ?? "")
@@ -149,7 +150,9 @@ export class PackageServer {
     // As in a company: the scope has a registry of its own.
     await box.write(
       ".npmrc",
-      `@acme:registry=${self.url}\n@lam:registry=${self.url}\nregistry=http://127.0.0.1:9\n`,
+      isDefault
+        ? `registry=${self.url}\n`
+        : `@acme:registry=${self.url}\nregistry=http://127.0.0.1:9\n`,
     );
     return self;
   }

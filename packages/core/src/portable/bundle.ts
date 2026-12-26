@@ -198,7 +198,7 @@ function parseInventory(bytes: Buffer): Bundle {
   }
   const version = (data as { bundleVersion?: unknown } | null)?.bundleVersion;
   if (typeof version === "number" && version > 1) {
-    throw new LamError("LAM_E_VERSION_UNSUPPORTED", "the bundle was made by a newer lam");
+    throw new LamError("LAM_E_VERSION_UNSUPPORTED", "the bundle was made by a newer lamctl");
   }
   const { success, data: bundle, error } = BundleSchema.safeParse(data);
   if (!success) {
@@ -291,7 +291,7 @@ export function bundledImages(
     throw new LamError(
       "LAM_E_PLATFORM_UNSUPPORTED",
       `the bundle is for ${platforms.join(", ")}, but Docker runs ${platform} here`,
-      { hint: "create it with lam bundle --all-platforms" },
+      { hint: "create it with lamctl bundle --all-platforms" },
     );
   }
   const own = images.filter((image) => image.platform === platform);

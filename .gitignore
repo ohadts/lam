@@ -7,7 +7,7 @@ coverage/
 *.tgz
 *.log
 
-# LAM machine-local state and generated env files
+# lamctl machine-local state and generated env files
 .lam/
 .env.lam
 

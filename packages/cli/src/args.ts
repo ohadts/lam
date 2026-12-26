@@ -4,9 +4,9 @@ export const VALUE_FLAGS: readonly string[] = ["-C", "--cwd", "--profile"];
 const FOREIGN: Readonly<Record<string, number>> = { run: 0, exec: 1 };
 
 /**
- * Put `--` in front of the program that `lam run` and `lam exec` start, when it is missing. The
- * script with which npm starts LAM in PowerShell loses it, so that `lam exec db -- psql -U lam`
- * arrives without. Flags after the name of the program are never meant for LAM.
+ * Put `--` in front of the program that `lamctl run` and `lamctl exec` start, when it is missing. The
+ * script with which npm starts lamctl in PowerShell loses it, so that `lamctl exec db -- psql -U lam`
+ * arrives without. Flags after the name of the program are never meant for lamctl.
  */
 export function separateForeign(args: readonly string[]): string[] {
   let command: string | undefined;

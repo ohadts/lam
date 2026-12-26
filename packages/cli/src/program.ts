@@ -63,7 +63,7 @@ const ALLOW_GENERATORS =
 export function createProgram(runner: Runner = () => Promise.resolve()): Command {
   const program = new Command();
   program
-    .name("lam")
+    .name("lamctl")
     .description("Local Assets Manager: npm for your project's infrastructure dependencies")
     .version(readCliVersion(), "--version", "print the version")
     .helpOption("-h, --help", "show help")
@@ -134,7 +134,7 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
     .argument("[instances...]")
     .option("--recreate", "replace the containers even when nothing changed")
     .option("--wait-timeout <duration>", "limit for each service to become ready, such as 90s")
-    .option("--no-seed", "leave new data without its seed until the next lam up")
+    .option("--no-seed", "leave new data without its seed until the next lamctl up")
     .option("--dry-run", "show what would happen and check it, without changing anything")
     .option("--allow-generators", ALLOW_GENERATORS)
     .action((targets: string[], options: UpOptions, command: Command) =>
@@ -179,7 +179,7 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
 
   program
     .command("snapshot")
-    .description("save the data of an instance: lam snapshot db before-migration")
+    .description("save the data of an instance: lamctl snapshot db before-migration")
     .argument("[instance]")
     .argument("[name]", "name of the snapshot; default: the current time")
     .option("--all", "save every instance that keeps data, under the same name")
@@ -228,7 +228,7 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
 
   program
     .command("diff")
-    .description("show what lam up would change")
+    .description("show what lamctl up would change")
     .argument("[instances...]")
     .action((targets: string[], _options: unknown, command: Command) =>
       start(command, (context) => diff(context, targets)),
@@ -251,7 +251,7 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
 
   program
     .command("exec")
-    .description("run a command in a container: lam exec db -- psql -U lam")
+    .description("run a command in a container: lamctl exec db -- psql -U lam")
     .argument("<target>", "an instance, or <instance>/<service>")
     .argument("<command...>")
     .action((target: string, words: string[], _options: unknown, command: Command) =>
@@ -288,7 +288,9 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
 
   program
     .command("run")
-    .description("start the project, then run a command with its variables: lam run -- npm start")
+    .description(
+      "start the project, then run a command with its variables: lamctl run -- npm start",
+    )
     .argument("<command...>")
     .option("--no-up", "do not start anything first")
     .action((words: string[], options: { up?: boolean }, command: Command) =>
@@ -360,7 +362,7 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
 
   program
     .command("doctor")
-    .description("find out what could keep lam up from working, without changing anything")
+    .description("find out what could keep lamctl up from working, without changing anything")
     .action((_options: unknown, command: Command) => start(command, doctor));
 
   program
@@ -406,7 +408,7 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
   const exporting = program.command("export").description("convert the project to other formats");
   exporting
     .command("compose")
-    .description("write a Compose file that works without lam")
+    .description("write a Compose file that works without lamctl")
     .option("-o, --output <file>", "file to write; files it needs are placed next to it")
     .action((options: { output?: string }, command: Command) =>
       start(command, (context) => exportToCompose(context, options)),
@@ -510,12 +512,12 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
 
   program
     .command("version")
-    .description("print the versions of lam and its parts")
+    .description("print the versions of lamctl and its parts")
     .action((_options: unknown, command: Command) => start(command, version));
 
   program
     .command("plan", { hidden: true })
-    .description("show what lam would run, for debugging")
+    .description("show what lamctl would run, for debugging")
     .argument("[instances...]")
     .action((targets: string[], _options: unknown, command: Command) =>
       start(command, (context) => plan(context, targets)),

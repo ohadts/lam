@@ -24,7 +24,7 @@ export interface ImportOptions {
 
 type Fields = Record<string, unknown>;
 
-/** Settings that are carried over, or that make no difference in LAM. */
+/** Settings that are carried over, or that make no difference in lamctl. */
 const HANDLED = new Set(
   "image command environment ports expose volumes healthcheck depends_on container_name hostname restart init platform pull_policy labels logging stop_grace_period stdin_open tty mem_limit".split(
     " ",
@@ -32,7 +32,7 @@ const HANDLED = new Set(
 );
 const HTTP_PORTS = new Set([80, 3000, 4000, 5000, 8000, 8080, 8081, 8888, 9000]);
 
-/** Convert the services of a Compose file, as far as LAM has something that corresponds. */
+/** Convert the services of a Compose file, as far as lamctl has something that corresponds. */
 export async function importCompose(data: unknown, options: ImportOptions): Promise<ImportResult> {
   const services = isRecord(data) && isRecord(data.services) ? data.services : {};
   const notes: string[] = [];
@@ -40,10 +40,10 @@ export async function importCompose(data: unknown, options: ImportOptions): Prom
   for (const [original, service] of Object.entries(services)) {
     if (!isRecord(service)) continue;
     const name = instanceName(original, instances);
-    if (name !== original) notes.push(`${original}: called ${name} in LAM`);
+    if (name !== original) notes.push(`${original}: called ${name} in lamctl`);
     const note = (text: string): void => void notes.push(`${name}: ${text}`);
     if (typeof service.image !== "string") {
-      note("left out, because it has no image; LAM does not build images");
+      note("left out, because it has no image; lamctl does not build images");
       continue;
     }
     const known = knownImage(service.image);
@@ -143,7 +143,7 @@ function fromImage(
     );
     if (used !== undefined) {
       note(
-        `${key} names the service ${used}; lam outputs ${used} --internal shows its address in LAM`,
+        `${key} names the service ${used}; lamctl outputs ${used} --internal shows its address in lamctl`,
       );
     }
   }
@@ -171,7 +171,7 @@ function fromImage(
     } else {
       mounted.push({ source: from!, target });
       if (!readOnly)
-        note(`${target} is read-only in LAM; use a volume if the service writes to it`);
+        note(`${target} is read-only in lamctl; use a volume if the service writes to it`);
     }
   }
   if (service.entrypoint !== undefined) note("its entrypoint has to become part of command");
@@ -237,7 +237,7 @@ function instanceName(original: string, taken: readonly ImportedInstance[]): str
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^[^a-z]+|-+$/g, "")
       .slice(0, 28) || "service";
-  // Names that mean something else to LAM.
+  // Names that mean something else to lamctl.
   const start = ["lam", "all", "self"].includes(base) ? `${base}-service` : base;
   let name = start;
   for (let count = 2; taken.some((item) => item.name === name); count++) name = `${start}-${count}`;

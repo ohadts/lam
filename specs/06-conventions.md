@@ -25,12 +25,12 @@ Rules:
   `/c/Users/...`.
 - **Line endings:** generated files are written with `\n`. Files copied into containers
   (seed scripts, shell scripts) are normalised from CRLF to LF before copying. Add
-  `.gitattributes` in `lam init` recommending `lam/** text eol=lf`.
+  `.gitattributes` in `lamctl init` recommending `lam/** text eol=lf`.
 - **Shell:** never rely on `sh -c` on the **host**. Use execa with argument arrays.
-  `lam run -- <cmd>` spawns via `execa(cmd, args, { shell: false })`, with a Windows fallback
+  `lamctl run -- <cmd>` spawns via `execa(cmd, args, { shell: false })`, with a Windows fallback
   to `shell: true` only when the command is a `.cmd`/`.bat` shim (e.g. `mvnw.cmd`, `npm`).
   > NOTE (ADR-131): execa runs shims through `cmd.exe` itself and escapes the arguments, which
-  > `shell: true` would not do. Ctrl-C in a terminal reaches the program without LAM.
+  > `shell: true` would not do. Ctrl-C in a terminal reaches the program without lamctl.
 - **Signals:** on Windows, forward Ctrl-C to the child process as `SIGINT` where supported, and
   use `taskkill /T` as a fallback for process trees. Test explicitly.
 - **Env var names** are case-insensitive on Windows: the env collision check must compare
@@ -89,8 +89,8 @@ class LamError extends Error {
 | Unit | vitest | no | `packages/*/src/**/*.test.ts` |
 | Plan snapshots | vitest snapshots of Plan JSON + rendered compose.yaml | no | core, runtime-docker |
 | Integration | vitest, tag `@docker` | yes | runtime-docker, catalog conformance |
-| E2E (fake) | spawn built `lam` with `LAM_RUNTIME=fake` | no | `e2e/` |
-| E2E (real) | spawn built `lam` against `examples/` | yes | `e2e/`, tag `@docker` |
+| E2E (fake) | spawn built `lamctl` with `LAM_RUNTIME=fake` | no | `e2e/` |
+| E2E (real) | spawn built `lamctl` against `examples/` | yes | `e2e/`, tag `@docker` |
 | Offline | e2e with network blocked (see stage 09) | yes | `e2e/offline` |
 
 - Integration tests use unique project names (`lam-test-<random>`) and always tear down in

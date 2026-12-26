@@ -1,7 +1,7 @@
 # File formats
 
-LAM reads two files that you write: `lam.yaml`, which describes a project, and `*.lam.yaml`, which
-defines a custom asset. Both are checked strictly. Unknown fields are errors, and LAM reports every
+lamctl reads two files that you write: `lam.yaml`, which describes a project, and `*.lam.yaml`, which
+defines a custom asset. Both are checked strictly. Unknown fields are errors, and lamctl reports every
 problem it finds with its line and column.
 
 ## Editor support
@@ -45,7 +45,7 @@ env:
   only in case count as the same on every operating system.
 - `include` limits these automatic variables. `vars` adds to them or replaces them, in every format.
 - An entry of `vars` that refers to an instance outside the selection is left out, with a notice.
-- `outputs` lists the files [`lam up`](cli.md) writes. Do not edit them.
+- `outputs` lists the files [`lamctl up`](cli.md) writes. Do not edit them.
 
 ### Instances
 
@@ -72,7 +72,7 @@ A seed is loaded once, when the data of the instance is new. Paths are relative 
 | `minio`    | `files`: a folder that is copied into the first bucket                                   |
 
 Scripts reach the container with Unix line endings, whatever your checkout has. Changing them later
-does not touch existing data: [`lam reset`](cli.md) starts over.
+does not touch existing data: [`lamctl reset`](cli.md) starts over.
 
 ### Requirements
 
@@ -89,11 +89,11 @@ assets:
       _requires: { files: storage } # the manifest calls it `files`
 ```
 
-If there is none, some assets bring their own. It is not in `lam.yaml`, but `lam list` shows it as
+If there is none, some assets bring their own. It is not in `lam.yaml`, but `lamctl list` shows it as
 `reports-files (managed by reports)`. It starts and stops with its owner, and its data stays until you
 delete it.
 
-LAM starts what an instance requires first, and refuses to stop or uninstall it while it is in use.
+lamctl starts what an instance requires first, and refuses to stop or uninstall it while it is in use.
 When it has to be replaced, the instances that use it are restarted with it.
 
 ### Asset references
@@ -107,12 +107,12 @@ When it has to be replaced, the instances that use it are restarted with it.
 | Git                               | `git+https://github.com/acme/assets.git#assets/crm@v1.2` |
 | npm                               | `npm:@team/lam-asset-foo@^1`                             |
 
-For built-ins, `@16` selects the version of the software (PostgreSQL 16), not of LAM's manifest.
+For built-ins, `@16` selects the version of the software (PostgreSQL 16), not of lamctl's manifest.
 File paths use forward slashes on every operating system. URLs must not contain credentials.
 
 ## lam.lock
 
-LAM writes this file. Commit it and do not edit it. For every instance it records the exact manifest,
+lamctl writes this file. Commit it and do not edit it. For every instance it records the exact manifest,
 the digests of all files the asset uses, and the digest of each image for `linux/amd64` and
 `linux/arm64`. The same inputs always give the same bytes. It never contains parameters, file
 contents or paths of your computer.
@@ -154,7 +154,7 @@ files:
       mode ${params.mode}
 ```
 
-- An input that does not exist is an error, also inside `{{#if}}`. LAM renders every template with
+- An input that does not exist is an error, also inside `{{#if}}`. lamctl renders every template with
   the default parameters when it reads a manifest, so you find out early.
 - Values are inserted as they are, without HTML escaping, and are never run as template code.
 - Write `\{{` for a literal `{{`.
@@ -169,9 +169,9 @@ in text files become Unix ones.
 spec:
   # Asked for once per user before images are downloaded.
   eula: { id: my-server, url: https://example.com/terms, text: For development only. }
-  # LAM warns when Docker has less memory.
+  # lamctl warns when Docker has less memory.
   dockerMemory: 4Gi
-  # `lam outputs <instance> cert` copies this file out of the container.
+  # `lamctl outputs <instance> cert` copies this file out of the container.
   exports:
     cert: { service: main, path: /data/server.crt, description: the certificate }
 ```
@@ -200,8 +200,8 @@ export default function generate({ params, instance, project, ports }) {
 
 The module cannot import anything, use promises, or read the clock, and has 100 ms to finish.
 
-This runs code on your computer, so LAM only does it for the assets it ships and for those you
-approved. Review the files and pass `--allow-generators` to `lam install` or `lam up`. LAM remembers
+This runs code on your computer, so lamctl only does it for the assets it ships and for those you
+approved. Review the files and pass `--allow-generators` to `lamctl install` or `lamctl up`. lamctl remembers
 this in `~/.lam/config.yaml`, for you only, and asks again when any file of the asset changes.
 `--yes` is not an approval.
 

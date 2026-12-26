@@ -136,7 +136,7 @@ export class GitAssets {
           "LAM_E_LOCK_MISMATCH",
           `${url} does not have the locked commit ${commit.slice(0, 10)} any more`,
           {
-            hint: "its history was rewritten; if that was intended, review the change with lam update",
+            hint: "its history was rewritten; if that was intended, review the change with lamctl update",
           },
         );
       }

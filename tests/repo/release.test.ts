@@ -283,7 +283,7 @@ describe("AC-12.14: the gate", () => {
   it("refuses this repository until the runs are recorded, and says so with its exit code", async () => {
     const dir = await mkdtemp(join(tmpdir(), "lam-gate-"));
     onTestFinished(() => rm(dir, { recursive: true, force: true }));
-    const archive = join(dir, "lam-cli.tgz");
+    const archive = join(dir, "lamctl.tgz");
     await writeTarGz(archive, [{ name: "package/package.json", content: Buffer.from("{}") }]);
     await mkdir(join(dir, "reports"));
     const args = ["--tag", "v0.0.1", "--package", archive, "--reports", join(dir, "reports")];

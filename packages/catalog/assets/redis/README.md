@@ -3,7 +3,7 @@
 In-memory data store and cache.
 
 ```sh
-lam install redis@7 --as cache --with persistence=aof
+lamctl install redis@7 --as cache --with persistence=aof
 ```
 
 ## Parameters
@@ -55,8 +55,8 @@ A copy of the data volume.
 
 - With `persistence: none` the data is gone when the container is replaced or restarted.
 - The user in the URL is `default`, the one Redis itself uses. Some clients, such as `redis-cli`, reject a URL with a password and no user. Without a password the URL is `redis://default:@host:port`.
-- Pass the password yourself when you run a client other than with `lam shell`, for example
-  `lam exec cache -- redis-cli -a <password>`.
+- Pass the password yourself when you run a client other than with `lamctl shell`, for example
+  `lamctl exec cache -- redis-cli -a <password>`.
 - Telemetry and update checks: Redis has none.
 
 ## Upstream licence

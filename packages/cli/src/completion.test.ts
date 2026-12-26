@@ -12,13 +12,13 @@ const complete = async (box: Sandbox, before: string, current = ""): Promise<str
   return stdout.split("\n").filter(Boolean);
 };
 
-describe("lam completion", () => {
+describe("lamctl completion", () => {
   it("AC-11.4: prints a script for each shell", async () => {
     const box = await Sandbox.create();
     expect(COMPLETION_SHELLS).toEqual(["bash", "zsh", "fish", "pwsh"]);
     for (const shell of COMPLETION_SHELLS) {
       const { stdout } = await box.ok("completion", shell);
-      expect(stdout).toContain("lam __complete");
+      expect(stdout).toContain("lamctl __complete");
     }
     expect((await box.lam(["completion", "tcsh"])).stderr).toContain("bash, zsh, fish, pwsh");
   });
@@ -58,9 +58,9 @@ describe("lam completion", () => {
     const { stdout: script } = await box.ok("completion", "bash");
     const answer = (await complete(box, "up", "c")).join("\n");
     // Stands for the program, and shows what it was asked.
-    const test = `lam() { [ "$1 $2 $3" = "__complete --before=up --current=c" ] && printf '%s\\n' "${answer}"; }
+    const test = `lamctl() { [ "$1 $2 $3" = "__complete --before=up --current=c" ] && printf '%s\\n' "${answer}"; }
 ${script}
-COMP_WORDS=(lam up c); COMP_CWORD=2; _lam_complete; echo "\${COMPREPLY[*]}"; complete -p lam`;
+COMP_WORDS=(lamctl up c); COMP_CWORD=2; _lamctl_complete; echo "\${COMPREPLY[*]}"; complete -p lamctl`;
     let output: string;
     try {
       output = execFileSync("bash", ["--noprofile", "--norc"], { input: test, encoding: "utf8" });
@@ -69,6 +69,6 @@ COMP_WORDS=(lam up c); COMP_CWORD=2; _lam_complete; echo "\${COMPREPLY[*]}"; com
       return skip("bash is not installed");
     }
     expect(output).toMatch(/^cache[ \n]crm\n/);
-    expect(output).toContain("-F _lam_complete lam");
+    expect(output).toContain("-F _lamctl_complete lamctl");
   });
 });

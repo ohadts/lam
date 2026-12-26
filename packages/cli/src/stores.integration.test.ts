@@ -42,7 +42,7 @@ describeDocker("image stores", () => {
         machines[store] = machine;
         await machine.write("probe.lam.yaml", ASSET);
         await machine.write("lam.yaml", PROJECT);
-        await machine.run("lam install");
+        await machine.run("lamctl install");
       }),
     );
   }, 180_000);
@@ -55,38 +55,38 @@ describeDocker("image stores", () => {
   it("AC-03.25: .lam is private, and a container without privileges reads its files", async () => {
     await Promise.all(
       stores.map(async (store) => {
-        await machines[store].run(`lam up`);
+        await machines[store].run(`lamctl up`);
         const { stdout } = await machines[store].run(
           "stat -c %a .lam .lam/state.json .lam/compose.yaml",
         );
         expect(stdout.split("\n")).toEqual(["700", "600", "600"]);
-        const logs = await machines[store].run(`lam logs probe`);
+        const logs = await machines[store].run(`lamctl logs probe`);
         expect(logs.stdout).toContain("readable by everyone");
-        await machines[store].run(`lam down`);
+        await machines[store].run(`lamctl down`);
       }),
     );
   });
 
   it("AC-03.21: exec gives the command a terminal when there is one", async () => {
-    await machines.containerd.run(`lam up`);
+    await machines.containerd.run(`lamctl up`);
     const terminal = await machines.containerd.run(
       `script -qec "node /lam/dist/cli.mjs exec probe -- tty" /dev/null </dev/null`,
     );
     expect(terminal.stdout).toContain("/dev/pts/");
-    const pipe = await machines.containerd.run(`lam exec probe -- tty || true`);
+    const pipe = await machines.containerd.run(`lamctl exec probe -- tty || true`);
     expect(pipe.stdout).toContain("not a tty");
-    await machines.containerd.run(`lam down`);
+    await machines.containerd.run(`lamctl down`);
   });
 
   it("AC-03.5: an up without changes takes less than a second on Linux", async () => {
-    await machines.containerd.run(`lam up`);
-    const { stdout, stderr } = await machines.containerd.run(`time -p lam up`);
+    await machines.containerd.run(`lamctl up`);
+    const { stdout, stderr } = await machines.containerd.run(`time -p lamctl up`);
     expect(stdout).toContain("already running");
     expect(Number(/^real (.*)$/m.exec(stderr)?.[1])).toBeLessThan(1);
-    await machines.containerd.run(`lam down`);
+    await machines.containerd.run(`lamctl down`);
   });
 
-  it("AC-04.5: Ctrl-C reaches the program of lam run once, and its exit code counts", async () => {
+  it("AC-04.5: Ctrl-C reaches the program of lamctl run once, and its exit code counts", async () => {
     // Exits with 40 plus the number of signals it got.
     const program = `let count = 0; process.on("SIGINT", () => {
       if (++count === 1) setTimeout(() => process.exit(40 + count), 500); });
@@ -95,7 +95,7 @@ describeDocker("image stores", () => {
     const command = "node /lam/dist/cli.mjs run -- node program.cjs";
     const ready = "until [ -e ready ]; do sleep 0.1; done";
     const setup = "rm -f ready";
-    // A signal for lam alone, as from a process manager.
+    // A signal for lamctl alone, as from a process manager.
     const direct = await machines.containerd.run(
       `${setup}; ${command} & ${ready}; kill -INT $!; wait $!`,
       { reject: false },
@@ -107,7 +107,7 @@ describeDocker("image stores", () => {
       { reject: false },
     );
     expect(terminal.exitCode, terminal.stdout).toBe(41);
-    await machines.containerd.run(`lam down`);
+    await machines.containerd.run(`lamctl down`);
   });
 
   /** Digest of the configuration of each locked image, from manifests that match the lock. */
@@ -127,7 +127,7 @@ describeDocker("image stores", () => {
 
   /** Both containers run, and their images have the locked configuration, says Docker itself. */
   async function checkRunning(machine: NestedDocker, configs: Map<string, string>): Promise<void> {
-    const status = await machine.run("lam status");
+    const status = await machine.run("lamctl status");
     expect(status.stdout, machine.name).toMatch(/probe\/main +running +healthy/);
     expect(status.stdout, machine.name).toMatch(/cache\/main +running +healthy/);
     const { stdout } = await machine.run(
@@ -144,10 +144,10 @@ describeDocker("image stores", () => {
     expect(running.sort(), machine.name).toEqual(expected.map(([, config]) => config).sort());
   }
 
-  /** A client that knows nothing about LAM. */
+  /** A client that knows nothing about lamctl. */
   async function useCache(machine: NestedDocker): Promise<void> {
     const { stdout } = await machine.run(
-      `url=$(lam outputs cache url --show-secrets); redis-cli --no-auth-warning -u $url set greeting hello; redis-cli --no-auth-warning -u $url get greeting`,
+      `url=$(lamctl outputs cache url --show-secrets); redis-cli --no-auth-warning -u $url set greeting hello; redis-cli --no-auth-warning -u $url get greeting`,
     );
     expect(stdout).toBe("OK\nhello");
   }
@@ -164,7 +164,7 @@ describeDocker("image stores", () => {
   it("AC-03.24, AC-09.5, AC-09.8: bundles and archives start offline on both stores", async () => {
     await onBoth(async (machine, store) => {
       await machine.run(
-        "lam cache save; lam bundle -o /home/lam/project.tar; tar -cf /home/lam/archives.tar -C /home/lam/cache images",
+        "lamctl cache save; lamctl bundle -o /home/lam/project.tar; tar -cf /home/lam/archives.tar -C /home/lam/cache images",
       );
       await machine.root(
         `mv /home/lam/project.tar /${store}.tar; mv /home/lam/archives.tar /${store}-images.tar`,
@@ -192,10 +192,10 @@ describeDocker("image stores", () => {
           await machine.write(name, (await machines[store].run(`cat ${name}`)).stdout + "\n");
         }
         await machines[store].copyTo(machine, `/${other[store]}.tar`);
-        const missing = await machine.run("lam up --offline", { reject: false });
+        const missing = await machine.run("lamctl up --offline", { reject: false });
         expect(missing.exitCode, missing.stderr).toBe(6);
-        await machine.run(`lam bundle load /${other[store]}.tar`);
-        await machine.run("lam up --offline");
+        await machine.run(`lamctl bundle load /${other[store]}.tar`);
+        await machine.run("lamctl up --offline");
         await checkRunning(machine, configs);
         await useCache(machine);
       }),
@@ -205,22 +205,22 @@ describeDocker("image stores", () => {
       await execa("docker", ["network", "disconnect", "bridge", machine.name]);
       for (const archive of stores) {
         await removeImages(machine);
-        const missing = await machine.run("lam up --offline", { reject: false });
+        const missing = await machine.run("lamctl up --offline", { reject: false });
         expect(missing.exitCode, `${store} without images`).toBe(6);
-        await machine.run(`lam bundle load /${archive}.tar`);
-        await machine.run("lam up --offline");
+        await machine.run(`lamctl bundle load /${archive}.tar`);
+        await machine.run("lamctl up --offline");
         await checkRunning(machine, configs);
         await useCache(machine);
-        await machine.run("lam down --volumes --yes");
+        await machine.run("lamctl down --volumes --yes");
       }
 
       // Archives of single images, as in /home/lam/.lam/cache/images.
       await removeImages(machine);
       await machine.run(
-        `rm -rf /home/lam/cache; mkdir -p /home/lam/cache; tar -xf /${other[store]}-images.tar -C /home/lam/cache; lam cache load --offline; lam up --offline`,
+        `rm -rf /home/lam/cache; mkdir -p /home/lam/cache; tar -xf /${other[store]}-images.tar -C /home/lam/cache; lamctl cache load --offline; lamctl up --offline`,
       );
       await checkRunning(machine, configs);
-      await machine.run("lam down");
+      await machine.run("lamctl down");
 
       // The right name on other content must not start.
       const name = (
@@ -231,7 +231,7 @@ describeDocker("image stores", () => {
       await machine.run(
         `docker create --name changed ${name} true; docker cp /etc/hostname changed:/changed; docker commit changed wrong; docker rm changed; docker tag wrong ${name}`,
       );
-      const rejected = await machine.run("lam up --offline", { reject: false });
+      const rejected = await machine.run("lamctl up --offline", { reject: false });
       expect(rejected.stderr).toContain("LAM_E_DIGEST_MISMATCH");
       expect(rejected.exitCode).toBe(3);
     });

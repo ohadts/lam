@@ -2,7 +2,7 @@ import type { Protocol } from "../plan/port-probe.js";
 import type { Plan } from "../plan/plan.js";
 import type { ImageMetadataSource } from "../resolve/sources.js";
 
-/** What LAM needs to know about the machine containers run on. */
+/** What lamctl needs to know about the machine containers run on. */
 export interface RuntimeInfo {
   version: string;
   /** Platform of the engine, such as linux/amd64. */
@@ -14,7 +14,7 @@ export interface RuntimeInfo {
 
 export type ContainerStatus = "created" | "running" | "paused" | "restarting" | "exited" | "dead";
 
-/** A container that belongs to a LAM project, as its labels and the runtime describe it. */
+/** A container that belongs to a lamctl project, as its labels and the runtime describe it. */
 export interface ObservedService {
   projectId: string;
   /** `<instance>/<service>` */
@@ -52,7 +52,7 @@ export interface ObservedNetwork {
   projectPath?: string;
 }
 
-/** Resources with LAM labels. Those whose labels are incomplete are only named. */
+/** Resources with lamctl labels. Those whose labels are incomplete are only named. */
 export interface Observation {
   services: ObservedService[];
   volumes: ObservedVolume[];

@@ -63,7 +63,7 @@ export async function setGlobalRegistry(
 async function editGlobalConfig(home: string, edit: (document: Document) => void): Promise<void> {
   const path = join(home, "config.yaml");
   await withSharedFileLock(`${path}.lock`, async () => {
-    // Refuse to change a file LAM cannot read.
+    // Refuse to change a file lamctl cannot read.
     await loadGlobalConfig(home);
     const document = parseDocument((await readTextIfExists(path)) ?? "");
     edit(document);

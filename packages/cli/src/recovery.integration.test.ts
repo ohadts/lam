@@ -7,7 +7,7 @@ import { WEB, dockerProject, page, statusOf } from "./docker-sandbox.test-suppor
 
 const docker = (...args: string[]) => execa("docker", args);
 
-describeDocker("lam up on real containers", () => {
+describeDocker("lamctl up on real containers", () => {
   it("AC-03.7: exits 5 with the last log lines when a service never gets ready", async () => {
     const box = await dockerProject(
       "assets:\n  bad: { use: ./bad.lam.yaml }\n  dead: { use: ./dead.lam.yaml }\n",

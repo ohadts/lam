@@ -1,4 +1,4 @@
-# Used by lam asset test.
+# Used by lamctl asset test.
 with:
   latencyMs: 10
 

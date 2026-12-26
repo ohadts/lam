@@ -13,7 +13,7 @@ export function repositoryOf(ref: string): string {
 }
 
 /**
- * Name LAM gives an image so that it survives `docker save` and `docker load`: neither kind of
+ * Name lamctl gives an image so that it survives `docker save` and `docker load`: neither kind of
  * image store finds an image by its registry digest after that (ADR-122).
  */
 export function localName(ref: string, digest: string): string {
@@ -223,7 +223,7 @@ function fetchFailed(ref: string, output: string): LamError {
     noBuildx ? "LAM_E_RUNTIME_UNAVAILABLE" : "LAM_E_FETCH_FAILED",
     `cannot get the image ${ref}: ${lastLines(output, 2)}`,
     noBuildx
-      ? { hint: "install the Docker buildx plugin, which LAM uses to read image digests" }
+      ? { hint: "install the Docker buildx plugin, which lamctl uses to read image digests" }
       : missing
         ? { hint: "check the name and version; for a private registry, run docker login first" }
         : {},

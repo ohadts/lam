@@ -88,8 +88,8 @@ export function checkDeletions(
     if (left.length > 0 && left.length < deleting.length) {
       throw new LamError(
         "LAM_E_DATA_INCOMPLETE",
-        `${name}: only a part of its data was deleted before LAM was interrupted; still there: ${left.join(", ")}`,
-        { hint: `run lam reset ${name} to delete the rest and start with new data` },
+        `${name}: only a part of its data was deleted before lamctl was interrupted; still there: ${left.join(", ")}`,
+        { hint: `run lamctl reset ${name} to delete the rest and start with new data` },
       );
     }
     if (left.length > 0) untouched.push(name);

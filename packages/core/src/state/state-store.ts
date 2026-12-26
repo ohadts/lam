@@ -10,7 +10,7 @@ export const STATE_DIR = ".lam";
 export type StateInspection =
   | { status: "missing" }
   | { status: "ok"; state: StateFile }
-  /** `unsupported` was written by a newer LAM. */
+  /** `unsupported` was written by a newer lamctl. */
   | { status: "corrupt" | "unsupported" };
 
 /** `.lam/state.json` of one project (specs/03 §4). */
@@ -34,7 +34,7 @@ export class StateStore {
   }
 
   /**
-   * Read the state before changing it. A file LAM cannot use is moved aside, so it is backed up
+   * Read the state before changing it. A file lamctl cannot use is moved aside, so it is backed up
    * exactly once. Only call this while holding the project lock.
    */
   async recover(now = new Date()): Promise<{ state?: StateFile; notice?: string }> {
@@ -44,8 +44,8 @@ export class StateStore {
     const backup = `${this.path}.bak-${now.toISOString().replace(/[:.]/g, "-")}`;
     await retryTransient(() => rename(this.path, backup));
     const reason =
-      inspection.status === "corrupt" ? "was damaged" : "was written by a newer version of lam";
-    return { notice: `state.json ${reason}; it was moved to ${backup} and LAM starts fresh` };
+      inspection.status === "corrupt" ? "was damaged" : "was written by a newer version of lamctl";
+    return { notice: `state.json ${reason}; it was moved to ${backup} and lamctl starts fresh` };
   }
 
   async write(state: StateFile): Promise<void> {

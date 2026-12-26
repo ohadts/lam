@@ -48,7 +48,7 @@ describeDocker("snapshots of PostgreSQL", () => {
     const { code, stderr } = await box.lam(["up"]);
     expect(code).toBe(7);
     expect(stderr).toContain("LAM_E_VOLUME_INCOMPATIBLE");
-    expect(stderr).toContain("lam restore db before-upgrade");
+    expect(stderr).toContain("lamctl restore db before-upgrade");
     expect(await volumesOf(box)).toEqual(before);
 
     await box.write("lam.yaml", old);

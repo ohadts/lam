@@ -24,7 +24,7 @@ export function releaseHeldLocks(): void {
 }
 
 /**
- * Run `action` while holding `.lam/lock.pid`, so that only one lam process changes a project at a
+ * Run `action` while holding `.lam/lock.pid`, so that only one lamctl process changes a project at a
  * time (specs/01 §8). A lock left behind by a process that no longer exists is replaced.
  */
 export async function withProjectLock<Result>(
@@ -145,7 +145,7 @@ async function takeOver(
   const refuse = (owner: number | "unknown"): never => {
     throw new LamError(
       "LAM_E_LOCKED",
-      `another lam process${owner === "unknown" ? "" : ` (pid ${owner})`} is changing the same files`,
+      `another lamctl process${owner === "unknown" ? "" : ` (pid ${owner})`} is changing the same files`,
     );
   };
   /** Refuse a lock in use. Returns whether there is a stale file to remove. */

@@ -1,4 +1,7 @@
-/** npm scope of every LAM package. Kept in one place so a rename stays trivial (ADR-010). */
+/** The published npm package, which is also the name of the command (ADR-184). */
+export const NPM_PACKAGE = "lamctl";
+
+/** Scope of the packages inside this repository, which are never published. */
 export const NPM_SCOPE = "@lam";
 
 /** Version of this package. A test keeps it equal to package.json. */

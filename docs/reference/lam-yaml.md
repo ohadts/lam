@@ -39,7 +39,7 @@ Every field of `lam.yaml`. [File formats](../files.md) explains how they work to
 | Field | Value | Default or required | Meaning |
 | --- | --- | --- | --- |
 | `env` | map |  | The variables your application gets |
-| `env.outputs` | list of map |  | Files LAM writes |
+| `env.outputs` | list of map |  | Files lamctl writes |
 | `env.outputs[].format` | `dotenv`, `shell`, `json`, `spring-properties`, `spring-yaml`, `dotnet-json` | yes | Syntax of the file |
 | `env.outputs[].path` | string | yes | Where to write it, relative to lam.yaml |
 | `env.vars` | map of string or number or boolean |  | Extra or overriding variables |
@@ -56,11 +56,11 @@ Every field of `lam.yaml`. [File formats](../files.md) explains how they work to
 
 | Field | Value | Default or required | Meaning |
 | --- | --- | --- | --- |
-| `settings` | map |  | How LAM behaves in this project |
+| `settings` | map |  | How lamctl behaves in this project |
 | `settings.offline` | boolean |  | Never use the network, as with --offline |
-| `settings.waitTimeout` | string |  | How long lam up waits until a service is ready, such as 2m |
+| `settings.waitTimeout` | string |  | How long lamctl up waits until a service is ready, such as 2m |
 | `settings.bindAddress` | string |  | Address the host ports listen on; default: 127.0.0.1 |
-| `settings.portRange` | list of any value |  | First and last port LAM may choose when the usual one is taken |
+| `settings.portRange` | list of any value |  | First and last port lamctl may choose when the usual one is taken |
 
 ## `mockRecord`
 

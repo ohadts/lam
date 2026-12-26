@@ -22,7 +22,7 @@ async function leftovers(box: Sandbox): Promise<string[]> {
     .filter((path) => path.includes("lam-asset-test-"));
 }
 
-describeDocker("lam asset test", () => {
+describeDocker("lamctl asset test", () => {
   it("AC-10.8: passes for the asset of the example project", async () => {
     const box = await dockerProject("assets: {}\n");
     const steps = await stepsOf(box, repository("examples/lam/assets/legacy-crm.lam.yaml"));

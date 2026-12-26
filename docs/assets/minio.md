@@ -5,7 +5,7 @@
 Object storage with the S3 API.
 
 ```sh
-lam install minio --as storage --with buckets=invoices,uploads
+lamctl install minio --as storage --with buckets=invoices,uploads
 ```
 
 ## Parameters
@@ -66,7 +66,7 @@ A copy of the data volume.
 - Some S3 clients put the bucket in the host name, which cannot work with `127.0.0.1`. Turn on path
   style access, as the Spring settings do.
 - Buckets are created, but never removed.
-- `lam open storage` opens the console. Sign in with `accessKey` and `secretKey`.
+- `lamctl open storage` opens the console. Sign in with `accessKey` and `secretKey`.
 - Telemetry and update checks: none remain. The update check and call home are turned off.
 
 ## Upstream licence

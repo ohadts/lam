@@ -14,7 +14,7 @@ socket.on("message", (query) => {
 });
 socket.bind(53, "${CONTAINER_DNS}", () => appendFileSync("/dns.log", ""));`;
 /**
- * Drops everything that would leave the machine and notes who sent it: the user who runs LAM, the
+ * Drops everything that would leave the machine and notes who sent it: the user who runs lamctl, the
  * Docker daemon, or a container. Loopback, bridges and the socket of Docker stay usable.
  */
 const RULES = `table inet lamtest {

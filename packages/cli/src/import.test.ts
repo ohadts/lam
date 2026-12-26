@@ -29,7 +29,7 @@ function chooser(box: Sandbox, answer: (options: readonly ChoiceOption[]) => str
 const preselected = (options: readonly ChoiceOption[]): string[] =>
   options.filter(({ selected }) => selected).map(({ value }) => value);
 
-describe("lam init --interactive", () => {
+describe("lamctl init --interactive", () => {
   it("AC-11.1: selects what a Spring project uses", async () => {
     const box = await Sandbox.create("Orders");
     await box.write("pom.xml", "<project/>");
@@ -110,7 +110,7 @@ services:
 volumes: { pg: {}, rules: {} }
 `;
 
-describe("lam import compose", () => {
+describe("lamctl import compose", () => {
   it("AC-11.2: turns known images into assets of the catalog and others into files", async () => {
     const box = await Sandbox.create();
     await box.write("docker-compose.yml", COMPOSE);
@@ -134,7 +134,7 @@ describe("lam import compose", () => {
     expect(manifest).toMatch(/mounts:\n +- source: \.\/tax\n +target: \/etc\/tax/);
     expect(manifest).toContain("interval: 5s");
     for (const text of [
-      "Tax_Service: called tax-service in LAM",
+      "Tax_Service: called tax-service in lamctl",
       "db: variables without a parameter in postgres: PGDATA",
       "db: use seed: in lam.yaml for ./init",
       "tax-service: no value for API_KEY",

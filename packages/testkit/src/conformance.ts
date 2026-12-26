@@ -284,7 +284,7 @@ async function manifestOf(folder: string): Promise<AssetManifest> {
 
 let count = 0;
 
-/** A temporary project that goes through the same steps as `lam up` and `lam down`. */
+/** A temporary project that goes through the same steps as `lamctl up` and `lamctl down`. */
 class Project {
   readonly root: string;
   readonly dir: string;
@@ -380,7 +380,7 @@ class Project {
     return { project, plan, ports, gate, observed, volumes, instance };
   }
 
-  /** Save the data as `lam snapshot` does. Leaves the containers stopped when it copies volumes. */
+  /** Save the data as `lamctl snapshot` does. Leaves the containers stopped when it copies volumes. */
   async snapshot(runtime: Runtime): Promise<void> {
     const { plan, gate, observed, volumes, instance } = await this.#prepare(runtime);
     const { strategy } = instance.snapshot;

@@ -31,9 +31,9 @@ export const RUNTIME_ID = "docker-compose";
 const STOP_TIMEOUT = "10";
 
 export interface DockerRuntimeOptions extends DockerOptions {
-  /** Folder for image manifests, below the cache of LAM. */
+  /** Folder for image manifests, below the cache of lamctl. */
   imageCacheDir: string;
-  /** Added to everything the runtime creates. Used by LAM's own tests. */
+  /** Added to everything the runtime creates. Used by lamctl's own tests. */
   labels?: Readonly<Record<string, string>>;
 }
 
@@ -132,7 +132,7 @@ export class DockerRuntime implements Runtime {
         projectId: labels![LABEL.project]!,
         key: `${instance}/${volume}`,
         name,
-        // Volumes of earlier versions of LAM have no label for this.
+        // Volumes of earlier versions of lamctl have no label for this.
         id: labels![LABEL.volumeId] ?? `${name}@${created}`,
         ...optional("compatibility", labels![LABEL.compatibility]),
         ...optional("projectPath", labels![LABEL.path]),

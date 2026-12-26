@@ -1,7 +1,7 @@
 {
   "name": "@lam/testkit",
   "version": "1.0.0",
-  "description": "LAM test helpers",
+  "description": "lamctl test helpers",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {

@@ -111,7 +111,7 @@ export async function update(
       }
       return [name];
     });
-    if (updated.length > 0) reporter.success(`updated ${updated.join(", ")}; run lam up`);
+    if (updated.length > 0) reporter.success(`updated ${updated.join(", ")}; run lamctl up`);
     else reporter.success("everything is up to date");
     reporter.result({ updated, lockChanged, changes: updates }, "");
   });

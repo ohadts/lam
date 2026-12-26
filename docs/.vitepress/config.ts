@@ -15,7 +15,7 @@ const assets = readdirSync(`${docs}assets`)
   }));
 
 export default defineConfig({
-  title: "LAM",
+  title: "lamctl",
   description: "Everything your project needs, on your own computer",
   base: process.env.DOCS_BASE ?? "/",
   // GitHub shows README.md, the site needs an index.
@@ -79,7 +79,7 @@ export default defineConfig({
       {
         text: "The project",
         items: [
-          { text: "Where LAM runs", link: "/support-matrix" },
+          { text: "Where lamctl runs", link: "/support-matrix" },
           { text: "Roadmap", link: "/roadmap" },
           { text: "Release checklist", link: "/release-checklist" },
         ],

@@ -69,7 +69,7 @@ const recorded = (secret: string): RawStub => ({
   },
 });
 
-/** Behaves like WireMock, as far as LAM talks to it. */
+/** Behaves like WireMock, as far as lamctl talks to it. */
 class FakeAdmin implements HttpMockAdmin {
   recording: string | undefined;
   raw: RawStub[] = [];
@@ -152,7 +152,7 @@ const fixtures = async (box: Sandbox) =>
       .filter(([path]) => path.includes("/lam/mocks/")),
   );
 
-describe("lam mock record and replay", () => {
+describe("lamctl mock record and replay", () => {
   it("records the target of lam.yaml, and saves it without secrets", async () => {
     const { box, admin } = await project();
     const { stdout } = await box.ok("mock", "record", "payments-api", "--json");
@@ -239,13 +239,13 @@ describe("lam mock record and replay", () => {
     const { box, admin } = await project();
     await box.ok("mock", "record", "payments-api");
     const { stderr } = await box.ok("up", "--offline");
-    expect(stderr).toContain("lam is offline");
+    expect(stderr).toContain("lamctl is offline");
     expect(admin.recording).toBeUndefined();
     expect(await modeOf(box)).toBe("replay");
     expect(await fixtures(box)).toEqual({});
   });
 
-  it("AC-07.11: a recording ends with its container, and goes on during lam up", async () => {
+  it("AC-07.11: a recording ends with its container, and goes on during lamctl up", async () => {
     const { box, admin } = await project();
     await box.ok("mock", "record", "payments-api");
     expect((await box.ok("up")).stderr).toContain("payments-api is recording");
@@ -309,7 +309,7 @@ describe("lam mock record and replay", () => {
   });
 });
 
-describe("lam mock requests", () => {
+describe("lamctl mock requests", () => {
   const request = {
     url: "/v1/charge?key=raw-secret-1",
     method: "POST",
@@ -362,7 +362,7 @@ describe("names of variables", () => {
     );
   });
 
-  it("the folders for mocks are created by lam up, not by a preview", async () => {
+  it("the folders for mocks are created by lamctl up, not by a preview", async () => {
     const { box } = await project();
     await box.ok("install");
     await box.ok("up", "--dry-run");
@@ -409,7 +409,7 @@ describe("API descriptions from the internet", () => {
     expect(main[1]).toMatch(/"\$ref": "ref-[0-9a-f]{12}\.json"/);
   });
 
-  it("AC-07.12: accepts changed bytes only with lam update", async () => {
+  it("AC-07.12: accepts changed bytes only with lamctl update", async () => {
     const documents = { "/api.yaml": ROOT, "/parts/pets.yaml": PETS };
     const { base } = await server(documents);
     const { box } = await withSpec(base);
@@ -424,7 +424,7 @@ describe("API descriptions from the internet", () => {
     const { code, stderr } = await box.lam(["up"]);
     expect(code).toBe(3);
     expect(stderr).toContain("LAM_E_DIGEST_MISMATCH");
-    expect(stderr).toContain("lam update");
+    expect(stderr).toContain("lamctl update");
     const { stdout } = await box.ok("update", "pets", "--json");
     expect(JSON.parse(stdout)).toEqual({ updated: ["pets"], lockChanged: true, changes: [] });
     await box.ok("up");

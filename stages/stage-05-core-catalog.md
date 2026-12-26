@@ -9,7 +9,7 @@
    `postgres` (upgrade the stage 02 placeholder), `redis` (upgrade), `mysql`, `mongo`, `rabbitmq`, `kafka`, `mailpit`, `minio`, `keycloak`.
 3. `requires` / managed dependency support in planner (specs/04 §4). No core asset strictly needs it, but rabbitmq's definitions generator and the stage 08 Azure assets will. Build it here and test it with a fixture.
 4. The generator runtime (specs/04 §5) with vm context, timeout and trust rules; rabbitmq `definitions.json` is its first real use.
-5. `lam search` shows tags and descriptions; `lam info <asset>` renders params and outputs as tables.
+5. `lamctl search` shows tags and descriptions; `lamctl info <asset>` renders params and outputs as tables.
 6. Image tag verification script `pnpm catalog:check-images`: for each asset, checks that the pinned tag exists for amd64 and arm64 (`docker manifest inspect`) and prints a report. It runs in the integration CI job.
 
 ## Additional deliverables

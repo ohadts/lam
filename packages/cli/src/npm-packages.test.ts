@@ -67,7 +67,7 @@ describe("npm packages", () => {
 describe("built-ins of earlier releases", () => {
   it("AC-10.15: come from the released package, and then from the cache", TIMEOUT, async () => {
     const box = await Sandbox.project("assets: { main: { use: db } }\n");
-    const server = await PackageServer.start(box);
+    const server = await PackageServer.start(box, { isDefault: true });
     const extra = "  generator: ./generate.mjs\n";
     const old = {
       "asset.lam.yaml": manifest("db", "1.0.0", { extra }),
@@ -91,14 +91,14 @@ describe("built-ins of earlier releases", () => {
     const released = {
       manifest: identity.digest,
       files,
-      package: { name: "@lam/cli", version: "1.0.0" },
+      package: { name: "lamctl", version: "1.0.0" },
     };
     box.services.releaseIndex = { indexVersion: 1, assets: { db: { "1.0.0": released } } };
     await inCatalog({
       "asset.lam.yaml": manifest("db", "2.0.0", { extra }),
       "generate.mjs": 'export default () => ({ files: [], env: { FROM: "new" } });\n',
     });
-    await server.publish("@lam/cli", "1.0.0", {
+    await server.publish("lamctl", "1.0.0", {
       "pwned.js": 'require("fs").writeFileSync("pwned", "")',
       ...Object.fromEntries(
         Object.entries(old).map(([path, text]) => [`dist/assets/db/${path}`, text]),

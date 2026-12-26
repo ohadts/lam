@@ -166,7 +166,7 @@ describe("AC-02.14: built-ins across CLI releases", () => {
           "1.0.0": {
             manifest: entry.manifest.digest,
             files: entry.files,
-            package: { name: "@lam/cli", version: "1.0.0" },
+            package: { name: "lamctl", version: "1.0.0" },
           },
         },
       },
@@ -201,7 +201,7 @@ describe("AC-02.14: built-ins across CLI releases", () => {
       "package/dist/assets/db/asset.lam.yaml": manifestText(),
     };
     space.resolverOptions.cache = new ManifestCache(join(space.home, "empty"));
-    space.resolverOptions.npm = new FakeNpm({ "@lam/cli": { "1.0.0": packed } });
+    space.resolverOptions.npm = new FakeNpm({ lamctl: { "1.0.0": packed } });
     await expect(lockProject(space.input(yaml, lock))).resolves.toMatchObject({ lock });
     expect(space.gate.requests).toBe(1);
     packed["package/dist/assets/db/asset.lam.yaml"] = manifestText({ extra: "  ui: null" });
@@ -240,7 +240,7 @@ describe("AC-02.14: built-ins across CLI releases", () => {
     });
     await expect(attempt(edited({ version: "3.0.0" }))).rejects.toMatchObject({
       ...mismatch,
-      hint: "upgrade lam",
+      hint: "upgrade lamctl",
     });
   });
 });

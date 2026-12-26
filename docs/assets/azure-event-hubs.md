@@ -5,12 +5,12 @@
 Event hubs over AMQP and the Kafka protocol, with the emulator of Microsoft.
 
 ```sh
-lam install azure-event-hubs --as events
+lamctl install azure-event-hubs --as events
 ```
 
 ## Accepting the licence
 
-The images may only be used after accepting the licence of Microsoft. `lam` asks once per person and
+The images may only be used after accepting the licence of Microsoft. `lamctl` asks once per person and
 machine, and remembers the answer in `~/.lam/config.yaml`. Without a terminal, such as in CI, set
 `LAM_ACCEPT_EULA=azure-event-hubs` after reading it. `--yes` does not accept licences.
 
@@ -36,7 +36,7 @@ The consumer group `$Default` always exists.
 
 ## Storage
 
-The emulator keeps its metadata in Azurite. LAM adds a private instance, unless the project has an
+The emulator keeps its metadata in Azurite. lamctl adds a private instance, unless the project has an
 `azurite` instance already, which is then shared. To choose one of several:
 
 ```yaml
@@ -94,7 +94,7 @@ None. The emulator loses all events when it stops.
 
 - Kafka clients can only produce and consume. Admin and Streams APIs do not work.
 - Checkpoint stores of your application need a container in Azurite; declare it there.
-- Docker should have at least 2 GB of memory. LAM warns when it has less.
+- Docker should have at least 2 GB of memory. lamctl warns when it has less.
 - Telemetry and update checks: none remain that Microsoft documents a switch for. The licence of the
   emulator says what may be sent to Microsoft.
 

@@ -11,7 +11,7 @@ A JSON Schema generated from the zod schema is published at
 ## 1. Full example
 
 ```yaml
-# yaml-language-server: $schema=https://unpkg.com/@lam/cli@1/schema/asset.v1.json
+# yaml-language-server: $schema=https://unpkg.com/lamctl@1/schema/asset.v1.json
 apiVersion: lam.dev/v1
 kind: Asset
 metadata:
@@ -21,7 +21,7 @@ metadata:
   description: Relational database.
   tags: [database, sql]
   homepage: https://www.postgresql.org
-  license: PostgreSQL               # license of the upstream image/software, shown in `lam info`
+  license: PostgreSQL               # license of the upstream image/software, shown in `lamctl info`
   maintainers: [lam-core]
 
 spec:
@@ -56,7 +56,7 @@ spec:
           template: |                # inline template, rendered by the planner into .lam/generated
             {{#each params.databases}}{{#unless @first}}CREATE DATABASE "{{this}}";{{/unless}}{{/each}}
             {{#each params.extensions}}CREATE EXTENSION IF NOT EXISTS "{{this}}";{{/each}}
-      readiness:                     # LAM's own probe (in addition to any image HEALTHCHECK)
+      readiness:                     # lamctl's own probe (in addition to any image HEALTHCHECK)
         exec: ["pg_isready", "-U", "${params.user}", "-d", "${params.databases[0]}"]
         interval: 1s
         timeout: 3s
@@ -89,11 +89,11 @@ spec:
     dotnet:
       ConnectionStrings:Default: "Host=${outputs.host};Port=${outputs.port};Database=${outputs.database};Username=${outputs.user};Password=${outputs.password}"
 
-  shell:                             # used by `lam shell`
+  shell:                             # used by `lamctl shell`
     service: main
     command: ["psql", "-U", "${params.user}", "-d", "${params.databases[0]}"]
 
-  ui: null                           # or { service, port, path } — used by `lam open`
+  ui: null                           # or { service, port, path } — used by `lamctl open`
 
   data:
     seed:                            # how project-provided seed content is applied
@@ -188,14 +188,14 @@ with its own tokenizer/parser; fully unit-tested.
   `if`, `unless`, `json`, `eq`) — interpolation `${}` is applied first, then Handlebars.
   See ADR-009 for the Handlebars dependency.
 
-## 3. Validation (`lam asset validate`)
+## 3. Validation (`lamctl asset validate`)
 
 Schema-level (zod) plus semantic checks:
 - every `${…}` reference resolves for default parameters;
 - port and volume names unique per service; service names unique;
   > NOTE (ADR-112): port names are unique per asset.
 - `dependsOn` graph acyclic; outputs graph acyclic;
-- `secret: true` outputs and derived values are masked in `lam info` unless explicitly revealed;
+- `secret: true` outputs and derived values are masked in `lamctl info` unless explicitly revealed;
 - images use explicit tags (no implicit `latest` unless `allowLatest: true` with a warning);
 - at least one readiness probe per service that exposes ports;
 - `files[].template` renders for default params.
@@ -207,14 +207,14 @@ spec:
   requires:
     - as: storage                     # local alias
       asset: azurite                  # asset type that must be present in the project…
-      autoInstall: true               # …or LAM adds a hidden managed instance `<instance>-storage`
+      autoInstall: true               # …or lamctl adds a hidden managed instance `<instance>-storage`
   services:
     main:
       env:
         BLOB_SERVER: "${requires.storage.service.blob.host}"
 ```
 
-- Managed dependency instances are shown in `lam list` as `bus-storage (managed by bus)` and
+- Managed dependency instances are shown in `lamctl list` as `bus-storage (managed by bus)` and
   are removed with their parent.
 - Users can satisfy a requirement with an existing instance via lam.yaml:
   `with: { _requires: { storage: shared-azurite } }`.
@@ -262,7 +262,7 @@ copied digest or identical generator in a file, Git or npm asset never bypasses 
 - `metadata.version` is semver for the manifest. Breaking changes to parameters or outputs
   → major bump. lam.lock records it.
 - `apiVersion: lam.dev/v1` is the manifest *format* version. Unknown apiVersion → error
-  with "upgrade lam" hint.
+  with "upgrade lamctl" hint.
 
 ## 7. Data safety
 

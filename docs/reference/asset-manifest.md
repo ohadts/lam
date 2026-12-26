@@ -25,7 +25,7 @@ Every field of `*.lam.yaml`. Start with [Writing assets](../custom-assets.md).
 | `metadata.version` | string | yes | Version of the asset itself, not of the software in it |
 | `metadata.title` | string |  | Name for people |
 | `metadata.description` | string |  | One sentence about what it is for |
-| `metadata.tags` | list of string |  | Words lam search finds it by |
+| `metadata.tags` | list of string |  | Words lamctl search finds it by |
 | `metadata.homepage` | string |  | Where to read more |
 | `metadata.license` | string |  | Licence of the software it runs |
 | `metadata.maintainers` | list of string |  | Whom to ask |
@@ -124,7 +124,7 @@ Every field of `*.lam.yaml`. Start with [Writing assets](../custom-assets.md).
 | `spec.services.<name>.readiness.allOf[].log.pattern` | string | yes | Regular expression |
 | `spec.services.<name>.readiness.interval` | string | `"1s"` | Time between two checks |
 | `spec.services.<name>.readiness.timeout` | string | `"3s"` | Time one check may take |
-| `spec.services.<name>.readiness.retries` | integer | `60` | Failed checks until lam up gives up |
+| `spec.services.<name>.readiness.retries` | integer | `60` | Failed checks until lamctl up gives up |
 | `spec.services.<name>.readiness.startPeriod` | string | `"0s"` | Time at the start in which failures do not count |
 | `spec.services.<name>.resources` | map |  | Limits of the container |
 | `spec.services.<name>.resources.memory` | string |  | Memory the container may use, such as 512m |
@@ -136,17 +136,17 @@ Every field of `*.lam.yaml`. Start with [Writing assets](../custom-assets.md).
 | --- | --- | --- | --- |
 | `spec.outputs` | map |  | What others can use, such as addresses and credentials |
 | `spec.outputs.<name>.value` | string or number or boolean | yes | The value, usually with expressions |
-| `spec.outputs.<name>.secret` | boolean | `false` | Hide the value wherever LAM shows it |
-| `spec.outputs.<name>.description` | string |  | One sentence for lam info |
+| `spec.outputs.<name>.secret` | boolean | `false` | Hide the value wherever lamctl shows it |
+| `spec.outputs.<name>.description` | string |  | One sentence for lamctl info |
 
 ## `spec.exports`
 
 | Field | Value | Default or required | Meaning |
 | --- | --- | --- | --- |
-| `spec.exports` | map |  | Files in a container that `lam outputs &lt;instance> &lt;name>` copies to this machine |
+| `spec.exports` | map |  | Files in a container that `lamctl outputs &lt;instance> &lt;name>` copies to this machine |
 | `spec.exports.<name>.service` | string | yes | Service that has the file |
 | `spec.exports.<name>.path` | string | yes | Path in the container |
-| `spec.exports.<name>.description` | string |  | One sentence for lam info |
+| `spec.exports.<name>.description` | string |  | One sentence for lamctl info |
 
 ## `spec.env`
 
@@ -154,8 +154,8 @@ Every field of `*.lam.yaml`. Start with [Writing assets](../custom-assets.md).
 | --- | --- | --- | --- |
 | `spec.env` | map |  | Variables the application gets, by format |
 | `spec.env.common` | map of string or number or boolean |  | In every format that has no block of its own |
-| `spec.env.dotenv` | map of string or number or boolean |  | In dotenv files and lam run |
-| `spec.env.shell` | map of string or number or boolean |  | For lam env --format shell |
+| `spec.env.dotenv` | map of string or number or boolean |  | In dotenv files and lamctl run |
+| `spec.env.shell` | map of string or number or boolean |  | For lamctl env --format shell |
 | `spec.env.json` | map of string or number or boolean |  | In JSON |
 | `spec.env.spring` | map of string or number or boolean |  | Properties for Spring Boot |
 | `spec.env.dotnet` | map of string or number or boolean |  | Settings for .NET |
@@ -164,7 +164,7 @@ Every field of `*.lam.yaml`. Start with [Writing assets](../custom-assets.md).
 
 | Field | Value | Default or required | Meaning |
 | --- | --- | --- | --- |
-| `spec.shell` | map or null |  | What lam shell runs |
+| `spec.shell` | map or null |  | What lamctl shell runs |
 | `spec.shell.service` | string | yes | Service to run it in |
 | `spec.shell.command` | list of string | yes | Program with arguments |
 
@@ -172,7 +172,7 @@ Every field of `*.lam.yaml`. Start with [Writing assets](../custom-assets.md).
 
 | Field | Value | Default or required | Meaning |
 | --- | --- | --- | --- |
-| `spec.ui` | map or null |  | What lam open shows |
+| `spec.ui` | map or null |  | What lamctl open shows |
 | `spec.ui.service` | string | yes | Service with the page |
 | `spec.ui.port` | string | yes | Name of the port |
 | `spec.ui.path` | string | `"/"` | Path of the page |
@@ -273,9 +273,9 @@ Every field of `*.lam.yaml`. Start with [Writing assets](../custom-assets.md).
 | `enum` | list of any value |  | All allowed values |
 | `items` | any value |  | Schema of the items of an array |
 | `properties` | map of [Parameter](#parameter) |  | Schemas of the fields of an object |
-| `description` | string |  | One sentence for lam info |
+| `description` | string |  | One sentence for lamctl info |
 | `minimum` | number |  | Smallest number |
 | `maximum` | number |  | Largest number |
 | `pattern` | string |  | Regular expression a text has to match |
 | `required` | boolean |  | The user has to set it |
-| `secret` | boolean |  | Hide the value wherever LAM shows it |
+| `secret` | boolean |  | Hide the value wherever lamctl shows it |

@@ -159,7 +159,7 @@ export class ApiDescriptions {
     const digest = digestBytes(bytes);
     if (locked && digest !== locked.digest) {
       throw new LamError("LAM_E_DIGEST_MISMATCH", `${shown(url)} has changed since it was locked`, {
-        hint: "review the change, then run lam update <instance> to accept it",
+        hint: "review the change, then run lamctl update <instance> to accept it",
       });
     }
     await writeFileAtomic(specFile(this.#specsDir, digest), bytes);

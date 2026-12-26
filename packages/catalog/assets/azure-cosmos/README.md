@@ -3,13 +3,13 @@
 Cosmos DB with the NoSQL API and its Data Explorer, with the Linux emulator of Microsoft.
 
 ```sh
-lam install azure-cosmos --as cosmos
-lam open cosmos
+lamctl install azure-cosmos --as cosmos
+lamctl open cosmos
 ```
 
 ## Accepting the licence
 
-The images may only be used after accepting the licence of Microsoft. `lam` asks once per person and
+The images may only be used after accepting the licence of Microsoft. `lamctl` asks once per person and
 machine, and remembers the answer in `~/.lam/config.yaml`. Without a terminal, such as in CI, set
 `LAM_ACCEPT_EULA=azure-cosmos` after reading it. `--yes` does not accept licences.
 
@@ -48,7 +48,7 @@ assets:
 | `connectionString` |  |
 
 The key is published by Microsoft and the same for everyone, so it is no secret.
-`lam outputs cosmos cert` copies the certificate for `https` and prints where it is.
+`lamctl outputs cosmos cert` copies the certificate for `https` and prints where it is.
 
 ## Env vars
 
@@ -84,10 +84,10 @@ A copy of the data volume.
 - With `https`, clients have to trust the certificate. The guide
   "Azure locally" (`docs/azure.md`) shows it for Java. The certificate is part of the image, valid for a
   year, and the same for everyone, so trust it in development only.
-- Docker should have at least 3 GB of memory. LAM warns when it has less.
+- Docker should have at least 3 GB of memory. lamctl warns when it has less.
 - The emulator covers only part of Cosmos DB. Microsoft keeps a
   [list of features](https://learn.microsoft.com/azure/cosmos-db/emulator-linux#feature-support).
-- Telemetry and update checks: none remain. The emulator sends usage data by default; LAM turns that
+- Telemetry and update checks: none remain. The emulator sends usage data by default; lamctl turns that
   off.
 
 ## Upstream licence

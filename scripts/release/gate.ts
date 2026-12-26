@@ -1,7 +1,7 @@
 /**
  * Decides whether a version may be published (specs/06 §9). It never publishes anything itself.
  *
- *   tsx --conditions lam-source scripts/release/gate.ts --tag v1.0.0 --package lam-cli-1.0.0.tgz \
+ *   tsx --conditions lam-source scripts/release/gate.ts --tag v1.0.0 --package lamctl-1.0.0.tgz \
  *     --reports <folder with the JSON reports of vitest>
  */
 import { readFileSync, readdirSync } from "node:fs";

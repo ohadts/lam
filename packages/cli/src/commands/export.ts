@@ -14,7 +14,7 @@ import { exportCompose } from "@lam/runtime-docker";
 import { confirm } from "../confirm.js";
 import { type Context, createToolbox, openProject, previewState, readLock } from "../context.js";
 
-/** Write a Compose file that starts the project without LAM (specs/02). Needs no Docker. */
+/** Write a Compose file that starts the project without lamctl (specs/02). Needs no Docker. */
 export async function exportToCompose(
   context: Context,
   { output }: { output?: string },
@@ -104,7 +104,7 @@ async function copyTree(source: string, target: string): Promise<void> {
     return;
   }
   await mkdir(target, { recursive: true });
-  // Folders LAM creates for the user may not be there yet.
+  // Folders lamctl creates for the user may not be there yet.
   if ((await pathKind(source)) === undefined) return;
   for (const name of await readdir(source)) await copyTree(join(source, name), join(target, name));
 }

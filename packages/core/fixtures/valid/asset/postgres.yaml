@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://unpkg.com/@lam/cli@1/schema/asset.v1.json
+# yaml-language-server: $schema=https://unpkg.com/lamctl@1/schema/asset.v1.json
 apiVersion: lam.dev/v1
 kind: Asset
 metadata:
@@ -8,7 +8,7 @@ metadata:
   description: Relational database.
   tags: [database, sql]
   homepage: https://www.postgresql.org
-  license: PostgreSQL               # license of the upstream image/software, shown in `lam info`
+  license: PostgreSQL               # license of the upstream image/software, shown in `lamctl info`
   maintainers: [lam-core]
 
 spec:
@@ -43,7 +43,7 @@ spec:
           template: |                # inline template, rendered by the planner into .lam/generated
             {{#each params.databases}}{{#unless @first}}CREATE DATABASE "{{this}}";{{/unless}}{{/each}}
             {{#each params.extensions}}CREATE EXTENSION IF NOT EXISTS "{{this}}";{{/each}}
-      readiness:                     # LAM's own probe (in addition to any image HEALTHCHECK)
+      readiness:                     # lamctl's own probe (in addition to any image HEALTHCHECK)
         exec: ["pg_isready", "-U", "${params.user}", "-d", "${params.databases[0]}"]
         interval: 1s
         timeout: 3s
@@ -76,11 +76,11 @@ spec:
     dotnet:
       ConnectionStrings:Default: "Host=${outputs.host};Port=${outputs.port};Database=${outputs.database};Username=${outputs.user};Password=${outputs.password}"
 
-  shell:                             # used by `lam shell`
+  shell:                             # used by `lamctl shell`
     service: main
     command: ["psql", "-U", "${params.user}", "-d", "${params.databases[0]}"]
 
-  ui: null                           # or { service, port, path } — used by `lam open`
+  ui: null                           # or { service, port, path } — used by `lamctl open`
 
   data:
     seed:                            # how project-provided seed content is applied

@@ -57,7 +57,7 @@ async function examine(box: Sandbox, ...flags: string[]) {
 const statuses = (checks: Record<string, Check>, status: Check["status"]) =>
   Object.values(checks).flatMap((check) => (check.status === status ? [check.id] : []));
 
-describe("lam doctor", () => {
+describe("lamctl doctor", () => {
   it("AC-09.6: has nothing to say about a project that runs", async () => {
     const box = await project();
     await box.ok("pull");
@@ -107,7 +107,7 @@ describe("lam doctor", () => {
     expect(outdated.checks.lock).toMatchObject({
       status: "fail",
       code: "LAM_E_LOCK_MISMATCH",
-      hint: "run lam install",
+      hint: "run lamctl install",
     });
     expect(outdated.code).toBe(3);
     await rm(join(box.dir, "lam.lock"));
@@ -134,26 +134,28 @@ describe("lam doctor", () => {
     const { code, checks } = await examine(box);
     expect(statuses(checks, "warn").sort()).toEqual(["generated-files", "images", "process-lock"]);
     expect(checks["process-lock"]!.message).toContain("pid 999999999");
-    expect(checks["process-lock"]!.hint).toContain("lam up");
+    expect(checks["process-lock"]!.hint).toContain("lamctl up");
     expect(checks["generated-files"]).toMatchObject({
       message: "generated files of api/main are missing or changed",
-      hint: "run lam up, which writes them again",
+      hint: "run lamctl up, which writes them again",
     });
     expect(code).toBe(0);
     await box.ok("up");
     expect(statuses((await examine(box)).checks, "warn")).toEqual(["images"]);
     await box.write(".lam/lock.pid", `${process.pid}\n`);
-    expect((await examine(box)).checks["process-lock"]!.message).toContain("another lam process");
+    expect((await examine(box)).checks["process-lock"]!.message).toContain(
+      "another lamctl process",
+    );
   });
 
-  it("missing images matter when lam is offline", async () => {
+  it("missing images matter when lamctl is offline", async () => {
     const box = await project();
     await box.ok("install");
     box.runtime.localImages.clear();
     const online = await examine(box);
     expect(online.checks.images).toMatchObject({
       status: "warn",
-      hint: "run lam pull while online",
+      hint: "run lamctl pull while online",
     });
     expect(online.code).toBe(0);
     const offline = await examine(box, "--offline");

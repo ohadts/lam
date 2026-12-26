@@ -44,7 +44,7 @@ export async function packCli(folder: string): Promise<string> {
   // The shell finds pnpm on Windows, where it is a script. Nothing in it comes from outside.
   await execa("pnpm run build", { cwd, shell: true });
   await execa("pnpm", ["pack", "--pack-destination", resolve(folder)], { cwd });
-  const found = (await readdir(folder)).filter((name) => /^lam-cli-.*\.tgz$/.test(name));
+  const found = (await readdir(folder)).filter((name) => /^lamctl-.*\.tgz$/.test(name));
   if (found.length !== 1) throw new Error(`expected one package in ${folder}, not ${found.length}`);
   return join(folder, found[0]!);
 }

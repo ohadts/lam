@@ -1,4 +1,4 @@
-# Contributing to LAM
+# Contributing to lamctl
 
 ## Setup
 
@@ -21,7 +21,7 @@ Workspace packages are used from their TypeScript source during development, so 
 | `pnpm format`           | Format with prettier                                                        |
 | `pnpm test:unit`        | Unit tests, plus checks on the repository itself (`tests/repo`)             |
 | `pnpm test:integration` | Tests that need Docker, skipped when it is not available                    |
-| `pnpm test:e2e`         | Build, then test the `lam` binary without Docker                            |
+| `pnpm test:e2e`         | Build, then test the `lamctl` binary without Docker                         |
 | `pnpm test:smoke`       | Real-Docker tests to run on a developer machine before a release            |
 
 Run `pnpm generate` after changing a schema or an error code. It rewrites `packages/core/schema` and

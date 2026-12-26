@@ -36,7 +36,7 @@ describe("failures", () => {
       code: 3,
       stdout: "",
       stderr: expect.stringMatching(
-        /^[x✖] LAM_E_PROJECT_NOT_FOUND: .+\n {2}why: {2}commands work on the project of the current folder\n {2}hint: run lam init .+\n$/,
+        /^[x✖] LAM_E_PROJECT_NOT_FOUND: .+\n {2}why: {2}commands work on the project of the current folder\n {2}hint: run lamctl init .+\n$/,
       ) as string,
     });
   });
@@ -45,7 +45,7 @@ describe("failures", () => {
     const reasons = Object.entries(REASONS);
     expect(reasons).toHaveLength(15);
     for (const [code, reason] of reasons) {
-      expect(reason, code).toMatch(/^[a-z].*[^.]$|^LAM .*[^.]$/);
+      expect(reason, code).toMatch(/^[a-z].*[^.]$|^lamctl .*[^.]$/);
       const { hint } = ERROR_CODES[code as LamErrorCode];
       expect(reason).not.toBe(hint);
     }

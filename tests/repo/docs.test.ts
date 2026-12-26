@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   type Command,
   ERROR_CODES,
-  NPM_SCOPE,
+  NPM_PACKAGE,
   catalogAssets,
   documentedCommands,
   renderDocs,
@@ -37,8 +37,8 @@ function commandLines(text: string): string[] {
   return [...blocks, ...inline].flatMap((line) => {
     // Also inside $(…), and before a pipe or a comment.
     const [, call] =
-      /(?:^|\$\(|["'] ?)\s*(lam(?: [^|>#)&;]*)?)(?:$|[|>#)&;'"])/.exec(line.trim()) ?? [];
-    return call === undefined || /^lam [A-Z]/.test(call) ? [] : [call.trim()];
+      /(?:^|\$\(|["'] ?)\s*(lamctl(?: [^|>#)&;]*)?)(?:$|[|>#)&;'"])/.exec(line.trim()) ?? [];
+    return call === undefined || /^lamctl [A-Z]/.test(call) ? [] : [call.trim()];
   });
 }
 
@@ -104,14 +104,14 @@ describe("documentation", () => {
         .split("\n")
         .some(
           (line) =>
-            /^### .*`lam /.test(line) &&
-            new RegExp(`\`lam ${parent}\\b`).test(line) &&
+            /^### .*`lamctl /.test(line) &&
+            new RegExp(`\`lamctl ${parent}\\b`).test(line) &&
             (child === undefined || new RegExp(`\\b${child}\\b`).test(line)),
         );
-      expect(heading, `docs/cli.md has no heading for lam ${name}`).toBe(true);
+      expect(heading, `docs/cli.md has no heading for lamctl ${name}`).toBe(true);
       for (const { long, hidden } of command.options) {
         if (hidden || !long) continue;
-        expect(explained, `docs/cli.md does not explain ${long} of lam ${name}`).toContain(long);
+        expect(explained, `docs/cli.md does not explain ${long} of lamctl ${name}`).toContain(long);
       }
     }
     const errors = read(join(docs, "errors.md"));
@@ -122,9 +122,9 @@ describe("documentation", () => {
 
   it("AC-11.12: the pages only name commands and flags that exist", () => {
     // Guard against a check that finds nothing.
-    expect(mistake("lam instal x")).toContain("no command instal");
-    expect(mistake("lam up --force")).toContain("no option --force");
-    expect(mistake("lam -C dir registry add x --global")).toBeUndefined();
+    expect(mistake("lamctl instal x")).toContain("no command instal");
+    expect(mistake("lamctl up --force")).toContain("no option --force");
+    expect(mistake("lamctl -C dir registry add x --global")).toBeUndefined();
     let checked = 0;
     const mistakes: string[] = [];
     const others = ["README.md", "examples/README.md", "templates/registry/README.md"];
@@ -157,10 +157,9 @@ describe("documentation", () => {
     expect(read(join(docs, "windows.md"))).toContain("```bat");
   });
 
-  it("AC-11.12: schema addresses use the npm scope, and the schemas exist", () => {
-    const [, path] =
-      /unpkg\.com\/(@[\w-]+\/cli)@1\/schema\/asset\.v1\.json$/.exec(SCHEMA_COMMENT) ?? [];
-    expect(path).toBe(`${NPM_SCOPE}/cli`);
+  it("AC-11.12: schema addresses use the npm package, and the schemas exist", () => {
+    const [, path] = /unpkg\.com\/([\w-]+)@1\/schema\/asset\.v1\.json$/.exec(SCHEMA_COMMENT) ?? [];
+    expect(path).toBe(NPM_PACKAGE);
     for (const file of ["asset.v1.json", "project.v1.json"]) {
       expect(existsSync(join(root, "packages/core/schema", file))).toBe(true);
     }

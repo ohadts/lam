@@ -227,7 +227,7 @@ async function startAdded(
     context.reporter.warn(`not started: ${error.message}\n  hint: ${error.hint}`);
     return false;
   }
-  // A changed neighbour is the business of the next `lam up`.
+  // A changed neighbour is the business of the next `lamctl up`.
   session.changes.services = session.changes.services.map((change) =>
     change.action === "recreate" && !added.includes(instanceOfKey(change.service))
       ? { service: change.service, action: "unchanged", reasons: [] }
@@ -261,7 +261,7 @@ const SOLVED_LATER: readonly LamErrorCode[] = [
   "LAM_E_PORT_IN_USE",
 ];
 
-/** Plan the new instances, then the project, so that problems show up now and not on `lam up`. */
+/** Plan the new instances, then the project, so that problems show up now and not on `lamctl up`. */
 export async function checkPlans(
   context: Context,
   { dir }: Project,
@@ -460,7 +460,7 @@ async function refuseWhileRequired(
     context.reporter.detail(`cannot tell what the others require: ${error.message}`);
     return;
   }
-  assertNotInUse(names, uses, { verb: "remove", command: "lam uninstall" });
+  assertNotInUse(names, uses, { verb: "remove", command: "lamctl uninstall" });
 }
 
 /** Stop the containers of removed instances. Needs no Docker when there cannot be any. */

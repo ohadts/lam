@@ -18,7 +18,7 @@
     "test:smoke": "vitest run --project smoke --passWithNoTests",
     "verify": "pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:integration",
     "format": "prettier --write .",
-    "generate": "pnpm -F @lam/core run generate && pnpm -F @lam/catalog run index && pnpm -F @lam/cli run generate",
+    "generate": "pnpm -F @lam/core run generate && pnpm -F @lam/catalog run index && pnpm -F lamctl run generate",
     "catalog:check-images": "pnpm -F @lam/catalog run check-images",
     "release:package": "tsx --conditions lam-source scripts/release/package.ts",
     "release:index": "tsx --conditions lam-source scripts/release/index-check.ts",

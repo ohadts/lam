@@ -1,6 +1,6 @@
 # Azure locally
 
-LAM runs the emulators for Azure Storage, Service Bus, Event Hubs and Cosmos DB, creates what your
+lamctl runs the emulators for Azure Storage, Service Bus, Event Hubs and Cosmos DB, creates what your
 application expects in them, and writes the connection settings for it.
 
 ```yaml
@@ -30,27 +30,27 @@ env:
     - { format: spring-yaml, path: src/main/resources/application-lam.yml }
 ```
 
-Every parameter and output is described in the README of the asset, see `lam info <asset>`.
+Every parameter and output is described in the README of the asset, see `lamctl info <asset>`.
 
-| Asset               | Docker memory | ARM (Apple silicon)                     | Keeps data after `lam down` |
-| ------------------- | ------------- | --------------------------------------- | --------------------------- |
-| `azurite`           | any           | yes                                     | yes                         |
-| `azure-service-bus` | 4 GB          | no, because SQL Server has no ARM image | no                          |
-| `azure-event-hubs`  | 2 GB          | yes                                     | no                          |
-| `azure-cosmos`      | 3 GB          | yes                                     | yes                         |
+| Asset               | Docker memory | ARM (Apple silicon)                     | Keeps data after `lamctl down` |
+| ------------------- | ------------- | --------------------------------------- | ------------------------------ |
+| `azurite`           | any           | yes                                     | yes                            |
+| `azure-service-bus` | 4 GB          | no, because SQL Server has no ARM image | no                             |
+| `azure-event-hubs`  | 2 GB          | yes                                     | no                             |
+| `azure-cosmos`      | 3 GB          | yes                                     | yes                            |
 
-LAM warns when Docker has less memory.
+lamctl warns when Docker has less memory.
 
 ## Licences
 
 The emulators of Service Bus, Event Hubs and Cosmos DB may only be used after accepting the licence of
-Microsoft. LAM shows where to read it and asks before it downloads anything. The answer is remembered
+Microsoft. lamctl shows where to read it and asks before it downloads anything. The answer is remembered
 in `~/.lam/config.yaml` for all your projects, and never in a project: everyone decides for themselves.
 
 Without a terminal, for example in CI, name the licences you accepted:
 
 ```sh
-LAM_ACCEPT_EULA=azure-service-bus,azure-event-hubs,azure-cosmos lam up
+LAM_ACCEPT_EULA=azure-service-bus,azure-event-hubs,azure-cosmos lamctl up
 ```
 
 The variable counts for one run and is not remembered. `--yes` does not accept licences.
@@ -58,7 +58,7 @@ The variable counts for one run and is not remembered. `--yes` does not accept l
 ## Spring Boot
 
 With [Spring Cloud Azure](https://learn.microsoft.com/azure/developer/java/spring-framework/) and the
-file above, start the application with the profile `lam`. LAM fills in:
+file above, start the application with the profile `lam`. lamctl fills in:
 
 ```yaml
 spring:
@@ -73,7 +73,7 @@ spring:
 ```
 
 The names were checked against Spring Cloud Azure 7.6.0. Names of queues, topics, hubs, containers and
-the Cosmos database belong to the configuration of your application. `lam run -- ./mvnw spring-boot:run`
+the Cosmos database belong to the configuration of your application. `lamctl run -- ./mvnw spring-boot:run`
 starts what is needed first.
 
 The Service Bus emulator has no JMS, so `spring-cloud-azure-starter-servicebus-jms` does not work with it.
@@ -89,7 +89,7 @@ macOS and Linux:
 
 ```sh
 cp "$JAVA_HOME/lib/security/cacerts" .lam/truststore.p12 && chmod u+w .lam/truststore.p12
-keytool -importcert -noprompt -alias lam-cosmos -file "$(lam outputs cosmos cert)" \
+keytool -importcert -noprompt -alias lam-cosmos -file "$(lamctl outputs cosmos cert)" \
   -keystore .lam/truststore.p12 -storepass changeit
 ```
 
@@ -97,7 +97,7 @@ Windows (PowerShell):
 
 ```powershell
 Copy-Item "$env:JAVA_HOME\lib\security\cacerts" .lam\truststore.p12
-keytool -importcert -noprompt -alias lam-cosmos -file (lam outputs cosmos cert) -keystore .lam\truststore.p12 -storepass changeit
+keytool -importcert -noprompt -alias lam-cosmos -file (lamctl outputs cosmos cert) -keystore .lam\truststore.p12 -storepass changeit
 ```
 
 Then start the application with:

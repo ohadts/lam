@@ -11,7 +11,7 @@ import type { Sandbox } from "./sandbox.test-support.js";
 const YML = "src/main/resources/application-lam.yml";
 const LONG = { timeout: 600_000 };
 
-/** Skipped unless whoever runs the tests accepted the licenses. LAM never does that by itself. */
+/** Skipped unless whoever runs the tests accepted the licenses. lamctl never does that by itself. */
 const licensed = (...ids: string[]) => it.skipIf(!ids.every(isLicensed));
 
 async function example(change: (yaml: string) => string): Promise<Sandbox> {

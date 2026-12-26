@@ -6,7 +6,7 @@ import { Sandbox } from "./sandbox.test-support.js";
 
 useFakeHelper();
 
-/** What LAM asked the network for, by the target of each request. */
+/** What lamctl asked the network for, by the target of each request. */
 let requests: string[] = [];
 beforeEach(() => {
   requests = [];
@@ -113,7 +113,7 @@ describe("requests", () => {
       const stop = new AbortController();
       if (args.includes("--watch")) sandbox.services.wait = () => Promise.resolve(stop.abort());
       await sandbox.lam(args, sandbox.dir, stop.signal);
-      expect(requests, `lam ${args.join(" ")}`).toEqual([]);
+      expect(requests, `lamctl ${args.join(" ")}`).toEqual([]);
     }
   });
 

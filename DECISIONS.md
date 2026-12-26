@@ -47,7 +47,7 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Consequences:** No eval anywhere. Handlebars is a runtime dependency of core.
 
 ### ADR-010 — Package naming
-**Status:** accepted (details in ADR-174)
+**Status:** accepted (details in ADR-174, replaced by ADR-184)
 **Decision:** Use the `@lam/*` scope in code. Before publishing (stage 12), check scope availability on npm. If it is taken, switch to a configurable alternative (e.g. `@lamdev/*` or unscoped `lam-cli`). Keep the scope in one constant so the rename is trivial.
 
 ### ADR-011 — License Apache-2.0; no telemetry in v1
@@ -585,7 +585,7 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Decision:** The `Runtime` interface gets `stats`, which runs `docker stats --no-stream`. It takes one to two seconds, so the view measures in the background and shows the last known values. Without a terminal the table is printed every five seconds.
 
 ### ADR-174 — The npm scope before the first release
-**Status:** accepted
+**Status:** superseded by ADR-184
 **Context:** ADR-010 asks whether `@lam` is free. On 2026-12-26 npm answered for the organization `lam` as it does for existing ones without public packages; names nobody has give "Scope not found". `@lam/cli` does not exist. Who owns the organization cannot be seen without signing in.
 **Decision:** The code keeps `@lam/cli`. Publishing needs the owner of the scope, so nothing can go wrong silently, and the release checklist puts this question first. If the scope belongs to someone else, it is replaced before the first release, because the address of the schemas in new files (`unpkg.com/@lam/cli`) would lead to their package.
 
@@ -631,3 +631,8 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** spec-deviation
 **Context:** specs/06 §3 gives a unit test 5 s. LAM waits until each file is on the disk, up to 63 times in one test. That takes milliseconds on a developer's computer, but on the Windows machines of GitHub tests that need 0.2 to 1.3 s here did not finish in 5 s.
 **Decision:** The limit stays 5 s on a developer's computer and is 20 s where `CI` is set. The Windows jobs keep temporary files in the runner's own folder, which is usually on a faster disk. LAM keeps waiting for the disk: that is what protects files in a power cut.
+
+### ADR-184 — The product is called lamctl
+**Status:** accepted (replaces ADR-174 and the naming in ADR-010)
+**Context:** The npm organization `lam` belongs to someone else, and the npm package `lam` installs a command `lam` of its own. The user decided on 2026-12-26 to use `lamctl` for the package, the command and the product. On that day npm had no package with this name. Nothing had been published.
+**Decision:** `npm install --global lamctl` installs the command `lamctl`. The short prefix `lam` stays in everything that belongs to a project or a computer: `lam.yaml`, `lam.lock`, `lam/`, `.lam/`, `.env.lam`, `application-lam.yml` and its profile, `~/.lam`, `LAM_*`, `LAM_E_*`, `lam.dev/v1`, `dev.lam.*`, the names of containers and volumes, npm packages named `lam-asset-*`, the reserved instance name, and the default user of the databases. So existing projects and their data keep working. The private packages of this repository stay `@lam/*`. The specs and stages use the new name throughout; entries in this file and in PROGRESS.md from before keep the old one.

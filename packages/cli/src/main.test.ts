@@ -25,7 +25,7 @@ spec:
   outputs: { url: "http://\${service.main.host}:\${service.main.ports.http}/\${params.token}" }
 `;
 
-describe("lam init", () => {
+describe("lamctl init", () => {
   it("AC-02.1: creates the project once, unless forced", async () => {
     const box = await Sandbox.create();
     await box.write(".gitignore", "node_modules\r\n/.lam\r\n");
@@ -55,7 +55,7 @@ describe("lam init", () => {
   });
 });
 
-describe("lam install", () => {
+describe("lamctl install", () => {
   it("AC-02.2: adds the instance, keeps comments and pins the manifest", async () => {
     const box = await Sandbox.project("# our database\nassets: {}\n");
     await box.ok(
@@ -213,7 +213,7 @@ describe("lam install", () => {
   });
 });
 
-describe("lam uninstall", () => {
+describe("lamctl uninstall", () => {
   it("removes the instance and its pins only", async () => {
     const box = await Sandbox.project();
     await box.ok("install", "redis");
@@ -387,7 +387,7 @@ describe("command line", () => {
 
   it("prints help and versions", async () => {
     const box = await Sandbox.create();
-    expect((await box.ok()).stdout).toContain("Usage: lam");
+    expect((await box.ok()).stdout).toContain("Usage: lamctl");
     const help = (await box.ok("help", "install")).stdout;
     expect(help).toContain("--frozen-lockfile");
     expect((await box.ok("--help")).stdout).not.toContain("plan ");

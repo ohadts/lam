@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`compose file > AC-03.1, AC-03.3, AC-07.8: is the same on every machine and labels every service > AC-07.8: linux 1`] = `
-"# Written by lam into .lam/. Contains credentials. Do not edit or commit it.
+"# Written by lamctl into .lam/. Contains credentials. Do not edit or commit it.
 
 name: "lam-shop-000000"
 services:
@@ -114,7 +114,7 @@ networks:
 `;
 
 exports[`compose file > AC-03.1, AC-03.3, AC-07.8: is the same on every machine and labels every service 1`] = `
-"# Written by lam into .lam/. Contains credentials. Do not edit or commit it.
+"# Written by lamctl into .lam/. Contains credentials. Do not edit or commit it.
 
 name: "lam-shop-000000"
 services:

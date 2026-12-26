@@ -1,4 +1,4 @@
--- Seed for the "orders" database. Applied by `lam seed` / first `lam up`.
+-- Seed for the "orders" database. Applied by `lamctl seed` / first `lamctl up`.
 CREATE TABLE IF NOT EXISTS orders (
   id          BIGSERIAL PRIMARY KEY,
   customer_id BIGINT      NOT NULL,

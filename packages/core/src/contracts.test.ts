@@ -147,7 +147,7 @@ it("migrates version 1 to itself and rejects others with an upgrade hint", () =>
   expect(migrate("project", 1, data)).toBe(data);
   expect(() => migrate("project", 2, data)).toThrow(LamError);
   const { issues } = parseAssetManifest("apiVersion: lam.dev/v2", "x.lam.yaml");
-  expect(issues[0]?.hint).toContain("upgrade lam");
+  expect(issues[0]?.hint).toContain("upgrade lamctl");
 });
 
 it("parses durations", () => {

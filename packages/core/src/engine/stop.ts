@@ -83,7 +83,7 @@ export async function stopServices(input: StopInput): Promise<void> {
   }
   if (failures.length > 0) {
     throw new LamError("LAM_E_HOOK_FAILED", failures.map(({ message }) => message).join("\n"), {
-      hint: "fix the cause, or run lam down --force to stop anyway; data is kept either way",
+      hint: "fix the cause, or run lamctl down --force to stop anyway; data is kept either way",
     });
   }
 }

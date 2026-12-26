@@ -86,12 +86,12 @@ export async function list(context: Context): Promise<void> {
   context.reporter.result(
     { project: { name, dir: project.dir }, instances },
     Object.keys(assets).length === 0
-      ? "No assets yet. Add one with  lam install postgres"
+      ? "No assets yet. Add one with  lamctl install postgres"
       : table(["name", "asset", "source", "state", "ports"], rows),
   );
 }
 
-/** Declared instances, each followed by the private ones LAM added for it. */
+/** Declared instances, each followed by the private ones lamctl added for it. */
 function instancesOf({ model }: Project, lock: LockFile | undefined): [string, InstanceSpec][] {
   const privateOf = (owner: string, enabled: boolean): [string, InstanceSpec][] =>
     Object.entries(lock?.assets ?? {})
@@ -304,7 +304,7 @@ function renderInfo(data: Description): string {
   return blocks.join("\n\n");
 }
 
-/** Hidden: show what LAM would run. Reads everything, writes nothing. */
+/** Hidden: show what lamctl would run. Reads everything, writes nothing. */
 export async function plan(context: Context, targets: readonly string[]): Promise<void> {
   const project: Project = await openProject(context.cwd);
   const { services, reporter, env, flags } = context;
@@ -380,7 +380,7 @@ export async function version(context: Context): Promise<void> {
     table(
       ["component", "version"],
       [
-        ["lam", data.cli],
+        ["lamctl", data.cli],
         ["core", data.core],
         ["runtime", `${data.runtime.id} ${data.runtime.version ?? "(not running)"}`],
       ],

@@ -1,6 +1,6 @@
-# Where LAM runs
+# Where lamctl runs
 
-A combination counts as **verified** only when the real thing ran on it: LAM, a Docker engine and
+A combination counts as **verified** only when the real thing ran on it: lamctl, a Docker engine and
 containers. Simulated tests, such as those with a fake runtime, are listed on their own and are no proof.
 
 ## Verified
@@ -32,11 +32,11 @@ These runs use the source tree or a package built from it. They were started by 
 
 Computers with ARM processors run images for Intel through emulation. Two built-in assets need that, because
 their images have no variant for arm64: `azure-service-bus` (its SQL Server) and `openapi-mock` (Prism).
-`lam doctor` says so. Expect a slow start and more memory than the catalog names. Not measured.
+`lamctl doctor` says so. Expect a slow start and more memory than the catalog names. Not measured.
 
 ## Known limits
 
-- Windows reserves ranges of ports. LAM avoids them, but a port you insist on may be impossible.
+- Windows reserves ranges of ports. lamctl avoids them, but a port you insist on may be impossible.
 - Folders below `/mnt/c` in WSL are slow, and file changes in them are not always noticed.
 - Microsoft's emulators for Service Bus, Event Hubs and Cosmos DB have been tested on amd64 only.
 - Recording an API that runs on `localhost` has been tested on Windows only.

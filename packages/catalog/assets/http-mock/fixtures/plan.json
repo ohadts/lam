@@ -14,7 +14,7 @@
         "name": "http-mock",
         "version": "1.0.0",
         "source": "builtin",
-        "digest": "sha256:131610eaf85aec3108d609fca07b8cc41329935bb529397a15df083c9df0607b"
+        "digest": "sha256:bdf861f47f13ec829adfeec94fa1a6c34a960f22b036a9381cb8fa61be6c4542"
       },
       "services": [
         {
@@ -148,5 +148,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:c5338c1c87b6ce9838abcd46253528dbd880456beead24fd6a3c8dfbea8883f3"
+  "hash": "sha256:bae81d8116938fe73d792a17acca4be0164aff3a07b7bb8a6e95a21756436af9"
 }

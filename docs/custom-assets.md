@@ -1,25 +1,25 @@
 # Writing assets and sharing them
 
 An asset is one YAML file that describes containers, their parameters, and what an application
-needs to connect. The built-in assets use the same format, so `lam asset new mine --from redis` is a
+needs to connect. The built-in assets use the same format, so `lamctl asset new mine --from redis` is a
 good way to see one.
 
 ## An asset for one project
 
 ```bash
-lam asset new legacy-crm
-lam asset validate lam/assets/legacy-crm.lam.yaml
-lam asset test lam/assets/legacy-crm.lam.yaml
-lam install ./lam/assets/legacy-crm.lam.yaml
+lamctl asset new legacy-crm
+lamctl asset validate lam/assets/legacy-crm.lam.yaml
+lamctl asset test lam/assets/legacy-crm.lam.yaml
+lamctl install ./lam/assets/legacy-crm.lam.yaml
 ```
 
-Edit the file and run `lam up`: LAM notices the change and replaces the container.
+Edit the file and run `lamctl up`: lamctl notices the change and replaces the container.
 [File formats](files.md) explains the fields. Editors with YAML support complete them, because the
 first line of the file names its schema.
 
 ### Checks
 
-`lam asset test` reads `<name>.test.yaml` next to the manifest. Everything in it is optional.
+`lamctl asset test` reads `<name>.test.yaml` next to the manifest. Everything in it is optional.
 
 ```yaml
 with: { greeting: hi } # parameters during the test
@@ -52,13 +52,13 @@ assets/<name>/README.md
 workflow that validates and tests every asset. Projects then use it by name:
 
 ```bash
-lam registry add team git+ssh://git@github.com/acme/lam-assets.git
-lam install team/customer-profile@^2
+lamctl registry add team git+ssh://git@github.com/acme/lam-assets.git
+lamctl install team/customer-profile@^2
 ```
 
 - **Versions** are tags such as `customer-profile@2.1.0`. The tagged manifest has to have the same
   `metadata.version`. Assets without tags are taken from the default branch.
-- **Access** is that of your own `git`. LAM never asks for a password; set up a credential helper or an
+- **Access** is that of your own `git`. lamctl never asks for a password; set up a credential helper or an
   SSH key.
 - **Names** without a registry, such as `customer-profile`, work as long as only one registry has the
   asset. Built-in assets come first. A registry in `lam.yaml` replaces a global one of the same name.
@@ -80,17 +80,17 @@ A package needs a field that names the manifest, and its files:
 ```
 
 Install it with `npm:@acme/lam-asset-customer-profile@^2`, or add the scope as a registry with
-`lam registry add acme @acme` and use `acme/customer-profile@^2`. LAM uses your `npm` with its
+`lamctl registry add acme @acme` and use `acme/customer-profile@^2`. lamctl uses your `npm` with its
 `.npmrc`, so company registries work. Scripts of the package never run.
 
 ## What is trusted
 
 `lam.lock` records the commit or the package with its checksum, and a checksum of every file. If a tag
-is moved or a package replaced, `lam install` and `lam up` stop with `LAM_E_LOCK_MISMATCH`.
-`lam update` shows what is different and accepts it.
+is moved or a package replaced, `lamctl install` and `lamctl up` stop with `LAM_E_LOCK_MISMATCH`.
+`lamctl update` shows what is different and accepts it.
 
 A manifest cannot run anything on your computer, but an asset may contain a generator: code that
-writes configuration files. LAM runs it only after you have reviewed it and passed
+writes configuration files. lamctl runs it only after you have reviewed it and passed
 `--allow-generators`, and asks again when any file of the asset changes. Your approval stays on your
 computer and never travels with the project.
 

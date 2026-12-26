@@ -54,7 +54,7 @@ const digestOf = (ref: string, platform = "linux/amd64") => fakeImage(ref, platf
 const archiveOf = (box: Sandbox, ref: string) =>
   join(box.root, "home", "cache", "images", `${hex(digestOf(ref))}.tar`);
 
-describe("lam pull", () => {
+describe("lamctl pull", () => {
   it("AC-09.3: gets everything once, and afterwards up needs no network", async () => {
     const box = await project();
     const missing = await box.lam(["up", "--offline"]);
@@ -87,7 +87,7 @@ describe("lam pull", () => {
     expect(Date.now() - started).toBeLessThan(3_000);
     expect(code).toBe(6);
     expect(stderr).toContain("LAM_E_OFFLINE_REQUIRED: cannot pull the image example/bus:1");
-    expect(stderr).toContain("hint: run lam pull while online");
+    expect(stderr).toContain("hint: run lamctl pull while online");
     // AC-09.10: whichever way somebody asked for it, nothing outside is touched.
     box.env.LAM_OFFLINE = "true";
     expect((await box.lam(["up"])).code).toBe(6);
@@ -100,7 +100,7 @@ describe("lam pull", () => {
     expect([...reached, ...pulls(box)]).toEqual([]);
   });
 
-  it("AC-09.4: without a network, a missing image does not make lam hang", async () => {
+  it("AC-09.4: without a network, a missing image does not make lamctl hang", async () => {
     const box = await project();
     await box.ok("pull");
     box.runtime.localImages.clear();
@@ -115,7 +115,7 @@ describe("lam pull", () => {
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(hanging.code).toBe(6);
     expect(hanging.stderr).toMatch(/cannot pull the image example\/\w+:1: \S+ cannot be reached/);
-    expect(hanging.stderr).toContain("run lam pull while online");
+    expect(hanging.stderr).toContain("run lamctl pull while online");
 
     box.runtime.onPull = () => {
       throw new LamError("LAM_E_FETCH_FAILED", "no such host");
@@ -179,7 +179,7 @@ describe("lam pull", () => {
   });
 });
 
-describe("AC-09.10: lam cache", () => {
+describe("AC-09.10: lamctl cache", () => {
   /** Two projects on one computer that share an image. */
   async function twoProjects(): Promise<{ box: Sandbox; second: string }> {
     const box = await project();
@@ -299,7 +299,7 @@ describe("AC-09.10: lam cache", () => {
   });
 });
 
-describe("lam bundle", () => {
+describe("lamctl bundle", () => {
   let box: Sandbox;
   let file: string;
   beforeEach(async () => {
@@ -586,7 +586,7 @@ spec:
     );
   });
 
-  it("AC-09.14: a newer lam accepts what its release index knows, and nothing else", async () => {
+  it("AC-09.14: a newer lamctl accepts what its release index knows, and nothing else", async () => {
     const lock = await readLockText(box);
     const entry = (name: string) => JSON.parse(released.get(name)!) as Record<string, unknown>;
     const { assets } = JSON.parse((await unpack(file)).get("bundle.json")!.toString()) as {

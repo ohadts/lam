@@ -26,7 +26,7 @@ function matching(services: readonly ObservedService[], target: string): Observe
   if (found.length > 0) return found;
   const known = [...new Set(services.flatMap(({ key }) => [instanceOfKey(key), key]))];
   throw new LamError("LAM_E_SELECTION_INVALID", `\`${target}\` has no container`, {
-    hint: known.length > 0 ? suggestionHint(target, known, "names") : "run lam up first",
+    hint: known.length > 0 ? suggestionHint(target, known, "names") : "run lamctl up first",
   });
 }
 
@@ -41,7 +41,7 @@ function single(services: readonly ObservedService[], target: string): ObservedS
   }
   if (chosen.status !== "running") {
     throw new LamError("LAM_E_SELECTION_INVALID", `${chosen.key} is not running`, {
-      hint: "run lam up first",
+      hint: "run lamctl up first",
     });
   }
   return chosen;
@@ -134,7 +134,7 @@ export async function open(context: Context, target: string): Promise<void> {
   const { ui } = session.plan.instances.find(({ name }) => name === target)!;
   if (!ui) {
     throw new LamError("LAM_E_SELECTION_INVALID", `${target} has no web interface`, {
-      hint: `run lam info ${target} to see its outputs`,
+      hint: `run lamctl info ${target} to see its outputs`,
     });
   }
   single(session.observed.services, `${target}/${ui.service}`);

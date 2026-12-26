@@ -30,7 +30,7 @@ export function baseAddress(bindAddress: string, port: number): string {
 /**
  * Bring recordings in the state in line with what the mock servers do (specs/03 §6). A recording
  * lives in the memory of its container, so it ends when that is replaced or restarted, and when
- * LAM is offline. Then the server is put back to the committed fixtures; it never resumes.
+ * lamctl is offline. Then the server is put back to the committed fixtures; it never resumes.
  */
 export async function settleRecordings({
   state,

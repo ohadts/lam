@@ -11,7 +11,7 @@ export interface PortRequest {
 
 export interface PortAllocationInput {
   requests: readonly PortRequest[];
-  /** Ports LAM gave out before, by `<instance>.<port>`. */
+  /** Ports lamctl gave out before, by `<instance>.<port>`. */
   allocated: Readonly<Record<string, number>>;
   /** Ports that belong to instances outside this plan. */
   reserved: ReadonlySet<number>;

@@ -6,7 +6,7 @@ import { expect, onTestFinished } from "vitest";
 import type { Services } from "./context.js";
 import { main } from "./main.js";
 
-/** A temporary folder with its own LAM_HOME, and `lam` run inside this process. */
+/** A temporary folder with its own LAM_HOME, and `lamctl` run inside this process. */
 export class Sandbox {
   readonly runtime = new FakeRuntime();
 
@@ -71,7 +71,7 @@ export class Sandbox {
 
   async ok(...args: string[]) {
     const result = await this.lam(args);
-    expect(result, `lam ${args.join(" ")}\n${result.stderr}`).toMatchObject({ code: 0 });
+    expect(result, `lamctl ${args.join(" ")}\n${result.stderr}`).toMatchObject({ code: 0 });
     return result;
   }
 

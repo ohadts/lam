@@ -8,12 +8,12 @@ lam/
 │  ├─ core/        @lam/core     — model, schemas, resolver, planner, interpolation, runtime iface
 │  ├─ runtime-docker/ @lam/runtime-docker — Runtime impl: docker compose v2 driver
 │  ├─ catalog/     @lam/catalog  — built-in asset manifests (+ optional generator modules)
-│  ├─ cli/         @lam/cli      — commander-based CLI, rendering, prompts; bin: `lam`
+│  ├─ cli/         lamctl        — commander-based CLI, rendering, prompts; bin: `lamctl`
 │  └─ testkit/     @lam/testkit  — FakeRuntime, fixture builders, temp-project helpers
 ├─ docs/           user documentation (markdown; site generator in stage 11)
 ├─ examples/       sample project used by e2e tests
 ├─ specs/ stages/  (this spec set)
-└─ e2e/            black-box tests that spawn the built `lam` binary
+└─ e2e/            black-box tests that spawn the built `lamctl` binary
 ```
 
 Dependency direction (enforced by lint rule / dependency-cruiser):
@@ -100,7 +100,7 @@ configurable number of polls, exec returns scripted results, images are a Set.
   `dev.lam.service`, `dev.lam.asset`, `dev.lam.version`, `dev.lam.path` (project directory).
 - Shells out with `execa` to `docker compose -p <name> -f .lam/compose.yaml …`.
   Uses `docker compose ps --format json` and `docker inspect` for status/health.
-- Healthchecks: prefer compose-native `healthcheck`; LAM also performs its own readiness
+- Healthchecks: prefer compose-native `healthcheck`; lamctl also performs its own readiness
   probe (TCP / HTTP / exec) defined by the manifest, because some images ship none.
 - Resolve and pull missing images explicitly before apply. Set `pull_policy: never` on every managed service, even online. Standalone exports may pull missing locked images.
 - Support both Docker image stores. After `docker load`, check whether Docker can resolve the
@@ -127,12 +127,12 @@ configurable number of polls, exec returns scripted results, images are a Set.
   lam.yaml               committed
   lam.lock               committed
   lam/                   committed, user content: seeds, mocks, custom assets (convention, not required)
-  .lam/                  git-ignored (LAM adds it to .gitignore on init)
+  .lam/                  git-ignored (lamctl adds it to .gitignore on init)
     state.json           port allocations, last applied plan hash, instance ids
     compose.yaml         generated
     generated/<instance>/…  files generated from templates/generators (e.g. ServiceBus Config.json)
     snapshots/<instance>/<name>.tar.gz + index.json
-    logs/                lam's own debug logs
+    logs/                lamctl's own debug logs
 ~/.lam/                  user-global
   config.yaml            global settings (default registry list, telemetry=off, cache dir)
   projects.json          known projects: ID and current path (see 03-project-file §4)
@@ -152,9 +152,9 @@ configurable number of polls, exec returns scripted results, images are a Set.
 
 ## 8. Concurrency & idempotency
 
-- A project-level lock file (`.lam/lock.pid`, with stale-pid detection) prevents two `lam`
+- A project-level lock file (`.lam/lock.pid`, with stale-pid detection) prevents two `lamctl`
   processes mutating the same project simultaneously. Read-only commands don't lock.
-- `lam up` is idempotent. With matching plan and resources, healthy services, completed hooks and intact generated files, print status and exit 0 in < 1 s on the reference fixture.
+- `lamctl up` is idempotent. With matching plan and resources, healthy services, completed hooks and intact generated files, print status and exit 0 in < 1 s on the reference fixture.
 - Recreate only services whose effective inputs changed, including generated file bytes, dependency endpoints and pinned images. Preserve unrelated service IDs and data.
 
 ## 9. Key libraries (initial; changes need an ADR)

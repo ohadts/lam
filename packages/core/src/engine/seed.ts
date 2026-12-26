@@ -165,7 +165,7 @@ export function acknowledgeSeed(
     throw new LamError(
       "LAM_E_DATA_INCOMPLETE",
       `${name}: there is no data to mark as seeded (missing: ${missing.join(", ")})`,
-      { hint: `run lam up ${name}, which creates and seeds it` },
+      { hint: `run lamctl up ${name}, which creates and seeds it` },
     );
   }
   setSeedFields(state, name, {
@@ -176,4 +176,4 @@ export function acknowledgeSeed(
 }
 
 export const seedRecovery = (name: string): string =>
-  `run lam reset ${name} to start over, lam seed ${name} --force to run it again on the data as it is, or lam seed ${name} --mark-seeded to keep the data`;
+  `run lamctl reset ${name} to start over, lamctl seed ${name} --force to run it again on the data as it is, or lamctl seed ${name} --mark-seeded to keep the data`;

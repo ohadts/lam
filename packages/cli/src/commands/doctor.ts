@@ -46,7 +46,7 @@ const LOW_DISK = 5 * 1024 ** 3;
 /** Azure rejects signatures of a clock that is some minutes off. */
 const MAX_SKEW_MS = 60_000;
 
-/** Look for everything that can keep `lam up` from working. Changes nothing (ADR-161). */
+/** Look for everything that can keep `lamctl up` from working. Changes nothing (ADR-161). */
 export async function doctor(context: Context): Promise<number> {
   const checks: Check[] = [];
   const pass = (id: string, message: string): void => {
@@ -132,7 +132,7 @@ async function checkDisk(
 ): Promise<void> {
   const free = await services.freeSpace(dir);
   if (free >= LOW_DISK) return pass("disk", `${bytes(free)} are free`);
-  warn("disk", `only ${bytes(free)} are free`, "free some space; lam cache prune may help");
+  warn("disk", `only ${bytes(free)} are free`, "free some space; lamctl cache prune may help");
 }
 
 async function checkProject(
@@ -148,19 +148,19 @@ async function checkProject(
   if (process.status === "stale") {
     warn(
       "process-lock",
-      `a lam process${owner} ended without removing .lam/lock.pid`,
-      "run lam up, which replaces it",
+      `a lamctl process${owner} ended without removing .lam/lock.pid`,
+      "run lamctl up, which replaces it",
     );
   } else if (process.status === "held") {
-    warn("process-lock", `another lam process${owner} is working on the project`, "wait for it");
-  } else pass("process-lock", "no other lam process is working on the project");
+    warn("process-lock", `another lamctl process${owner} is working on the project`, "wait for it");
+  } else pass("process-lock", "no other lamctl process is working on the project");
 
   const { status } = await new StateStore(project.dir).inspect();
   if (status === "corrupt" || status === "unsupported") {
     warn(
       "state",
-      `.lam/state.json ${status === "corrupt" ? "is damaged" : "was written by a newer lam"}`,
-      "run lam up, which moves it aside and finds the containers and data again",
+      `.lam/state.json ${status === "corrupt" ? "is damaged" : "was written by a newer lamctl"}`,
+      "run lamctl up, which moves it aside and finds the containers and data again",
     );
   } else pass("state", ".lam/state.json is usable");
 
@@ -182,7 +182,7 @@ async function checkProject(
     const isMissing = code === "LAM_E_OFFLINE_REQUIRED";
     const hint =
       isMissing || code === "LAM_E_LOCK_MISMATCH"
-        ? `run ${isMissing ? "lam pull while online" : "lam install"}`
+        ? `run ${isMissing ? "lamctl pull while online" : "lamctl install"}`
         : error.hint;
     return fail("lock", new LamError(code, message, { hint }));
   }
@@ -203,9 +203,9 @@ async function checkProject(
     const damaged = [...(await findDamagedFiles(plan))].filter((key) => existing.has(key));
     if (damaged.length > 0) {
       const text = `generated files of ${damaged.join(", ")} are missing or changed`;
-      warn("generated-files", text, "run lam up, which writes them again");
+      warn("generated-files", text, "run lamctl up, which writes them again");
     } else pass("generated-files", "generated files are complete");
-    pass("plan", "lam up can start the project");
+    pass("plan", "lamctl up can start the project");
   } catch (error) {
     const known = error instanceof LamError && error.code === "LAM_E_PORT_IN_USE" && !pinsWork;
     if (!known) fail("plan", error);
@@ -256,7 +256,7 @@ async function checkImages(
     const missing = found.filter((image) => image.missing);
     const required = missing.filter(({ digest }) => digest !== helper);
     const text = `not available locally: ${missing.map(({ ref }) => ref).join(", ")}`;
-    const hint = "run lam pull while online";
+    const hint = "run lamctl pull while online";
     if (missing.length === 0) pass("images", `all ${wanted.size} images are available locally`);
     else if (settings.offline && required.length > 0) {
       fail("images", new LamError("LAM_E_OFFLINE_REQUIRED", text, { hint }));
@@ -266,7 +266,7 @@ async function checkImages(
   }
 }
 
-/** Pinned ports, by the rules `lam up` uses. Returns whether all of them can be used. */
+/** Pinned ports, by the rules `lamctl up` uses. Returns whether all of them can be used. */
 async function checkPorts(
   { services }: Context,
   { settings }: Toolbox,

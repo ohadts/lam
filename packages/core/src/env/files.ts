@@ -32,11 +32,11 @@ export function renderEnvFiles(project: ProjectFile, env: PlannedEnv): EnvFile[]
 
 export interface EnvFileState {
   action: "create" | "update" | "unchanged";
-  /** Whether LAM wrote what is there now, so that it may be replaced. */
+  /** Whether lamctl wrote what is there now, so that it may be replaced. */
   owned: boolean;
 }
 
-/** Compare a file with what it should contain. `digest` is that of LAM's last version. */
+/** Compare a file with what it should contain. `digest` is that of lamctl's last version. */
 export async function inspectEnvFile(
   projectDir: string,
   { path, content }: EnvFile,

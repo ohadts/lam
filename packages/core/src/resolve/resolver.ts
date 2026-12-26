@@ -176,7 +176,7 @@ export class Resolver {
       }
     } else if (!registries.some((source) => source.name === registry)) {
       throw new LamError("LAM_E_ASSET_NOT_FOUND", `there is no registry named \`${registry}\``, {
-        hint: `add it with lam registry add ${registry} <address>`,
+        hint: `add it with lamctl registry add ${registry} <address>`,
       });
     }
 
@@ -295,9 +295,9 @@ export class Resolver {
     return new LamError(
       code,
       newer
-        ? `built-in asset ${name} ${version} is newer than this version of lam`
+        ? `built-in asset ${name} ${version} is newer than this version of lamctl`
         : `built-in asset ${name} ${version} was never released`,
-      { hint: newer ? "upgrade lam" : `available: ${newest.join(", ")}` },
+      { hint: newer ? "upgrade lamctl" : `available: ${newest.join(", ")}` },
     );
   }
 }
@@ -311,7 +311,7 @@ function changedContent({ manifest, source }: Pick<LockEntry, "manifest" | "sour
     {
       hint:
         source === "git" || source === "npm"
-          ? "if you expect a change, review it with lam update"
+          ? "if you expect a change, review it with lamctl update"
           : "restore lam.lock from version control, or remove the entry to lock it again",
     },
   );

@@ -84,7 +84,7 @@ export async function loadAssetManifest(path: string): Promise<LoadedFile<AssetM
   return parseAssetManifest(await readText(path, missing), path);
 }
 
-/** Parse one of the files LAM writes itself. JSON is read as YAML, which contains it. */
+/** Parse one of the files lamctl writes itself. JSON is read as YAML, which contains it. */
 export function parseMachineFile<Kind extends Exclude<FileKind, "project" | "asset">>(
   kind: Kind,
   text: string,

@@ -1,5 +1,5 @@
 {
-  "title": "LAM state file",
+  "title": "lamctl state file",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "properties": {
@@ -406,7 +406,7 @@
     },
     "envFiles": {
       "default": {},
-      "description": "Files of env.outputs as LAM wrote them, relative to the project",
+      "description": "Files of env.outputs as lamctl wrote them, relative to the project",
       "type": "object",
       "propertyNames": {
         "type": "string"

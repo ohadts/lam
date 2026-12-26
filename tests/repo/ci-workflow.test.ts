@@ -26,8 +26,8 @@ it("AC-00.6: ci.yml is valid against GitHub's workflow schema", () => {
 it("AC-10.7: the workflow of the registry template is valid too", () => {
   const content = readFileSync(template, "utf8");
   expect(workflowErrors(content)).toEqual([]);
-  expect(content).toContain("lam asset validate");
-  expect(content).toContain("lam asset test");
+  expect(content).toContain("lamctl asset validate");
+  expect(content).toContain("lamctl asset test");
 });
 
 it("AC-11.7: the workflow for the documentation is valid", () => {

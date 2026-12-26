@@ -3,7 +3,7 @@
 Mail server for development that keeps every message and shows it in the browser.
 
 ```sh
-lam install mailpit --as mail
+lamctl install mailpit --as mail
 ```
 
 ## Parameters

@@ -88,7 +88,7 @@ export async function statusOf(box: Sandbox, cwd = box.dir) {
 
 /** Body of a page served on this machine. */
 export async function page(port: number): Promise<string> {
-  // Only marked as experimental until Node.js 21; it works in every version LAM supports.
+  // Only marked as experimental until Node.js 21; it works in every version lamctl supports.
   // eslint-disable-next-line n/no-unsupported-features/node-builtins
   return (await fetch(`http://127.0.0.1:${port}/`)).text();
 }

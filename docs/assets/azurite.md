@@ -5,7 +5,7 @@
 Azure Storage on your machine: blobs, queues and tables.
 
 ```sh
-lam install azurite --as storage
+lamctl install azurite --as storage
 ```
 
 ```yaml
@@ -66,11 +66,11 @@ A copy of the data volume.
 
 ## Gotchas
 
-- Names removed from the parameters stay until `lam reset`.
+- Names removed from the parameters stay until `lamctl reset`.
 - Only HTTP with the account key works. Sign-in with Microsoft Entra ID needs HTTPS.
 - Requests from newer client libraries are accepted without a version check. A feature the emulator
   does not have fails when it is used.
-- Telemetry and update checks: none remain. Azurite sends usage data by default; LAM turns that off.
+- Telemetry and update checks: none remain. Azurite sends usage data by default; lamctl turns that off.
 
 ## Upstream licence
 

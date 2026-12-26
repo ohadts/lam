@@ -6,7 +6,7 @@ import { knownImage } from "./known-images.js";
 
 export type ProjectType = "spring" | "node" | "dotnet";
 
-/** What an existing project says about itself, for `lam init --interactive`. */
+/** What an existing project says about itself, for `lamctl init --interactive`. */
 export interface ProjectHints {
   type?: ProjectType;
   /** Assets the project seems to use, with the file that says so. */
@@ -48,7 +48,7 @@ const LIBRARIES: Record<string, readonly string[]> = {
 
 const COMPOSE_FILE = /^(docker-)?compose(\.[\w-]+)?\.ya?ml$/;
 const SPRING_FILE = /^(application|bootstrap)(-[\w-]+)?\.(ya?ml|properties)$/;
-/** Written by LAM itself. */
+/** Written by lamctl itself. */
 const OWN_FILE = /^application-lam\./;
 const RESOURCES = "src/main/resources";
 

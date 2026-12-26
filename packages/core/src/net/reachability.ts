@@ -46,7 +46,7 @@ export function endpointOf(target: string, env: Environment = {}): { host: strin
     host: DOCKER_HUB,
     port: 443,
   };
-  // LAM's own downloads do not use the proxy.
+  // lamctl's own downloads do not use the proxy.
   const proxy =
     isDirect || url.startsWith("ssh:") ? undefined : (env.HTTPS_PROXY ?? env.https_proxy);
   if (!proxy || isExcluded(direct.host, env.NO_PROXY ?? env.no_proxy ?? "")) return direct;

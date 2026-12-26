@@ -9,8 +9,8 @@ const DOCKERFILE = `FROM docker:28-dind
 RUN apk add --no-cache nodejs npm git util-linux-misc nftables postgresql16-client redis \\
   && adduser -D -u 1000 -G docker dev \\
   && mkdir -p /work /home/lam && chown dev /work /home/lam \\
-  && printf '#!/bin/sh\\nexec node /lam/dist/cli.mjs "$@"\\n' > /usr/local/bin/lam \\
-  && chmod +x /usr/local/bin/lam
+  && printf '#!/bin/sh\\nexec node /lam/dist/cli.mjs "$@"\\n' > /usr/local/bin/lamctl \\
+  && chmod +x /usr/local/bin/lamctl
 ENV LAM_HOME=/home/lam
 `;
 const TAG = "lam-test-dind:28";
@@ -82,7 +82,7 @@ async function startMirror(tries = 20): Promise<string> {
 
 /**
  * A Linux machine with its own Docker, inside a container, so that nobody's own images and settings
- * change. `lam` runs in /work as the user `dev`.
+ * change. `lamctl` runs in /work as the user `dev`.
  */
 export class NestedDocker {
   readonly name: string;
@@ -140,7 +140,7 @@ export class NestedDocker {
     return this.#exec("root", script, options);
   }
 
-  /** Run a script as the user. `lam` is the program of this repository. */
+  /** Run a script as the user. `lamctl` is the program of this repository. */
   run(script: string, options: { reject?: boolean; timeout?: number; input?: string } = {}) {
     return this.#exec("dev", `umask 077; ${script}`, options);
   }
@@ -159,18 +159,18 @@ export class NestedDocker {
 
   /** Install the packed CLI as a user does, in place of the program in /lam. */
   async install(archive: string): Promise<void> {
-    await this.copyIn(archive, "/lam-cli.tgz");
+    await this.copyIn(archive, "/lamctl.tgz");
     await this.root(
-      "rm /usr/local/bin/lam; npm install --global --prefix /usr/local --no-audit --no-fund /lam-cli.tgz",
+      "rm /usr/local/bin/lamctl; npm install --global --prefix /usr/local --no-audit --no-fund /lamctl.tgz",
     );
   }
 
   /** Bring the CLI that `other` has installed to a machine without a network. */
   async installFrom(other: NestedDocker): Promise<void> {
-    await other.root("tar cf /installed.tar -C /usr/local/lib node_modules/@lam");
+    await other.root("tar cf /installed.tar -C /usr/local/lib node_modules/lamctl");
     await other.copyTo(this, "/installed.tar");
     await this.root(
-      "mkdir -p /usr/local/lib; tar xf /installed.tar -C /usr/local/lib; ln -sf ../lib/node_modules/@lam/cli/dist/cli.js /usr/local/bin/lam",
+      "mkdir -p /usr/local/lib; tar xf /installed.tar -C /usr/local/lib; ln -sf ../lib/node_modules/lamctl/dist/cli.js /usr/local/bin/lamctl",
     );
   }
 

@@ -103,4 +103,4 @@ jobs:
         run: |
           # The part of the changelog about this version.
           awk -v version="${TAG#v}" '/^## /{ on = ($2 == version); next } on' packages/cli/CHANGELOG.md > notes.md
-          gh release create "$TAG" release/*.tgz --title "LAM $TAG" --notes-file notes.md --verify-tag
+          gh release create "$TAG" release/*.tgz --title "lamctl $TAG" --notes-file notes.md --verify-tag

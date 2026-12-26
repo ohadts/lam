@@ -31,8 +31,8 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 
 ## Human-required items
 - AC-12.6: smoke runs on Linux, macOS (Apple Silicon) and Windows 11 in PowerShell and in cmd (`SMOKE.md`, `docs/smoke-results/1.0.0.md`)
-- Before a release, on Windows: `lam run -- ./mvnw.cmd test` in `examples/` with JDK 17 or later
-- npm: the organization `lam` exists; find out whether it is yours, else choose another scope (ADR-174). Then a token as `NPM_TOKEN`
+- Before a release, on Windows: `lamctl run -- ./mvnw.cmd test` in `examples/` with JDK 17 or later
+- npm: the package is called `lamctl` (ADR-184). Create a token and save it as `NPM_TOKEN`
 - GitHub: push, watch the first CI run, set the variable `LAM_ACCEPT_EULA` after reading the licences, switch on Pages
 
 ---
@@ -417,3 +417,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-26 | yes (28.4.0) | 08, 10, 12 | Licences accepted: Service Bus, Event Hubs and Cosmos DB ran for the first time; two defects fixed, tests that measure time run alone; all checks and all Docker suites green (156 passed, none skipped); first `lam up` of the example with Service Bus and cached images 16.4 s, `lam --version` 195 ms |
 | 2026-12-26 | yes (28.4.0) | 00, 12 | CI failed on GitHub in a fresh checkout: the setup of the Docker tests needed a build, and two tests depended on symbols and colors of the terminal. Fixed; unit and e2e tests green in fresh checkouts on Windows and on Linux with Node 20 and 22. macOS and the whole Docker job still have to pass on GitHub |
 | 2026-12-26 | yes (28.4.0) | 00, 09, 12 | More from CI: `lam cache` counted a project twice when it was reached through a link or a short Windows name (fixed, with a test); the program was unreadable in nested machines on Linux; slow disks of the Windows machines (ADR-183). Unit tests and the four affected Docker suites green here; the runs on GitHub still have to confirm it, and the macOS jobs have not run to the end yet |
+| 2026-12-26 | yes (28.4.0) | all | Renamed the product, the package and the command to `lamctl` (ADR-184); files, variables and labels keep the prefix `lam`. Lint, types, unit, e2e and all Docker suites green (156 passed); CI green on Linux, macOS and Windows for c1bad71, except for limits of time in the Docker job |

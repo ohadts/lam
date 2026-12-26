@@ -10,8 +10,8 @@
    - remove dead code; dependency audit (`pnpm audit`, licence check: no GPL in runtime deps).
 2. Packaging:
    - generate and ship the built-in release index per specs/04 §5. Bootstrap the first release with current entries and verify retention on every subsequent pack.
-   - the published `@lam/cli` bundles core, runtime-docker and catalog (one install, no peer setup);
-   - check install size (target < 15 MB unpacked) and cold start (`lam --version` < 300 ms).
+   - the published `lamctl` bundles core, runtime-docker and catalog (one install, no peer setup);
+   - check install size (target < 15 MB unpacked) and cold start (`lamctl --version` < 300 ms).
 3. Release automation: changesets, a `release.yml` workflow (tag → build → test → npm publish with provenance), and a GitHub release with notes.
 4. Resolve ADR-010 (npm scope) and make it `accepted`.
 5. `docs/release-checklist.md` + `SMOKE.md`: the manual/self-hosted smoke run on **macOS (Apple Silicon), Windows 11 (Docker Desktop, PowerShell and cmd) and Linux**. It covers install → init → install postgres redis azure-service-bus http-mock → up → run → snapshot/restore → offline up → uninstall. Results are recorded in `docs/smoke-results/<version>.md`.
@@ -28,8 +28,8 @@ counting a template, dry run or pending human check as a release pass.
 
 ## Acceptance criteria
 - **AC-12.1** Fuzz suites run in CI with zero crashes.
-- **AC-12.2** `npm pack` of `@lam/cli` → `npm i -g ./lam-cli-*.tgz` in a clean container → `lam --version` and fake-e2e pass.
-- **AC-12.3** Unpacked size < 15 MB; `lam --version` cold start < 300 ms on the Linux runner (report both numbers).
+- **AC-12.2** `npm pack` of `lamctl` → `npm i -g ./lamctl-*.tgz` in a clean container → `lamctl --version` and fake-e2e pass.
+- **AC-12.3** Unpacked size < 15 MB; `lamctl --version` cold start < 300 ms on the Linux runner (report both numbers).
 - **AC-12.4** No runtime dependency with a GPL/AGPL licence (licence-checker test).
 - **AC-12.5** The release workflow passes `actionlint` and dry-runs successfully (`npm publish --dry-run`).
 - **AC-12.6** `docs/smoke-results/1.0.0.md` template exists with all three OS sections. Record Linux only after a real pass and mark outstanding macOS/Windows runs **"pending human run"**. Keep this criterion pending until actual required runs are recorded. Publication must remain blocked. When this is the only open criterion, close the stage as `done (human-pending)`.

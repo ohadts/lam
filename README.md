@@ -1,16 +1,16 @@
-# LAM — Local Assets Manager
+# lamctl — Local Assets Manager
 
 > `npm` for your project's infrastructure dependencies. Declare the databases, caches,
-> brokers, cloud emulators and third-party APIs your service needs; LAM installs, runs,
+> brokers, cloud emulators and third-party APIs your service needs; lamctl installs, runs,
 > seeds, snapshots and wires them up locally so you can develop **completely offline**.
 
 ```bash
-lam init
-lam install postgres redis azure-service-bus
-lam install http-mock --as payments-api
-lam install ./lam/assets/legacy-soap.lam.yaml
-lam up
-lam run -- mvn spring-boot:run      # app starts with all connection env vars injected
+lamctl init
+lamctl install postgres redis azure-service-bus
+lamctl install http-mock --as payments-api
+lamctl install ./lam/assets/legacy-soap.lam.yaml
+lamctl up
+lamctl run -- mvn spring-boot:run      # app starts with all connection env vars injected
 ```
 
 Version 1.0.0 is complete but **not published yet**: smoke runs by a person on Linux, macOS and Windows are still
@@ -20,7 +20,7 @@ Node.js 20.19 or later, pnpm, and Docker with Compose 2.
 ```bash
 pnpm install
 pnpm release:package release
-npm install --global ./release/lam-cli-1.0.0.tgz
+npm install --global ./release/lamctl-1.0.0.tgz
 ```
 
 ## Read on
@@ -30,7 +30,7 @@ npm install --global ./release/lam-cli-1.0.0.tgz
 | [Getting started](docs/getting-started.md) | From nothing to a running project |
 | [Example](examples/README.md) | A Spring Boot service with six dependencies, in five minutes |
 | [Documentation](docs/README.md) | Guides, commands, file formats, error codes |
-| [Where LAM runs](docs/support-matrix.md) | What has been verified, and what has not |
+| [Where lamctl runs](docs/support-matrix.md) | What has been verified, and what has not |
 | [Roadmap](docs/roadmap.md) | What may come later |
 | [Contributing](CONTRIBUTING.md) | How to build and test |
 
@@ -66,6 +66,6 @@ Azure Cosmos DB.
 | 07 | HTTP API mocks | `http-mock` (WireMock), `openapi-mock` (Prism), record → replay |
 | 08 | Azure assets | Service Bus, Event Hubs, Azurite, Cosmos DB emulators |
 | 09 | Offline mode | `pull`, `cache`, `bundle`, `doctor --offline`, network-free `up` |
-| 10 | Custom assets & registries | spec-file install, git/npm registries, `lam asset new/validate` |
+| 10 | Custom assets & registries | spec-file install, git/npm registries, `lamctl asset new/validate` |
 | 11 | DX polish | interactive `init`, TUI status, completions, profiles, docs site |
 | 12 | Release | e2e matrix, packaging, npm publish workflow, v1.0.0 |

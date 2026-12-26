@@ -3,7 +3,7 @@ import type { Selector } from "../refs/asset-ref.js";
 import type { ResolvedAsset } from "./asset.js";
 import type { FileTree } from "./file-tree.js";
 
-/** What `lam search` shows about an asset. */
+/** What `lamctl search` shows about an asset. */
 export interface AssetSummary {
   name: string;
   version: string;
@@ -40,7 +40,7 @@ export interface RegistrySource {
   sync(): Promise<void>;
 }
 
-/** The part of the `git` program LAM uses. Copies of repositories live in `~/.lam/registries`. */
+/** The part of the `git` program lamctl uses. Copies of repositories live in `~/.lam/registries`. */
 export interface GitClient {
   /** Get the current branches and tags of a repository. Only call this through the NetworkGate. */
   sync(url: string, request: GatedRequest): Promise<void>;
@@ -58,7 +58,7 @@ export interface NpmVersions {
   latest?: string;
 }
 
-/** The part of the `npm` program LAM uses, with the user's own configuration. */
+/** The part of the `npm` program lamctl uses, with the user's own configuration. */
 export interface NpmClient {
   /** The registry that serves a package, for telling a missing network from other problems. */
   registryOf(name: string): Promise<string | undefined>;

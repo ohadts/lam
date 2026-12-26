@@ -143,16 +143,16 @@ export function bindVolumes(
         const stored = existing && (record?.compatibility ?? existing.compatibility);
         const fits = stored === undefined || stored === compatibility;
         if (!fits && !isReplaced(instance.name)) {
-          const change = "undo the version change and run lam up";
+          const change = "undo the version change and run lamctl up";
           const keep =
             instance.snapshot.strategy === "exec"
-              ? `to move the data, ${change}, then lam snapshot ${instance.name} before-upgrade; change the version again and run lam restore ${instance.name} before-upgrade`
+              ? `to move the data, ${change}, then lamctl snapshot ${instance.name} before-upgrade; change the version again and run lamctl restore ${instance.name} before-upgrade`
               : `to keep the data, ${change}`;
           throw new LamError(
             "LAM_E_VOLUME_INCOMPATIBLE",
             `the data in ${existing!.name} was written by ${stored}, and ${key} now needs ${compatibility}`,
             {
-              hint: `${keep}. To discard it, run lam reset ${instance.name}`,
+              hint: `${keep}. To discard it, run lamctl reset ${instance.name}`,
             },
           );
         }

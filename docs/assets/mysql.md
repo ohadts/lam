@@ -5,7 +5,7 @@
 Relational database.
 
 ```sh
-lam install mysql@8.4 --as db --with databases=app,reports
+lamctl install mysql@8.4 --as db --with databases=app,reports
 ```
 
 ## Parameters
@@ -62,7 +62,7 @@ A copy of the data volume.
 ## Gotchas
 
 - `user`, `password` and `databases` only take effect while the data is empty. To apply a later change,
-  run the SQL yourself (`lam shell db`) or start over with `lam down db --volumes`.
+  run the SQL yourself (`lamctl shell db`) or start over with `lamctl down db --volumes`.
 - Connector/J encrypts the connection by itself. If you turn that off, add
   `allowPublicKeyRetrieval=true` to the JDBC URL.
 - The first start prepares the data and can take half a minute.

@@ -40,7 +40,7 @@ jobs:
           sudo apt-get update && sudo apt-get install --yes zsh fish
           docker run --rm --entrypoint cat rhysd/actionlint:1.7.7 /usr/local/bin/actionlint > actionlint
           sudo install actionlint /usr/local/bin/actionlint
-      # LAM waits until files are on the disk, and the system disk of these machines is slow (ADR-183).
+      # lamctl waits until files are on the disk, and the system disk of these machines is slow (ADR-183).
       - name: Keep temporary files on the faster disk
         if: runner.os == 'Windows'
         shell: pwsh

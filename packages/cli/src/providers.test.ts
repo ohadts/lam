@@ -118,7 +118,7 @@ describe("AC-05.9: requirements", () => {
       /`s` is disabled/,
     ],
     ["ambiguous", "s: { use: store }, t: { use: store }, a: { use: app }", /s, t could provide it/],
-    ["missing", "a: { use: app }", /`a` requires store\n.*lam install store/s],
+    ["missing", "a: { use: app }", /`a` requires store\n.*lamctl install store/s],
     [
       "incompatible",
       "s: { use: solo }, a: { use: app, with: { _requires: { files: s } } }",
@@ -204,7 +204,7 @@ describe("AC-05.10: ownership", () => {
     expect(stop.code).toBe(7);
     expect(stop.stderr).toContain("LAM_E_PROVIDER_IN_USE");
     expect(stop.stderr).toContain("cannot stop s: a, b uses it");
-    expect(stop.stderr).toContain("lam down s a b");
+    expect(stop.stderr).toContain("lamctl down s a b");
     expect((await box.lam(["uninstall", "s"])).stderr).toContain("cannot remove s: a, b uses it");
     expect(running(box)).toEqual(["a", "b", "s"]);
     // Consumers that do not run any more still need it to be there.

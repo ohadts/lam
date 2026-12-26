@@ -1,6 +1,6 @@
-# CLAUDE.md — Operating manual for building LAM autonomously
+# CLAUDE.md — Operating manual for building lamctl autonomously
 
-You are building **LAM (Local Assets Manager)**: an npm-distributed CLI that provisions
+You are building **lamctl (Local Assets Manager)**: an npm-distributed CLI that provisions
 local, containerised stand-ins for everything a software project depends on (databases,
 caches, message brokers, cloud emulators, third-party HTTP APIs) so a developer can work
 fully offline.
@@ -30,7 +30,7 @@ For the current stage, repeat until every acceptance criterion passes:
    derived from the stage's "Deliverables" and "Acceptance criteria".
 2. **Implement** in small, coherent steps. Commit after each green step.
 3. **Test.** Every acceptance criterion maps to at least one automated test.
-   Name tests so the mapping is obvious, e.g. `it("AC-03.4: lam up waits for healthchecks")`.
+   Name tests so the mapping is obvious, e.g. `it("AC-03.4: lamctl up waits for healthchecks")`.
 4. **Verify.** Run `pnpm verify` (lint + typecheck + unit + integration-if-docker).
    It must be green before you mark anything done.
 5. **Document.** Update `docs/` (user-facing) for any command or schema you added.
@@ -68,8 +68,8 @@ Never silently change a spec. Never delete an acceptance criterion.
 - No network calls at runtime other than, all through `NetworkGate`: Docker image pulls and
   digest lookups; fetching missing manifests, packages and API specs during `install`,
   `update`, `pull` or an unprepared `up`; `search` and `registry sync`; and the user's own
-  record-mode proxy targets. No background calls. **`lam up` must work with the network
-  cable unplugged** once the project is prepared with `lam pull`.
+  record-mode proxy targets. No background calls. **`lamctl up` must work with the network
+  cable unplugged** once the project is prepared with `lamctl pull`.
 - Keep dependencies few and boring. Adding a runtime dependency requires a one-line ADR.
 
 ## 5. Environment realities
@@ -89,7 +89,7 @@ Never silently change a spec. Never delete an acceptance criterion.
   Never mark the criterion itself as passed. Publishing stays blocked until it is.
 - Image pulls can be slow; integration tests use small images and generous timeouts
   (see conventions).
-- Never run destructive Docker commands outside LAM's own label namespace
+- Never run destructive Docker commands outside lamctl's own label namespace
   (`dev.lam.*`). Never `docker system prune`.
 
 ## 6. Git
@@ -102,5 +102,5 @@ Never silently change a spec. Never delete an acceptance criterion.
 
 All stages in PROGRESS.md are `done` (stage 12 may be `done (human-pending)` until a person
 records the smoke runs, which publishing requires), `pnpm verify` is green with Docker available,
-`examples/` works end-to-end with `lam up` from a clean machine state, and the
-package can be packed with `pnpm -F @lam/cli pack` and installed globally.
+`examples/` works end-to-end with `lamctl up` from a clean machine state, and the
+package can be packed with `pnpm -F lamctl pack` and installed globally.

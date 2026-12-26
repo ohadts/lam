@@ -2,7 +2,7 @@
 
 <!-- Generated from the catalog by `pnpm generate`. Do not edit. -->
 
-Install one with `lam install <name>`. `lam info <name>` shows the same facts in the terminal.
+Install one with `lamctl install <name>`. `lamctl info <name>` shows the same facts in the terminal.
 
 | Name | What it is |
 | --- | --- |

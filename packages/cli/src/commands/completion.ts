@@ -4,44 +4,44 @@ import { parse } from "yaml";
 import { type Context, createToolbox, findProjectDir, lamYamlPath } from "../context.js";
 
 /*
- * Every script calls `lam __complete` with the words before the cursor and the unfinished one, and
+ * Every script calls `lamctl __complete` with the words before the cursor and the unfinished one, and
  * offers the lines it prints. They are passed as two values, because PowerShell drops empty
  * arguments and `--`. Where nothing is printed, the shell offers files.
  */
 const SCRIPTS = {
-  bash: `# lam completion for bash. Add to ~/.bashrc:  eval "$(lam completion bash)"
-_lam_complete() {
+  bash: `# lamctl completion for bash. Add to ~/.bashrc:  eval "$(lamctl completion bash)"
+_lamctl_complete() {
   local current="\${COMP_WORDS[COMP_CWORD]}" IFS=$' '
   local before="\${COMP_WORDS[*]:1:COMP_CWORD-1}"
   IFS=$'\\n'
-  COMPREPLY=($(compgen -W "$(lam __complete "--before=$before" "--current=$current" 2>/dev/null)" -- "$current"))
+  COMPREPLY=($(compgen -W "$(lamctl __complete "--before=$before" "--current=$current" 2>/dev/null)" -- "$current"))
 }
-complete -o default -F _lam_complete lam
+complete -o default -F _lamctl_complete lamctl
 `,
-  zsh: `#compdef lam
-# lam completion for zsh. Add to ~/.zshrc after compinit:  eval "$(lam completion zsh)"
-_lam_complete() {
+  zsh: `#compdef lamctl
+# lamctl completion for zsh. Add to ~/.zshrc after compinit:  eval "$(lamctl completion zsh)"
+_lamctl_complete() {
   local -a items
-  items=("\${(@f)$(lam __complete "--before=\${(j: :)words[2,CURRENT-1]}" "--current=\${words[CURRENT]}" 2>/dev/null)}")
+  items=("\${(@f)$(lamctl __complete "--before=\${(j: :)words[2,CURRENT-1]}" "--current=\${words[CURRENT]}" 2>/dev/null)}")
   if [[ -n "\${items[1]}" ]]; then compadd -a items; else _files; fi
 }
-compdef _lam_complete lam
+compdef _lamctl_complete lamctl
 `,
-  fish: `# lam completion for fish. Save as ~/.config/fish/completions/lam.fish
-function __lam_complete
+  fish: `# lamctl completion for fish. Save as ~/.config/fish/completions/lamctl.fish
+function __lamctl_complete
     set -l before (commandline -opc)
     set -l current (commandline -ct)
-    lam __complete "--before=$before[2..-1]" "--current=$current" 2>/dev/null
+    lamctl __complete "--before=$before[2..-1]" "--current=$current" 2>/dev/null
 end
-complete -c lam -a '(__lam_complete)'
+complete -c lamctl -a '(__lamctl_complete)'
 `,
-  pwsh: `# lam completion for PowerShell. Add to $PROFILE:
-#   lam completion pwsh | Out-String | Invoke-Expression
-Register-ArgumentCompleter -Native -CommandName lam -ScriptBlock {
+  pwsh: `# lamctl completion for PowerShell. Add to $PROFILE:
+#   lamctl completion pwsh | Out-String | Invoke-Expression
+Register-ArgumentCompleter -Native -CommandName lamctl -ScriptBlock {
   param($current, $line, $cursor)
   $words = @($line.CommandElements | Select-Object -Skip 1 | ForEach-Object { $_.ToString() })
   if ($current -ne '' -and $words.Count -gt 0) { $words = @($words | Select-Object -SkipLast 1) }
-  lam __complete "--before=$($words -join ' ')" "--current=$current" 2>$null |
+  lamctl __complete "--before=$($words -join ' ')" "--current=$current" 2>$null |
     ForEach-Object { [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_) }
 }
 `,

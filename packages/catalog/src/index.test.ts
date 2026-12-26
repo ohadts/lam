@@ -80,7 +80,7 @@ describe.each(BUILTIN_ASSETS)("AC-05.13: %s", (name) => {
     const known = springLibraries.flatMap(({ properties }) => properties);
     const { spring = {} } = (await load(name)).spec.env;
     expect(Object.keys(spring).length).toBeGreaterThan(0);
-    // Spring has nothing for the address of another API, so mocks use a prefix of LAM.
+    // Spring has nothing for the address of another API, so mocks use a prefix of lamctl.
     const names = Object.keys(spring).filter((key) => !key.startsWith("lam.mocks."));
     expect(known).toEqual(expect.arrayContaining(names));
   });

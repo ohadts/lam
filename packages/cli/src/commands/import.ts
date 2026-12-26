@@ -47,7 +47,7 @@ export async function importFromCompose(context: Context, file: string): Promise
     builtin: async (name) => (await resolver.resolve(name)).manifest,
   });
   if (instances.length === 0) {
-    throw new LamError("LAM_E_USAGE", `${file} has no services that LAM can use`, {
+    throw new LamError("LAM_E_USAGE", `${file} has no services that lamctl can use`, {
       hint: "pass a Compose file with a services: section",
     });
   }
@@ -109,5 +109,5 @@ export async function importFromCompose(context: Context, file: string): Promise
   if (project) await writeFileAtomic(lamYamlPath(dir), edited.text);
   else await writeProject(dir, edited.text);
   reporter.success(`imported ${instances.length} instances from ${source}`);
-  reporter.result({ ...result, written: true }, "Start them with  lam up");
+  reporter.result({ ...result, written: true }, "Start them with  lamctl up");
 }

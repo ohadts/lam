@@ -37,7 +37,7 @@ export async function currentIndex(
         `${name} ${version} was released with ${released.package.version} and has changed since; raise metadata.version`,
       );
     }
-    releases[version] = { ...content, package: { name: "@lam/cli", version: cliVersion } };
+    releases[version] = { ...content, package: { name: "lamctl", version: cliVersion } };
   }
   return { indexVersion: 1, assets };
 }

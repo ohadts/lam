@@ -1,14 +1,14 @@
 {
-  "name": "@lam/cli",
+  "name": "lamctl",
   "version": "1.0.0",
-  "description": "LAM (Local Assets Manager): npm for your project's infrastructure dependencies",
+  "description": "lamctl (Local Assets Manager): npm for your project's infrastructure dependencies",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
     "node": ">=20.19"
   },
   "bin": {
-    "lam": "./dist/cli.js"
+    "lamctl": "./dist/cli.js"
   },
   "exports": {
     ".": {

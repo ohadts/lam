@@ -220,7 +220,7 @@ function reportStopped(
 ): void {
   if (consumers.length === 0) return;
   reporter.warn(
-    `${listOf(consumers)} may still be stopped and kept all data; once ${listOf(providers)} works again, run lam up ${consumers.join(" ")}`,
+    `${listOf(consumers)} may still be stopped and kept all data; once ${listOf(providers)} works again, run lamctl up ${consumers.join(" ")}`,
   );
 }
 
@@ -282,7 +282,7 @@ export async function snapshot(
   const { reporter } = context;
   const { instance, name = timeName() } = splitArguments(given, all);
   if (!all && instance === undefined) {
-    throw usage("which instance?", "run lam snapshot <instance> [name], or use --all");
+    throw usage("which instance?", "run lamctl snapshot <instance> [name], or use --all");
   }
   checkSnapshotName(name);
   await changeProject(context, async (project) => {
@@ -349,7 +349,7 @@ async function takeSnapshot(
   const running = runningInstances(observed.services).has(name);
   if (strategy === "exec" && !running) {
     throw new LamError("LAM_E_SNAPSHOT_FAILED", `${name} is not running`, {
-      hint: `start it with lam up ${name}; its data is saved through its own tools`,
+      hint: `start it with lamctl up ${name}; its data is saved through its own tools`,
     });
   }
   const helper = strategy === "exec" ? "" : await helperReference(context, session);
@@ -429,7 +429,7 @@ export async function restore(
   if (name === undefined || (!all && instance === undefined)) {
     throw usage(
       "which snapshot?",
-      "run lam restore <instance> <name>, or lam restore --all <name>; lam snapshots lists them",
+      "run lamctl restore <instance> <name>, or lamctl restore --all <name>; lamctl snapshots lists them",
     );
   }
   await changeProject(context, async (project) => {
@@ -532,7 +532,7 @@ async function restoreInstance(
     return new LamError(
       "LAM_E_SNAPSHOT_FAILED",
       `${name} could not be restored and is stopped; its original data is unchanged: ${message}`,
-      { cause: error, hint: `run lam up ${name} to go on with the original data` },
+      { cause: error, hint: `run lamctl up ${name} to go on with the original data` },
     );
   };
   let staged: Awaited<ReturnType<typeof stageData>>;

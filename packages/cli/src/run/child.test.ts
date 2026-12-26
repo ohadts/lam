@@ -140,7 +140,7 @@ describe("AC-04.1: real shells read the shell format", () => {
     bash: (text: string) => ["bash", ["-c", `eval "$LAM_TEXT"; node -e '${print}'`], text],
     zsh: (text: string) => ["zsh", ["-c", `eval "$LAM_TEXT"; node -e '${print}'`], text],
     fish: (text: string) => ["fish", ["-c", `echo $LAM_TEXT | source; node -e '${print}'`], text],
-    // Like `lam env | Invoke-Expression`, which gets one line at a time.
+    // Like `lamctl env | Invoke-Expression`, which gets one line at a time.
     pwsh: (text: string) => [
       windows ? "powershell" : "pwsh",
       [

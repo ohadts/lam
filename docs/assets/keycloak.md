@@ -5,7 +5,7 @@
 Identity provider (OpenID Connect, OAuth 2.0 and SAML) in development mode.
 
 ```sh
-lam install keycloak --as auth --with realmImport=config/realm.json --with realm=shop
+lamctl install keycloak --as auth --with realmImport=config/realm.json --with realm=shop
 ```
 
 ## Parameters
@@ -57,7 +57,7 @@ A copy of the data volume.
 ## Gotchas
 
 - A realm is imported once. If one with the same name exists, the file is ignored. Run
-  `lam down auth --volumes` to import it again.
+  `lamctl down auth --volumes` to import it again.
 - `realm` has to be the name inside the file, because the outputs are made from it.
 - The issuer in a token is the address it was requested from. A container that uses the internal
   address gets another issuer than your browser.

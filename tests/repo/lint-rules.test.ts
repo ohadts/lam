@@ -24,18 +24,18 @@ describe("AC-00.3: dependency direction", () => {
     };
     const [severity, options] = config.rules[RULE]!;
     expect(severity).toBe(2);
-    expect(options.patterns.map((pattern) => pattern.regex)).toContain("^@lam/cli(/|$)");
+    expect(options.patterns.map((pattern) => pattern.regex)).toContain("^lamctl(/|$)");
   });
 
   it.each([
-    [CORE, `export * from "@lam/cli";`],
-    [CORE, `import "@lam/cli";`],
-    [CORE, `import type { X } from "@lam/cli"; export type Y = X;`],
+    [CORE, `export * from "lamctl";`],
+    [CORE, `import "lamctl";`],
+    [CORE, `import type { X } from "lamctl"; export type Y = X;`],
     [CORE, `export * from "../../cli/src/index.js";`],
     ["packages/core/src/index.test.ts", `import "@lam/testkit";`],
     ["packages/runtime-docker/src/index.ts", `import "@lam/catalog";`],
     ["packages/catalog/src/index.ts", `import { NPM_SCOPE } from "@lam/core"; void NPM_SCOPE;`],
-    ["packages/testkit/src/index.ts", `import "@lam/cli";`],
+    ["packages/testkit/src/index.ts", `import "lamctl";`],
     ["packages/cli/src/index.ts", `import "@lam/testkit";`],
   ])("%s rejects: %s", async (file, code) => {
     expect(await lint(file, code)).toContain(RULE);

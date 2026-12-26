@@ -49,7 +49,7 @@ export async function runChild(options: ChildOptions): Promise<number> {
   }
 }
 
-/** Pass a signal on to the program. LAM itself keeps waiting, because the program decides. */
+/** Pass a signal on to the program. lamctl itself keeps waiting, because the program decides. */
 export function forwardSignal(input: {
   signal: ForwardedSignal;
   platform: NodeJS.Platform;

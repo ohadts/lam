@@ -5,7 +5,7 @@ import type { LamErrorCode } from "@lam/core";
  * says more than the message.
  */
 export const REASONS: Partial<Record<LamErrorCode, string>> = {
-  LAM_E_RUNTIME_UNAVAILABLE: "LAM runs everything in containers and needs Docker for that",
+  LAM_E_RUNTIME_UNAVAILABLE: "lamctl runs everything in containers and needs Docker for that",
   LAM_E_PORT_IN_USE: "another program, or another project, already listens on this port",
   LAM_E_HEALTH_TIMEOUT: "the container runs, but its readiness check never succeeded",
   LAM_E_SERVICE_FAILED: "the program in the container ended; its last lines are above",

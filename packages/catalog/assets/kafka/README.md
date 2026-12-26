@@ -3,7 +3,7 @@
 Event streaming platform, one broker without ZooKeeper.
 
 ```sh
-lam install kafka
+lamctl install kafka
 ```
 
 ## Parameters

@@ -12,7 +12,7 @@ export function renderErrorDocs(): string {
     "",
     "<!-- Generated from packages/core/src/errors/codes.ts by `pnpm generate`. Do not edit. -->",
     "",
-    "Every error LAM reports has a stable code. The exit code is what the `lam` process returns.",
+    "Every error lamctl reports has a stable code. The exit code is what the `lamctl` process returns.",
     "",
     "| Code | Exit | Meaning | What to do |",
     "| --- | --- | --- | --- |",

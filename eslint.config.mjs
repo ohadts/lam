@@ -4,7 +4,8 @@ import n from "eslint-plugin-n";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
-const SCOPE = "@lam";
+/** Name of a package. The CLI is the only one that is published, and has no scope (ADR-184). */
+const nameOf = (pkg) => (pkg === "cli" ? "lamctl" : `@lam/${pkg}`);
 
 /**
  * Dependency direction (specs/01 §1). `imports` lists the internal packages each package may
@@ -61,7 +62,7 @@ function restrictedImports(pkg, { maySpawn, mayConnect, isTest }) {
     if (other === pkg || allowed.includes(other)) continue;
     const typesOnly = types.includes(other);
     patterns.push({
-      regex: `^${SCOPE}/${other}(/|$)`,
+      regex: `^${nameOf(other)}(/|$)`,
       allowTypeImports: typesOnly,
       message: typesOnly
         ? `${pkg} may only use \`import type\` from ${other} (specs/01 §1).`

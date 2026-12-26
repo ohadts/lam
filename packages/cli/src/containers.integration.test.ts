@@ -14,7 +14,7 @@ import {
   statusOf,
 } from "./docker-sandbox.test-support.js";
 
-describeDocker("lam commands for containers", () => {
+describeDocker("lamctl commands for containers", () => {
   let bundle: string;
   beforeAll(async () => {
     bundle = await buildStandalone();
@@ -106,7 +106,7 @@ describeDocker("lam commands for containers", () => {
     expect(recreated["one/main"]!.containerId).toBe(restarted["one/main"]!.containerId);
   });
 
-  it("AC-03.12, AC-03.22: an exported stack runs elsewhere, without LAM", async () => {
+  it("AC-03.12, AC-03.22: an exported stack runs elsewhere, without lamctl", async () => {
     const box = await dockerProject(
       "assets:\n  web: { use: ./web.lam.yaml, with: { text: it-moved }, ports: { http: 18113 } }\n  db: { use: postgres@16, ports: { postgres: 15434 } }\n",
     );

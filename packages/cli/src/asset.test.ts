@@ -18,11 +18,11 @@ ${spec}  services:
 ${service}  outputs: { url: "thing://\${service.main.host}" }
 `;
 
-describe("lam asset new", () => {
-  it("AC-10.1: creates a manifest that lam asset validate accepts", async () => {
+describe("lamctl asset new", () => {
+  it("AC-10.1: creates a manifest that lamctl asset validate accepts", async () => {
     const box = await Sandbox.project("assets: {}\n");
     const { stdout } = await box.ok("asset", "new", "foo-bar");
-    expect(stdout).toContain("lam asset validate ./lam/assets/foo-bar.lam.yaml");
+    expect(stdout).toContain("lamctl asset validate ./lam/assets/foo-bar.lam.yaml");
     const text = await box.read("lam/assets/foo-bar.lam.yaml");
     expect(text).toMatch(/^# yaml-language-server: \$schema=/);
     expect(text).toContain("FOO_BAR_URL");
@@ -59,7 +59,7 @@ describe("lam asset new", () => {
   });
 });
 
-describe("lam asset validate", () => {
+describe("lamctl asset validate", () => {
   it("AC-10.12: accepts every asset of the catalog", TIMEOUT, async () => {
     const box = await Sandbox.create();
     const names = await readdir(catalogDir());
@@ -109,7 +109,7 @@ describe("lam asset validate", () => {
   });
 });
 
-describe("lam asset test", () => {
+describe("lamctl asset test", () => {
   const VOLUME = "      volumes: [{ name: data, path: /data }]\n";
 
   it("runs all steps and leaves nothing behind", TIMEOUT, async () => {

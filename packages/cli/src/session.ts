@@ -160,7 +160,8 @@ export async function prepareSession(
   if (!preview) await requireLicenses(context, locked, selection.instances, toolbox);
   const deletions = selection.instances.filter((name) => !isReplaced(name));
   for (const name of checkDeletions(state, observed, deletions)) {
-    if (!preview) reporter.notice(`${name}: its data was not deleted, because lam was interrupted`);
+    if (!preview)
+      reporter.notice(`${name}: its data was not deleted, because lamctl was interrupted`);
   }
   const approvals = allowGenerators
     ? await newApprovals(project, instances, selection.instances, toolbox.generatorApprovals)
@@ -243,7 +244,7 @@ export async function prepareSession(
     const current = volumes.get(key)?.name;
     if (current === undefined || current === name || isReplaced(instanceOfKey(key))) continue;
     reporter.warn(
-      `the volume ${name} is not in use; an interrupted lam restore left it behind. Delete it with docker volume rm ${name}`,
+      `the volume ${name} is not in use; an interrupted lamctl restore left it behind. Delete it with docker volume rm ${name}`,
     );
   }
   await checkMounts(plan, { create: !preview });
@@ -267,7 +268,7 @@ export async function prepareSession(
 }
 
 /**
- * Settle recordings that ended without `lam mock replay`, see `settleRecordings`. Safe to repeat.
+ * Settle recordings that ended without `lamctl mock replay`, see `settleRecordings`. Safe to repeat.
  */
 export async function endLostRecordings(
   context: Context,
@@ -291,7 +292,7 @@ export async function endLostRecordings(
   state.mocks = { ...others.mocks, ...(own ? { [except!]: own } : {}) };
   await stateWriter(project)(state);
   for (const name of ended) {
-    const why = offline ? "lam is offline" : "its container was stopped or replaced";
+    const why = offline ? "lamctl is offline" : "its container was stopped or replaced";
     context.reporter.warn(
       `the recording of ${name} was discarded, because ${why}; it answers from its files again`,
     );

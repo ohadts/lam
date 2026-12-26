@@ -24,7 +24,7 @@ export interface JournalEntry {
   stub: RawStub;
 }
 
-/** What LAM needs from the mock server. Replaced in tests. */
+/** What lamctl needs from the mock server. Replaced in tests. */
 export interface HttpMockAdmin {
   /** Whether it records now, without having stopped yet. */
   isRecording(): Promise<boolean>;
@@ -167,7 +167,7 @@ const listOf = (value: unknown): RawStub[] => (Array.isArray(value) ? (value as 
 
 function failed(reason: string, cause?: unknown): LamError {
   return new LamError("LAM_E_SERVICE_FAILED", `the mock server cannot be used: ${reason}`, {
-    hint: "check lam status and lam logs",
+    hint: "check lamctl status and lamctl logs",
     cause,
   });
 }

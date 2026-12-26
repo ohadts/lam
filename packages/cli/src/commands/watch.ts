@@ -190,7 +190,7 @@ class LiveView {
   async #readLogs(): Promise<void> {
     const row = this.#rows[this.#selected];
     if (!row?.containerId) {
-      this.#message = "it has no container; start it with lam up";
+      this.#message = "it has no container; start it with lamctl up";
       return;
     }
     const { runtime, project } = await readStatus({
