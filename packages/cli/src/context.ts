@@ -31,7 +31,7 @@ import {
   pathKind,
   resolveSettings,
 } from "@lam/core";
-import type { Reporter } from "./reporter.js";
+import type { Output, Reporter } from "./reporter.js";
 import type { ChildOptions } from "./run/child.js";
 
 export interface GlobalFlags {
@@ -50,6 +50,17 @@ export interface RuntimeOptions {
   /** Folder for what LAM remembers about images. */
   imageCacheDir: string;
   signal?: AbortSignal | undefined;
+}
+
+export interface ChoiceOption {
+  value: string;
+  hint: string;
+  selected: boolean;
+}
+
+export interface Screen extends Output {
+  columns?: number;
+  rows?: number;
 }
 
 /** The outside world, replaced in tests. */
@@ -72,6 +83,17 @@ export interface Services {
   platform: string;
   /** Ask the user. Missing when there is no terminal. */
   ask?: ((question: string) => Promise<string>) | undefined;
+  /** Let the user select from a list. Missing when there is no terminal. */
+  choose?:
+    | ((message: string, options: readonly ChoiceOption[]) => Promise<string[] | undefined>)
+    | undefined;
+  /** Report single keys until the returned function is called. Missing when there is no terminal. */
+  keys?: ((onKey: (key: string) => void) => () => void) | undefined;
+  /** The terminal, for pictures that change. */
+  screen?: Screen | undefined;
+  /** The clock, for commands that repeat something. */
+  now?: () => number;
+  wait?: (ms: number, signal?: AbortSignal) => Promise<void>;
   /** Whether commands in containers get a terminal. */
   tty: boolean;
   /** Resolves to false when no browser could be opened. */

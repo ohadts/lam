@@ -17,3 +17,7 @@ docs/errors.md
 
 # Line numbers and layout are part of the tests
 **/fixtures
+docs/reference
+docs/assets
+docs/.vitepress/cache
+docs/.vitepress/dist

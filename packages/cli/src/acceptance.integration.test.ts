@@ -96,6 +96,19 @@ describeDocker("the example with its application", () => {
     expect(await orders(machine)).toEqual([...SEED, id]);
   });
 
+  it(
+    "AC-11.8: with cached images, the first start of a checkout takes less than a minute",
+    TIMEOUT,
+    async () => {
+      await machine.run("lam down; mkdir ~/first; cp -r lam lam.yaml ~/first");
+      const { stderr } = await machine.run(`${env}cd ~/first; time -p lam up`);
+      const seconds = Number(/^real (.*)$/m.exec(stderr)![1]);
+      console.info(`first lam up with cached images: ${seconds} s`);
+      expect(seconds).toBeLessThan(60);
+      await machine.run(`cd ~/first; lam down --volumes -y; cd -; ${env}lam up`);
+    },
+  );
+
   it("AC-10.14: it works disconnected, also on a second checkout", TIMEOUT, async () => {
     const before = await orders(machine);
     await machine.run(`${env}lam pull; lam bundle -o /home/lam/project.tar; lam down`);

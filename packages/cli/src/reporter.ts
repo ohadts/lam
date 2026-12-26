@@ -1,4 +1,5 @@
 import { LamError } from "@lam/core";
+import { REASONS } from "./reasons.js";
 
 export interface Output {
   write(text: string): unknown;
@@ -34,6 +35,14 @@ export class Reporter {
   nested(): Reporter {
     const stdout: Output = { write: () => undefined };
     return new Reporter({ ...this.#options, stdout, json: false, quiet: !this.#options.verbose });
+  }
+
+  /** For work in the background of a picture on the screen. Only the debug log hears of it. */
+  silent(): Reporter {
+    const nothing: Output = { write: () => undefined };
+    const reporter = new Reporter({ ...this.#options, stdout: nothing, stderr: nothing });
+    reporter.log = (entry) => this.log(entry);
+    return reporter;
   }
 
   get json(): boolean {
@@ -110,6 +119,8 @@ export class Reporter {
       stdout.write(`${JSON.stringify({ error: body }, null, 2)}\n`);
     } else {
       stderr.write(`${this.paint(31, unicode ? "✖" : "x")} ${code}: ${message}\n`);
+      const reason = REASONS[code];
+      if (reason !== undefined) stderr.write(`  ${this.paint(2, "why: ")} ${reason}\n`);
       stderr.write(`  ${this.paint(2, "hint:")} ${hint}\n`);
     }
     if (debug && stack) stderr.write(`${stack}\n`);

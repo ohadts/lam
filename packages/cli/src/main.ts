@@ -12,6 +12,7 @@ import {
 } from "@lam/core";
 import { DockerRuntime } from "@lam/runtime-docker";
 import { type Command, CommanderError } from "commander";
+import { separateForeign } from "./args.js";
 import type { Services } from "./context.js";
 import { writeDebugLog } from "./debug-log.js";
 import { terminalPrompt } from "./confirm.js";
@@ -22,6 +23,7 @@ import { readExcludedPorts } from "./run/excluded-ports.js";
 import { GitProgram } from "./run/git-client.js";
 import { NpmProgram } from "./run/npm-client.js";
 import { type InterceptSignals, runChild } from "./run/child.js";
+import { terminalKeys } from "./run/keys.js";
 import { openUrl } from "./run/open-url.js";
 
 export interface MainOptions {
@@ -47,7 +49,8 @@ const ARCHITECTURES: Readonly<Record<string, string>> = { x64: "amd64", arm64: "
 
 /** Run one command line and return the exit code. Never throws and never exits the process. */
 export async function main(options: MainOptions): Promise<number> {
-  const { args, env, platform, stdout, stderr, stdin, signal } = options;
+  const { env, platform, stdout, stderr, stdin, signal } = options;
+  const args = separateForeign(options.args);
   const end = args.indexOf("--");
   const flags = end < 0 ? args : args.slice(0, end);
   const has = (...names: string[]): boolean => names.some((name) => flags.includes(name));
@@ -90,6 +93,18 @@ export async function main(options: MainOptions): Promise<number> {
       },
       platform: `linux/${ARCHITECTURES[options.arch] ?? options.arch}`,
       ask: stdin && terminalPrompt(stdin, stderr, signal),
+      ...(stdin?.isTTY && stdout === process.stdout && stdout.isTTY
+        ? {
+            // Only two commands need these.
+            choose: async (message, options) =>
+              (await import("./run/terminal.js")).terminalChoice(stdin, process.stdout)(
+                message,
+                options,
+              ),
+            keys: terminalKeys(stdin),
+            screen: process.stdout,
+          }
+        : {}),
       tty: Boolean(stdin?.isTTY && stdout.isTTY),
       openUrl: (url) => openUrl(platform, url),
       runChild: (child) =>
@@ -122,8 +137,18 @@ export async function main(options: MainOptions): Promise<number> {
     } else if (!(error instanceof CommanderError)) exitCode = reporter.fail(error);
     else if (error.code === "commander.help") program.outputHelp();
     else if (error.exitCode !== 0) {
-      const message = error.message.replace(/^error: /, "").replace(/\n\(/, " (");
-      exitCode = reporter.fail(new LamError("LAM_E_USAGE", message));
+      const [, message = error.message, similar] =
+        /^(?:error: )?(.*?)(?:\n\(Did you mean (?:one of )?(.*)\?\))?$/s.exec(error.message) ?? [];
+      const hint =
+        similar === undefined
+          ? {}
+          : {
+              hint: `did you mean ${similar
+                .split(", ")
+                .map((name) => `\`${name}\``)
+                .join(" or ")}?`,
+            };
+      exitCode = reporter.fail(new LamError("LAM_E_USAGE", message, hint));
     }
   }
   if (has("--debug")) {

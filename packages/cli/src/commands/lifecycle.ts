@@ -244,7 +244,7 @@ export async function rememberProject(context: Context, state: StateFile): Promi
   if (notice) context.reporter.warn(notice);
 }
 
-interface ServiceStatus {
+export interface ServiceStatus {
   service: string;
   state: ObservedService["status"] | "missing";
   health: "healthy" | "unhealthy" | "unknown";
@@ -253,7 +253,7 @@ interface ServiceStatus {
   containerId: string | null;
 }
 
-async function describeServices(
+export async function describeServices(
   context: Context,
   session: Pick<Session, "runtime"> & { plan: Plan | undefined },
   projectId: string,
@@ -309,14 +309,17 @@ function renderStatus(rows: readonly ServiceStatus[]): string {
       service,
       state,
       state === "running" ? health : "-",
-      ports.map(({ name, host }) => `${name ?? "port"}:${host}`).join(" ") || "-",
-      startedAt === null ? "-" : uptime(Date.now() - Date.parse(startedAt)),
+      formatPorts(ports),
+      startedAt === null ? "-" : formatUptime(startedAt),
     ]),
   );
 }
 
-function uptime(milliseconds: number): string {
-  const seconds = Math.max(0, Math.round(milliseconds / 1000));
+export const formatPorts = (ports: ServiceStatus["ports"]): string =>
+  ports.map(({ name, host }) => `${name ?? "port"}:${host}`).join(" ") || "-";
+
+export function formatUptime(startedAt: string, now = Date.now()): string {
+  const seconds = Math.max(0, Math.round((now - Date.parse(startedAt)) / 1000));
   if (seconds < 60) return `${seconds}s`;
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
   if (seconds < 86_400) return `${Math.floor(seconds / 3600)}h`;
@@ -370,7 +373,7 @@ export async function status(context: Context): Promise<void> {
 }
 
 /** A plan when there can be one. Containers can be shown and used without it. */
-async function previewOrObserve(context: Context, project: Project) {
+export async function previewOrObserve(context: Context, project: Project) {
   try {
     const session = await prepareSession(context, project, { preview: true });
     return { session, runtime: session.runtime, projectId: session.state.projectId };

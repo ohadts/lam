@@ -126,8 +126,8 @@ prepare: []
 destroy: []
 `;
 
-const schemaComment = (): string =>
-  `# yaml-language-server: $schema=https://unpkg.com/${NPM_SCOPE}/cli@1/schema/asset.v1.json\n`;
+/** Lets editors check and complete a manifest. */
+export const SCHEMA_COMMENT = `# yaml-language-server: $schema=https://unpkg.com/${NPM_SCOPE}/cli@1/schema/asset.v1.json`;
 
 /** Create a manifest with everything around it, in a project or in a registry repository. */
 export async function assetNew(
@@ -159,7 +159,7 @@ export async function assetNew(
     const source = await resolver.resolve(await toProjectRef(from, cwd, projectDir ?? cwd));
     text = copyManifest(source, name, isRegistry ? "" : `${name}/`, files);
   }
-  if (!text.startsWith("# yaml-language-server:")) text = schemaComment() + text;
+  if (!text.startsWith("# yaml-language-server:")) text = `${SCHEMA_COMMENT}\n${text}`;
   const { model } = requireValid(parseAssetManifest(text, path));
 
   const targets = [path, readme, checks, ...[...files.keys()].map((file) => join(folder, file))];

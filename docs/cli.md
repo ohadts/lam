@@ -23,12 +23,17 @@ Results go to stdout. Notices, warnings and errors go to stderr.
 
 ## Commands
 
-### `lam init [--name <name>] [--force]`
+### `lam init [--name <name>] [--force] [--interactive]`
 
 Creates `lam.yaml` and the folder `lam/`, and adds `.lam/` and `.env.lam` to `.gitignore`. It also
 adds a line to `.gitattributes` that keeps the files in `lam/` identical on every operating system.
 The project is named after the folder unless you pass `--name`. An existing `lam.yaml` is only
 replaced with `--force`.
+
+`--interactive` (`-i`) first looks at the project: `application*.yml` and `.properties`, `package.json`,
+`*.csproj` and Compose files. It then shows the built-in assets, with those selected that the project
+mentions. For a Spring project it also sets up `application-lam.yml` and the profile `lam`, for .NET
+`appsettings.Lam.json`.
 
 ### `lam install [refs…]`
 
@@ -194,16 +199,21 @@ lam restore db before-upgrade
 
 Lists snapshots with their size and time.
 
-### `lam status` (`ps`)
+### `lam status [--watch]` (`ps`)
 
 Shows the state, health, host ports and uptime of every service.
+
+`--watch` (`-w`) keeps the table up to date and adds the use of processor and memory. Select a service with
+the arrow keys. `l` shows its logs and `r` restarts its instance, together with those that use it. `q` ends
+the view, but nothing in the project. Without a terminal a new table is printed every five seconds, and with
+`--json` one line of JSON.
 
 ### `lam diff [instances…]`
 
 Shows what `lam up` would change, and why, without changing anything. This includes the files under
 `env.outputs`, but not the values in them.
 
-### `lam logs [targets…] [-f] [--since <time>] [--tail <lines>]`
+### `lam logs [targets…] [-f | --follow] [--since <time>] [--tail <lines>]`
 
 Prints the output of containers. A target is an instance or `<instance>/<service>`. `--since` takes
 a duration such as `10m` or a time. With `--json`, every line is a JSON document of its own.
@@ -290,7 +300,7 @@ and arm64, and lists those that do not exist for one of them. Asks for licences 
 Keep images as files in `~/.lam/cache/images`. `load` compares each file with `lam.lock` before
 Docker sees it. `prune` deletes what no known project uses, after a confirmation.
 
-### `lam bundle [-o <file>] [--all-platforms]`
+### `lam bundle [-o | --output <file>] [--all-platforms]`
 
 Write one file with everything the project needs, by default `lam-bundle.tar`.
 
@@ -327,10 +337,25 @@ secret might remain.
 Lists the requests a mock received, the latest first. For those no stub answered, it shows the
 closest stub and what differs.
 
-### `lam export compose [-o <file>]`
+### `lam import compose <file>`
+
+Adds the services of a Compose file to `lam.yaml`, or creates one. Services with an image LAM knows, such as
+`postgres:16-alpine`, become instances of built-in assets, with their user, password, databases and ports.
+Every other image gets a manifest in `lam/assets/`. You see all of it, and what is not carried over, before
+anything is written. `--yes` writes at once.
+
+Services that are built from source are left out: run them with [`lam run`](#lam-run-no-up-command). Values
+from your shell or a `.env` file are not used, because `lam.yaml` is committed; the list names them.
+
+### `lam export compose [-o | --output <file>]`
 
 Writes a Compose file that works without LAM. The files it needs are copied to a folder next to it.
 The export contains the credentials of the project.
+
+### `lam completion <shell>`
+
+Prints a script for `bash`, `zsh`, `fish` or `pwsh` that completes commands, flags, instances, profiles and
+assets with the Tab key. [Getting started](getting-started.md#complete-commands-with-tab) shows where it goes.
 
 ### `lam version`
 

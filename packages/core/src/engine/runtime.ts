@@ -94,6 +94,13 @@ export interface ExecResult {
   stderr: string;
 }
 
+/** What a container uses at this moment. */
+export interface ServiceStats {
+  /** One hundred for each processor that is busy. */
+  cpuPercent: number;
+  memoryBytes: number;
+}
+
 export type LocatedImage =
   /** `reference` is what a container must be created from, so that it gets the locked content. */
   { status: "present"; reference: string } | { status: "missing" };
@@ -154,6 +161,8 @@ export interface Runtime {
   removeNetworks(names: readonly string[]): Promise<void>;
   removeVolumes(names: readonly string[]): Promise<void>;
   logs(services: readonly ObservedService[], options?: LogsOptions): AsyncIterable<LogLine>;
+  /** By container ID. Takes as long as the measurement. */
+  stats(containerIds: readonly string[]): Promise<Map<string, ServiceStats>>;
   exec(containerId: string, command: readonly string[], options?: ExecOptions): Promise<ExecResult>;
   copyTo(containerId: string, hostPath: string, target: string): Promise<void>;
   copyFrom(containerId: string, source: string, hostPath: string): Promise<void>;

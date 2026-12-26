@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { dockerCandidates, isEngineDown, notRunning } from "./docker.js";
 import { TarReader, localName, repositoryOf } from "./images.js";
-import { DockerRuntime } from "./runtime.js";
+import { DockerRuntime, parseStats } from "./runtime.js";
 
 it.each([
   ["win32", "docs.docker.com/desktop"],
@@ -55,6 +55,19 @@ it("recognises an engine that does not run", () => {
     expect(isEngineDown(text)).toBe(true);
   }
   expect(isEngineDown("Error: No such container: x")).toBe(false);
+});
+
+it("reads what docker stats prints", () => {
+  const line = (CPUPerc: string, MemUsage: string): string =>
+    JSON.stringify({ ID: "abc", CPUPerc, MemUsage });
+  expect(parseStats(line("0.02%", "40.5MiB / 15.5GiB"))).toEqual([
+    ["abc", { cpuPercent: 0.02, memoryBytes: 40.5 * 1024 ** 2 }],
+  ]);
+  expect(parseStats(line("250.10%", "1.5GiB / 2GiB"))[0]![1]).toEqual({
+    cpuPercent: 250.1,
+    memoryBytes: 1.5 * 1024 ** 3,
+  });
+  expect(parseStats(line("--", "-- / --"))).toEqual([]);
 });
 
 it("names images without tag and digest", () => {

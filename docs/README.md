@@ -1,14 +1,34 @@
-# LAM documentation
+# LAM
 
-LAM is in early development. User documentation is added here with each feature.
+LAM starts everything a project needs on your own computer: databases, caches, message brokers,
+stand-ins for cloud services and for the APIs of others. Your application gets the addresses and
+credentials as variables. Afterwards all of it works without internet.
 
-- [Command line](cli.md): commands, flags, exit codes and settings
+```bash
+lam init --interactive
+lam up
+lam run -- npm start
+```
+
+## Start here
+
+- [Getting started](getting-started.md): from an empty folder to a running database
+- [Concepts](concepts.md): instances, assets, the lock file, volumes, profiles
+- [Troubleshooting](troubleshooting.md): what to do when something fails
+- [Windows](windows.md): shells, line endings, ports and WSL
+
+## Guides
+
 - [Using LAM with Spring Boot](spring-boot.md)
 - [Mocking third-party APIs](mocks.md): record once, replay offline
 - [Working offline](offline.md): prepare a project, bundles, `lam doctor`
 - [Azure locally](azure.md): Storage, Service Bus, Event Hubs and Cosmos DB
 - [Writing assets and sharing them](custom-assets.md): your own assets, team registries
-- [File formats](files.md): `lam.yaml`, asset manifests, references and expressions
-- [Error codes](errors.md)
 
-For everything else, the intended behaviour is described in [`specs/`](../specs/00-vision.md).
+## Reference
+
+- [Command line](cli.md), and [all commands with their flags](reference/commands.md)
+- [File formats](files.md), and all fields of [lam.yaml](reference/lam-yaml.md) and of
+  [asset manifests](reference/asset-manifest.md)
+- [Built-in assets](assets/index.md)
+- [Error codes](errors.md)

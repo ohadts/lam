@@ -5,11 +5,13 @@
   "properties": {
     "lamVersion": {
       "type": "number",
-      "const": 1
+      "const": 1,
+      "description": "Version of this file format"
     },
     "name": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "description": "Name of the project"
     },
     "registries": {
       "default": {},
@@ -20,7 +22,8 @@
       },
       "additionalProperties": {
         "type": "string"
-      }
+      },
+      "description": "Where assets of others come from: git+<url> or npm:@<scope>, by name"
     },
     "assets": {
       "default": {},
@@ -50,7 +53,8 @@
                 "additionalProperties": {
                   "type": "string",
                   "pattern": "^[a-z][a-z0-9-]{0,30}$"
-                }
+                },
+                "description": "Which instance fills a requirement of the asset, when several could"
               }
             },
             "additionalProperties": {}
@@ -91,7 +95,8 @@
           "use"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "Everything the project needs, by instance name"
     },
     "env": {
       "default": {},
@@ -113,10 +118,12 @@
                   "spring-properties",
                   "spring-yaml",
                   "dotnet-json"
-                ]
+                ],
+                "description": "Syntax of the file"
               },
               "path": {
-                "type": "string"
+                "type": "string",
+                "description": "Where to write it, relative to lam.yaml"
               }
             },
             "required": [
@@ -164,7 +171,8 @@
           }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "The variables your application gets"
     },
     "profiles": {
       "default": {},
@@ -179,21 +187,25 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]{0,30}$"
         }
-      }
+      },
+      "description": "Named lists of instances; the one called default applies when you name none"
     },
     "settings": {
       "default": {},
       "type": "object",
       "properties": {
         "offline": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Never use the network, as with --offline"
         },
         "waitTimeout": {
           "type": "string",
-          "pattern": "^0*[1-9]\\d*(ms|s|m|h)$"
+          "pattern": "^0*[1-9]\\d*(ms|s|m|h)$",
+          "description": "How long lam up waits until a service is ready, such as 2m"
         },
         "bindAddress": {
-          "type": "string"
+          "type": "string",
+          "description": "Address the host ports listen on; default: 127.0.0.1"
         },
         "portRange": {
           "type": "array",
@@ -211,10 +223,12 @@
           ],
           "additionalItems": false,
           "minItems": 2,
-          "maxItems": 2
+          "maxItems": 2,
+          "description": "First and last port LAM may choose when the usual one is taken"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "How LAM behaves in this project"
     },
     "mockRecord": {
       "default": {},
@@ -226,7 +240,8 @@
           "items": {
             "type": "string",
             "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
-          }
+          },
+          "description": "Further headers that are never written to a file"
         },
         "redact": {
           "default": [],
@@ -242,10 +257,12 @@
           "items": {
             "type": "string",
             "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
-          }
+          },
+          "description": "Request headers that a stub has to match"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "What recordings of real APIs keep, on top of the built-in protection"
     }
   },
   "required": [

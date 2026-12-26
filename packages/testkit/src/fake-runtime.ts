@@ -13,6 +13,7 @@ import {
   type Plan,
   type PrepareInput,
   type Runtime,
+  type ServiceStats,
   type RuntimeInfo,
   plannedServices,
 } from "@lam/core";
@@ -237,6 +238,11 @@ export class FakeRuntime implements Runtime {
       );
       yield* tail === undefined ? lines : lines.slice(-tail);
     }
+  }
+
+  async stats(ids: readonly string[]): Promise<Map<string, ServiceStats>> {
+    this.#check();
+    return new Map(ids.map((id) => [id, { cpuPercent: 1.5, memoryBytes: 64 * 1024 ** 2 }]));
   }
 
   async exec(

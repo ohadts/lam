@@ -33,6 +33,7 @@ export function fakeImageRuntime(env: Environment): Runtime {
     removeNetworks: refuse,
     removeVolumes: refuse,
     logs: refuse,
+    stats: () => Promise.resolve(new Map()),
     exec: refuse,
     copyTo: refuse,
     copyFrom: refuse,

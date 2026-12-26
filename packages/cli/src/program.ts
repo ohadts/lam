@@ -1,5 +1,5 @@
 import { ENV_FORMATS, SHELL_NAMES } from "@lam/core";
-import { Command } from "commander";
+import { Command, Option } from "commander";
 import type { Context, GlobalFlags } from "./context.js";
 import { info, list, plan, search, version } from "./commands/inspect.js";
 import { clean } from "./commands/clean.js";
@@ -14,7 +14,10 @@ import {
   snapshot,
   snapshots,
 } from "./commands/data.js";
-import { init } from "./commands/init.js";
+import { COMPLETION_SHELLS, complete, completion } from "./commands/completion.js";
+import { importFromCompose } from "./commands/import.js";
+import { type InitOptions, init } from "./commands/init.js";
+import { watchStatus } from "./commands/watch.js";
 import { type InstallOptions, install, uninstall } from "./commands/install.js";
 import {
   type DownOptions,
@@ -86,7 +89,8 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
     .description("create lam.yaml in the current folder")
     .option("--name <name>", "project name; default: the name of the folder")
     .option("--force", "replace an existing lam.yaml")
-    .action((options: { name?: string; force?: boolean }, command: Command) =>
+    .option("-i, --interactive", "look at the project and choose its assets from a list")
+    .action((options: InitOptions, command: Command) =>
       start(command, (context) => init(context, options)),
     );
 
@@ -217,7 +221,10 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
     .command("status")
     .alias("ps")
     .description("show the containers of the project and whether they are healthy")
-    .action((_options: unknown, command: Command) => start(command, status));
+    .option("-w, --watch", "keep the table up to date, with processor and memory use")
+    .action((options: { watch?: boolean }, command: Command) =>
+      start(command, options.watch ? watchStatus : status),
+    );
 
   program
     .command("diff")
@@ -270,8 +277,10 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
   program
     .command("env")
     .description("print the variables your application needs, or write its env files")
-    .option("--format <format>", `one of ${ENV_FORMATS.join(", ")}; default: dotenv`)
-    .option("--shell <name>", `syntax for the shell format: ${SHELL_NAMES.join(", ")}`)
+    .addOption(
+      new Option("--format <format>", "what to print; default: dotenv").choices(ENV_FORMATS),
+    )
+    .addOption(new Option("--shell <name>", "syntax for the shell format").choices(SHELL_NAMES))
     .option("--write", "write the files listed under env.outputs in lam.yaml")
     .action((options: EnvOptions, command: Command) =>
       start(command, (context) => env(context, options)),
@@ -385,6 +394,15 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
       start(command, (context) => mockRequests(context, name, options)),
     );
 
+  const importing = program.command("import").description("convert other setups to lam.yaml");
+  importing
+    .command("compose")
+    .description("add the services of a Compose file, after showing what becomes of them")
+    .argument("<file>", "such as docker-compose.yml")
+    .action((file: string, _options: unknown, command: Command) =>
+      start(command, (context) => importFromCompose(context, file)),
+    );
+
   const exporting = program.command("export").description("convert the project to other formats");
   exporting
     .command("compose")
@@ -473,6 +491,21 @@ export function createProgram(runner: Runner = () => Promise.resolve()): Command
     .description("get the latest state of Git repositories, to work with it offline")
     .action((_options: unknown, command: Command) =>
       start(command, (context) => registrySync(context, scope())),
+    );
+
+  program
+    .command("completion")
+    .description("print a script that completes commands and instances in your shell")
+    .argument("<shell>", COMPLETION_SHELLS.join(", "))
+    .action((name: string, _options: unknown, command: Command) =>
+      start(command, (context) => completion(context, name)),
+    );
+  program
+    .command("__complete", { hidden: true })
+    .option("--before <words>")
+    .option("--current <word>")
+    .action((options: { before?: string; current?: string }, command: Command) =>
+      start(command, (context) => complete(context, program, options)),
     );
 
   program

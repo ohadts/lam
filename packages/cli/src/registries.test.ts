@@ -1,4 +1,4 @@
-import { rename, rm } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { TIMEOUT, TeamRepository, entriesOf, lockOf, manifest } from "./registries.test-support.js";
@@ -11,9 +11,11 @@ describe("Git registries", () => {
     await team.release("foo", "1.0.0");
     await box.ok("registry", "add", "team", team.url);
     await box.ok("install", "team/foo");
-    await rename(join(box.root, "team.git"), join(box.root, "gone.git"));
+    // Windows may still have a file of it open.
+    const patient = { recursive: true, maxRetries: 20, retryDelay: 100 };
+    await rm(join(box.root, "team.git"), patient);
     // Without the copy of the repository too: the files of installed assets are cached.
-    await rm(join(box.root, "home", "registries"), { recursive: true });
+    await rm(join(box.root, "home", "registries"), patient);
     await box.write("../clone/lam.yaml", await box.read("lam.yaml"));
     await box.write("../clone/lam.lock", await lockOf(box));
     const clone = join(box.root, "clone");

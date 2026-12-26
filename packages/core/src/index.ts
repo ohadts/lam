@@ -79,6 +79,7 @@ export {
 } from "./util/atomic.js";
 export { type TarItem, type TarSource, readTar, writeTar } from "./util/tar.js";
 export { canonicalJson, digestBytes, digestData } from "./util/digest.js";
+export { isRecord } from "./util/data.js";
 export { canonicalPath, pathKind, readTextIfExists } from "./util/files.js";
 export { closest, suggestionHint } from "./util/suggest.js";
 

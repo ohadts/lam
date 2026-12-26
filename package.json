@@ -17,8 +17,10 @@
     "test:smoke": "vitest run --project smoke --passWithNoTests",
     "verify": "pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:integration",
     "format": "prettier --write .",
-    "generate": "pnpm -F @lam/core run generate && pnpm -F @lam/catalog run index",
-    "catalog:check-images": "pnpm -F @lam/catalog run check-images"
+    "generate": "pnpm -F @lam/core run generate && pnpm -F @lam/catalog run index && pnpm -F @lam/cli run generate",
+    "catalog:check-images": "pnpm -F @lam/catalog run check-images",
+    "docs:build": "vitepress build docs",
+    "docs:dev": "vitepress dev docs"
   },
   "devDependencies": {
     "@actions/workflow-parser": "^0.3.0",
@@ -30,6 +32,7 @@
     "prettier": "^3.10.3",
     "typescript": "catalog:",
     "typescript-eslint": "^8.76.0",
+    "vitepress": "^1.6.4",
     "vitest": "catalog:"
   }
 }

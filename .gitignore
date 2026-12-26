@@ -11,3 +11,7 @@ coverage/
 
 .DS_Store
 .claude/settings.local.json
+
+# Documentation site
+docs/.vitepress/cache/
+docs/.vitepress/dist/

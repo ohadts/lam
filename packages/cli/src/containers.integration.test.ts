@@ -57,6 +57,19 @@ describeDocker("lam commands for containers", () => {
     follow.kill();
     expect(seen).toMatchObject({ service: "two/main", line: "appended" });
 
+    // Real numbers of Docker, in the output without a terminal.
+    const watch = lamProcess(bundle, box, "status", "--watch", "--json");
+    for await (const line of watch) {
+      const { services } = JSON.parse(line) as { services: Record<string, unknown>[] };
+      expect(services).toHaveLength(2);
+      for (const service of services) {
+        expect(service.cpuPercent).toBeGreaterThanOrEqual(0);
+        expect(service.memoryBytes).toBeGreaterThan(100_000);
+      }
+      break;
+    }
+    watch.kill();
+
     const failed = await lamProcess(
       bundle,
       box,

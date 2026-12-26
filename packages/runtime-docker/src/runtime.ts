@@ -13,6 +13,7 @@ import {
   type Plan,
   type PrepareInput,
   type Runtime,
+  type ServiceStats,
   type RuntimeInfo,
   STATE_DIR,
   pathKind,
@@ -281,6 +282,12 @@ export class DockerRuntime implements Runtime {
     }
   }
 
+  async stats(containerIds: readonly string[]): Promise<Map<string, ServiceStats>> {
+    const args = ["stats", "--no-stream", "--no-trunc", "--format", "{{json .}}"];
+    const { stdout } = await this.#docker.try([...args, ...containerIds]);
+    return new Map(lines(stdout).flatMap((line) => parseStats(line)));
+  }
+
   async exec(
     containerId: string,
     command: readonly string[],
@@ -381,6 +388,18 @@ async function withFiles<Result>(
     await input?.close();
     await output?.close();
   }
+}
+
+const UNITS: Record<string, number> = { B: 1, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3 };
+
+/** Read a line such as `{"ID":"…","CPUPerc":"0.02%","MemUsage":"40.69MiB / 15.5GiB"}`. */
+export function parseStats(line: string): [string, ServiceStats][] {
+  const { ID, CPUPerc, MemUsage } = JSON.parse(line) as Record<string, string>;
+  const [, amount, unit = ""] = /^([\d.]+)([A-Za-z]+)/.exec(MemUsage ?? "") ?? [];
+  const cpuPercent = Number.parseFloat(CPUPerc ?? "");
+  // A container that has just stopped shows dashes.
+  if (!ID || amount === undefined || !UNITS[unit] || Number.isNaN(cpuPercent)) return [];
+  return [[ID, { cpuPercent, memoryBytes: Number(amount) * UNITS[unit] }]];
 }
 
 const composePath = (plan: Plan): string => join(plan.project.dir, STATE_DIR, "compose.yaml");
