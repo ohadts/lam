@@ -40,9 +40,10 @@ jobs:
           sudo apt-get update && sudo apt-get install --yes zsh fish
           docker run --rm --entrypoint cat rhysd/actionlint:1.7.7 /usr/local/bin/actionlint > actionlint
           sudo install actionlint /usr/local/bin/actionlint
-      - run: pnpm test:unit --reporter=default --reporter=json --outputFile.json=reports/unit.json
-      - run: pnpm test:e2e --reporter=default --reporter=json --outputFile.json=reports/e2e.json
+      - run: pnpm test:unit --reporter=default --reporter=github-actions --reporter=json --outputFile.json=reports/unit.json
+      - run: pnpm test:e2e --reporter=default --reporter=github-actions --reporter=json --outputFile.json=reports/e2e.json
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: reports-${{ matrix.os }}-${{ matrix.node }}
           path: reports
@@ -78,12 +79,13 @@ jobs:
           java-version: 21
       - run: pnpm install --frozen-lockfile
       - run: pnpm catalog:check-images
-      - run: pnpm test:integration --reporter=verbose --reporter=json --outputFile.json=reports/integration.json
+      - run: pnpm test:integration --reporter=verbose --reporter=github-actions --reporter=json --outputFile.json=reports/integration.json
         env:
           LAM_TEST_DOCKER: required
           # Set by a person who has read the licenses, in the variables of the repository (ADR-157).
           LAM_ACCEPT_EULA: ${{ vars.LAM_ACCEPT_EULA }}
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: reports-integration
           path: reports

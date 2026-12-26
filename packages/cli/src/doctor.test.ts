@@ -178,7 +178,7 @@ describe("lam doctor", () => {
     await mkdir(join(box.dir, "broken"));
     await box.write("broken/lam.yaml", "lamVersion: 1\nassets: 5\n");
     const broken = await box.lam(["doctor"], join(box.dir, "broken"));
-    expect(broken.stdout).toMatch(/^x project: .*lam\.yaml/);
+    expect(broken.stdout).toMatch(/^[x✖] project: .*lam\.yaml/);
     expect(broken.code).toBe(3);
   });
 });

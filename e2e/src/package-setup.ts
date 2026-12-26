@@ -2,7 +2,9 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestProject } from "vitest/node";
-import { resolveDockerAvailability } from "@lam/testkit";
+// By path: vitest loads this file without the "lam-source" condition, so in a fresh checkout,
+// where nothing is built yet, the name of the package leads nowhere.
+import { resolveDockerAvailability } from "../../packages/testkit/src/docker.js";
 import { packCli } from "../../scripts/release/package.js";
 
 /** Two projects of vitest use this file in the same process. */

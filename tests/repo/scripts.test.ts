@@ -27,7 +27,8 @@ it("AC-00.5: without Docker the integration tests are skipped and exit 0", async
   const args = [vitest, "run", "--project", "integration", "--maxWorkers=2"];
   const result = await execa(process.execPath, args, {
     cwd: fileURLToPath(root),
-    env: { LAM_TEST_DOCKER: "off" },
+    // CI makes vitest color its output, which the patterns below do not expect.
+    env: { LAM_TEST_DOCKER: "off", NO_COLOR: "1" },
     reject: false,
   });
   expect(result.stdout).toContain("SKIPPED: Docker not available");
