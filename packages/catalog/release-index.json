@@ -212,12 +212,12 @@
     },
     "azure-event-hubs": {
       "1.0.0": {
-        "manifest": "sha256:468ae89eeabe9decd8a7dcd8e173c01ed5a92245fb9d34e4502068e120078a4b",
+        "manifest": "sha256:94b3acf9bcc851f70a75b6e756383a9041ea6bb91b359987ee0f36c7e1c12aba",
         "generator": "sha256:fc396ea064225478e5dcc1dda5b3d2edeecee18a2aca0cf4a0b61b2bb3683471",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:85f18d75d5ddae220a61d71b07eee9ed1a587abaed846a83457e0e0e2baceb02"
+            "digest": "sha256:2b0483b08172a7d671e8cbeea738171b0541936c77f6bd7068f37016025761fa"
           },
           {
             "path": "generator.mjs",
@@ -232,11 +232,11 @@
     },
     "azure-cosmos": {
       "1.0.0": {
-        "manifest": "sha256:f83246ea168b49740a284858bde08ef825cdabde613407f97b1986665efa1b79",
+        "manifest": "sha256:dff5013ffed10bfce9631fa5b7c706596101c1a2b308bf6d85d3ba2204a5290c",
         "files": [
           {
             "path": "asset.lam.yaml",
-            "digest": "sha256:65bc49b28cf64b498a8f10b60092ded28b0eb0460b9bb167a994d85cc232abf9"
+            "digest": "sha256:d3c49c147953e321e49446fbe7eef7708a14353ff62183d742753cbb9149bb6c"
           }
         ],
         "package": {

@@ -7,6 +7,10 @@ import { CONTAINER_DNS, DOCKER_CONTROL, attempts, blockTraffic } from "./egress.
 import { buildStandalone, removeStandalone } from "./docker-sandbox.test-support.js";
 import { repo } from "./postgres.test-support.js";
 
+/** Service Bus takes part once a person has accepted its license (ADR-157). */
+const accepted = process.env.LAM_ACCEPT_EULA ?? "";
+const hasBus = accepted.split(",").includes("azure-service-bus");
+
 /** Stores a blob with the published key of Azurite, and reads it back. */
 const BLOB_CLIENT = `const { createHmac } = require("crypto");
 const [, endpoint] = /BlobEndpoint=([^;]+)/.exec(process.env.AZURE_STORAGE_CONNECTION_STRING);
@@ -38,12 +42,14 @@ describeDocker("a computer without a network", () => {
       store: "containerd",
       bundle,
       daemon: ["--dns", CONTAINER_DNS],
+      env: { LAM_ACCEPT_EULA: accepted },
     });
-    // Service Bus needs a license that nobody accepts for the tests (ADR-157).
     const yaml = await readFile(join(repo, "examples", "lam.yaml"), "utf8");
     await machine.write(
       "lam.yaml",
-      yaml.replace("use: azure-service-bus", "use: azure-service-bus\n    enabled: false"),
+      hasBus
+        ? yaml
+        : yaml.replace("use: azure-service-bus", "use: azure-service-bus\n    enabled: false"),
     );
     await machine.copyIn(join(repo, "examples", "lam"), "/work/lam");
     await machine.write("blob.cjs", BLOB_CLIENT);

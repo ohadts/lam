@@ -64,7 +64,7 @@ describeAsset(import.meta.url, {
         sasl: {
           mechanism: "plain",
           username: "$ConnectionString",
-          password: outputs.connectionString!,
+          password: outputs.kafkaConnectionString!,
         },
       });
       const producer = kafka.producer();

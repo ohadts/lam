@@ -32,7 +32,7 @@ Run `pnpm generate` after changing a schema or an error code. It rewrites `packa
 Put them in a `*.integration.test.ts` file and declare the suite with `describeDocker()` from
 `@lam/testkit`. It tags the suite `@docker` and skips it when `docker info` fails. The
 `LAM_TEST_DOCKER` variable overrides this: `off` always skips, `required` fails instead of
-skipping.
+skipping. Tests that measure time go into `*.timed.test.ts`: they run alone, after all others.
 
 ## Rules the linter enforces
 

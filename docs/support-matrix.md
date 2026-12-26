@@ -38,8 +38,7 @@ their images have no variant for arm64: `azure-service-bus` (its SQL Server) and
 
 - Windows reserves ranges of ports. LAM avoids them, but a port you insist on may be impossible.
 - Folders below `/mnt/c` in WSL are slow, and file changes in them are not always noticed.
-- Microsoft's emulators for Service Bus, Event Hubs and Cosmos DB have not been started by LAM's tests yet,
-  because their licences need a person to accept them.
+- Microsoft's emulators for Service Bus, Event Hubs and Cosmos DB have been tested on amd64 only.
 - Recording an API that runs on `localhost` has been tested on Windows only.
 
 ## Not supported

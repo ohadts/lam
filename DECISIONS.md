@@ -611,3 +611,18 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** accepted
 **Context:** A computer switched off during `lam restore` kept an unpacked copy of the database in `.lam/snapshots` for good.
 **Decision:** When LAM takes the lock of a project, it deletes temporary files and folders of its own naming scheme whose process is gone, in the project folder and in `.lam`. Caches and generated files are cleaned when the next one is written.
+
+### ADR-180 — Kafka clients of Event Hubs
+**Status:** accepted
+**Context:** The emulator answers a Kafka client with the address from the connection string in its password. With `connectionString`, which has the port for AMQP, clients signed in and then lost the connection.
+**Decision:** A further output `kafkaConnectionString` has the port for Kafka, and `AZURE_EVENTHUBS_KAFKA_CONNECTION_STRING` passes it on.
+
+### ADR-181 — The certificate of Cosmos DB
+**Status:** accepted
+**Context:** `/data/cosmosdev.crt` belongs to the database inside the emulator. The gateway serves `/scripts/certs/domain.crt`, which is part of the image, together with its private key and that of its root.
+**Decision:** LAM exports the served certificate and not the root: it is valid for localhost only, and cannot vouch for other sites. The documentation puts it into a truststore of the project and says that everyone has the same one. It expires a year after the image was built, so the image has to be raised before that.
+
+### ADR-182 — Tests that measure time
+**Status:** accepted
+**Context:** With Service Bus, the first start of the example took 36 s on a quiet computer and 68 s next to seven other test files. The limit of 60 s is for LAM, not for the test run.
+**Decision:** AC-11.8 and AC-12.3 are in `*.timed.test.ts` files, which `pnpm test:integration` runs one at a time after everything else. The limits stay as they are.

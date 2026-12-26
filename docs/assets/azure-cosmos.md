@@ -84,7 +84,8 @@ A copy of the data volume.
 - Clients have to use gateway mode, and must not look for other endpoints. In JavaScript that is
   `connectionPolicy: { enableEndpointDiscovery: false }`.
 - With `https`, clients have to trust the certificate. The guide
-  "Azure locally" (`docs/azure.md`) shows it for Java.
+  "Azure locally" (`docs/azure.md`) shows it for Java. The certificate is part of the image, valid for a
+  year, and the same for everyone, so trust it in development only.
 - Docker should have at least 3 GB of memory. LAM warns when it has less.
 - The emulator covers only part of Cosmos DB. Microsoft keeps a
   [list of features](https://learn.microsoft.com/azure/cosmos-db/emulator-linux#feature-support).

@@ -99,6 +99,8 @@ export class NestedDocker {
       offline?: boolean;
       daemon?: string[];
       java?: boolean;
+      /** For every command in the machine. */
+      env?: Record<string, string>;
     },
   ): Promise<NestedDocker> {
     const machine = new NestedDocker(`lam-test-${label}-${process.pid}`);
@@ -108,6 +110,10 @@ export class NestedDocker {
       ...(options.offline ? ["--network", "none"] : []),
       // Empty after a restart, as on a real computer. Docker does not start with old files in it.
       ...["--env", "DOCKER_TLS_CERTDIR=", "--tmpfs", "/run"],
+      ...Object.entries(options.env ?? {}).flatMap(([name, value]) => [
+        "--env",
+        `${name}=${value}`,
+      ]),
       ...(options.java ? ["--volume", MAVEN_CACHE, JAVA_TAG] : [TAG]),
       ...["--feature", `containerd-snapshotter=${STORES[options.store]}`],
       ...mirror,

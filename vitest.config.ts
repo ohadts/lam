@@ -6,6 +6,8 @@ const conditions = ["lam-source"];
 
 const DOCKER_SETUP = "./packages/testkit/src/docker-global-setup.ts";
 const INTEGRATION = "**/*.integration.test.ts";
+/** Tests that measure time, and would measure the other tests as well if they ran together. */
+const TIMED = "**/*.timed.test.ts";
 /** Conformance tests of catalog assets. Each runs its steps with and without Docker. */
 const CONFORMANCE = "packages/catalog/assets/*/test.spec.ts";
 const SMOKE = "**/*.smoke.test.ts";
@@ -35,7 +37,7 @@ export default defineConfig({
         test: {
           name: "unit",
           include: ["packages/*/src/**/*.test.ts", CONFORMANCE],
-          exclude: [...IGNORED, INTEGRATION, SMOKE],
+          exclude: [...IGNORED, INTEGRATION, TIMED, SMOKE],
           testTimeout: 5_000,
         },
       },
@@ -73,12 +75,26 @@ export default defineConfig({
         },
       },
       {
+        // Runs alone, one file at a time, after the other projects.
+        extends: true,
+        test: {
+          name: "timed",
+          include: [TIMED],
+          exclude: IGNORED,
+          globalSetup: [DOCKER_SETUP, "./e2e/src/package-setup.ts"],
+          testTimeout: 180_000,
+          hookTimeout: 180_000,
+          maxWorkers: 1,
+          sequence: { groupOrder: 1 },
+        },
+      },
+      {
         // Black-box tests that spawn the built binary without Docker.
         extends: true,
         test: {
           name: "e2e",
           include: ["e2e/src/**/*.test.ts"],
-          exclude: [...IGNORED, INTEGRATION, SMOKE],
+          exclude: [...IGNORED, INTEGRATION, TIMED, SMOKE],
           testTimeout: 30_000,
         },
       },

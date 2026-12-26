@@ -69,10 +69,13 @@ spec:
     port: "${service.main.ports.amqp}"
     connectionString: "Endpoint=sb://${outputs.host}:${outputs.port};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
     kafkaBootstrap: "${outputs.host}:${service.main.ports.kafka}"
+    # The emulator sends Kafka clients to the address in their password.
+    kafkaConnectionString: "Endpoint=sb://${outputs.kafkaBootstrap};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
 
   env:
     common:
       AZURE_EVENTHUBS_CONNECTION_STRING: "${outputs.connectionString}"
       AZURE_EVENTHUBS_KAFKA_BOOTSTRAP_SERVERS: "${outputs.kafkaBootstrap}"
+      AZURE_EVENTHUBS_KAFKA_CONNECTION_STRING: "${outputs.kafkaConnectionString}"
     spring:
       spring.cloud.azure.eventhubs.connection-string: "${outputs.connectionString}"

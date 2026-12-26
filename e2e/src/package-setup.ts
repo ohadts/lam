@@ -5,6 +5,9 @@ import type { TestProject } from "vitest/node";
 import { resolveDockerAvailability } from "@lam/testkit";
 import { packCli } from "../../scripts/release/package.js";
 
+/** Two projects of vitest use this file in the same process. */
+const shared = globalThis as { lamPackage?: Promise<string> };
+
 /** Build and pack the CLI once per run: two builds at the same time would disturb each other. */
 export default async function setup(
   project: TestProject,
@@ -13,7 +16,12 @@ export default async function setup(
     project.provide("lamPackage", "");
     return undefined;
   }
+  if (shared.lamPackage) {
+    project.provide("lamPackage", await shared.lamPackage);
+    return undefined;
+  }
   const folder = await mkdtemp(join(tmpdir(), "lam-package-"));
-  project.provide("lamPackage", await packCli(folder));
+  shared.lamPackage = packCli(folder);
+  project.provide("lamPackage", await shared.lamPackage);
   return () => rm(folder, { recursive: true, force: true });
 }

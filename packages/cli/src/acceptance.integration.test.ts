@@ -9,7 +9,6 @@ import { repo } from "./postgres.test-support.js";
 /** Service Bus takes part once a person has accepted its license (ADR-157). */
 const accepted = process.env.LAM_ACCEPT_EULA ?? "";
 const hasBus = accepted.split(",").includes("azure-service-bus");
-const env = hasBus ? `export LAM_ACCEPT_EULA=${accepted}; ` : "";
 /** What a checkout of the example contains. */
 const CHECKOUT = ["lam", "src", ".mvn", "mvnw", "pom.xml", ".gitignore"];
 const TIMEOUT = { timeout: 600_000 };
@@ -23,7 +22,7 @@ describeDocker("the example with its application", () => {
 
   beforeAll(async () => {
     await buildNestedDocker({ java: true });
-    const options = { java: true };
+    const options = { java: true, env: { LAM_ACCEPT_EULA: accepted } };
     [machine, fresh] = await Promise.all([
       NestedDocker.start("accept", {
         ...options,
@@ -55,7 +54,7 @@ describeDocker("the example with its application", () => {
 
   /** Run the tests of the service and return the correlation ID of the order they placed. */
   async function testService(target: NestedDocker, flags = ""): Promise<string> {
-    const { stdout, exitCode } = await target.run(`${env}lam run -- ./mvnw -B ${flags} test 2>&1`, {
+    const { stdout, exitCode } = await target.run(`lam run -- ./mvnw -B ${flags} test 2>&1`, {
       reject: false,
     });
     expect(exitCode, stdout.slice(-6000)).toBe(0);
@@ -79,8 +78,8 @@ describeDocker("the example with its application", () => {
         const start = Date.now();
         return { result: await action, seconds: Math.round((Date.now() - start) / 1000) };
       };
-      const pull = await timed(machine.run(`${env}lam pull`));
-      const up = await timed(machine.run(`${env}lam up`));
+      const pull = await timed(machine.run("lam pull"));
+      const up = await timed(machine.run("lam up"));
       const { result: id, ...tests } = await timed(testService(machine));
       const setup = Math.round(installing / 1000);
       const total = setup + pull.seconds + up.seconds + tests.seconds;
@@ -100,39 +99,26 @@ describeDocker("the example with its application", () => {
       await machine.run(
         `psql "$(lam outputs db url --show-secrets)" -qc "delete from orders where id < 3"`,
       );
-      await machine.run(`${env}lam reset -y`);
+      await machine.run("lam reset -y");
       expect(await orders(machine)).toEqual(SEED);
       expect((await machine.run(invoices)).stdout.trim()).toBe("0");
-      await machine.run(`${env}lam restore --all baseline -y`);
+      await machine.run("lam restore --all baseline -y");
       // Neither lost nor seeded once more.
       expect(await orders(machine)).toEqual([...SEED, id]);
       expect((await machine.run(invoices)).stdout.trim()).toBe(stored);
-      await machine.run(`${env}lam up`);
+      await machine.run("lam up");
       expect(await orders(machine)).toEqual([...SEED, id]);
-    },
-  );
-
-  it(
-    "AC-11.8: with cached images, the first start of a checkout takes less than a minute",
-    TIMEOUT,
-    async () => {
-      await machine.run("lam down; mkdir ~/first; cp -r lam lam.yaml ~/first");
-      const { stderr } = await machine.run(`${env}cd ~/first; time -p lam up`);
-      const seconds = Number(/^real (.*)$/m.exec(stderr)![1]);
-      console.info(`first lam up with cached images: ${seconds} s`);
-      expect(seconds).toBeLessThan(60);
-      await machine.run(`cd ~/first; lam down --volumes -y; cd -; ${env}lam up`);
     },
   );
 
   it("AC-10.14, AC-12.10: it works disconnected, also on a second checkout", TIMEOUT, async () => {
     const before = await orders(machine);
-    await machine.run(`${env}lam pull; lam bundle -o /home/lam/project.tar; lam down`);
+    await machine.run("lam pull; lam bundle -o /home/lam/project.tar; lam down");
     const committed = "cat lam.yaml lam.lock";
     const project = (await machine.run(committed)).stdout;
     // Where the service finds its surroundings has not been looked at yet: Maven is prepared.
     await blockTraffic(machine);
-    await machine.run(`${env}lam up --offline`);
+    await machine.run("lam up --offline");
     const id = await testService(machine, "-o");
     expect(before).not.toContain(id);
     expect(await orders(machine)).toEqual([...before, id]);
@@ -145,7 +131,7 @@ describeDocker("the example with its application", () => {
     await machine.copyTo(fresh, "/project.tar");
     await fresh.run("lam bundle load /project.tar");
     const generators = hasBus ? "lam install --frozen-lockfile --offline --allow-generators; " : "";
-    await fresh.run(`${env}${generators}lam up --offline`);
+    await fresh.run(`${generators}lam up --offline`);
     const other = await testService(fresh, "-o");
     expect(await orders(fresh)).toEqual([...SEED, other]);
     expect((await fresh.run(committed)).stdout).toBe(project);

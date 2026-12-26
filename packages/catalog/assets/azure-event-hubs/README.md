@@ -54,6 +54,7 @@ assets:
 | `port` |  |
 | `connectionString` |  |
 | `kafkaBootstrap` |  |
+| `kafkaConnectionString` |  |
 
 The key in the connection string is a fixed text of the emulator, so it is no secret.
 
@@ -65,6 +66,7 @@ In `dotenv` and the other formats:
 |---|---|
 | `AZURE_EVENTHUBS_CONNECTION_STRING` | output `connectionString` |
 | `AZURE_EVENTHUBS_KAFKA_BOOTSTRAP_SERVERS` | output `kafkaBootstrap` |
+| `AZURE_EVENTHUBS_KAFKA_CONNECTION_STRING` | output `kafkaConnectionString` |
 
 For Spring Boot with [Spring Cloud Azure](https://learn.microsoft.com/azure/developer/java/spring-framework/) (`spring-yaml`, `spring-properties`):
 
@@ -75,7 +77,8 @@ For Spring Boot with [Spring Cloud Azure](https://learn.microsoft.com/azure/deve
 ## Kafka clients
 
 Use `security.protocol=SASL_PLAINTEXT` and `sasl.mechanism=PLAIN` with the user name
-`$ConnectionString` and the output `connectionString` as password. The topic is the name of the hub.
+`$ConnectionString` and the output `kafkaConnectionString` as password. The topic is the name of the
+hub. With `connectionString` the client can sign in, but is then sent to the port for AMQP.
 
 ## Seed
 

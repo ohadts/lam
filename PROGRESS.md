@@ -19,11 +19,11 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 05 | Core catalog | done | a194e29 | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 06 | Data lifecycle | done | e5cd59e | All ACs pass with Docker 28.4.0 on Windows (amd64) |
 | 07 | HTTP mocks | done | e38b6be | All ACs pass with Docker 28.4.0 on Windows (amd64); recording from `localhost` on Linux not run |
-| 08 | Azure assets | done (human-pending) | a29282d | Azurite, licences, generators and the example without Service Bus pass; tests of the Microsoft emulators wait for a person to accept their licences |
+| 08 | Azure assets | done | a29282d | All ACs pass with Docker 28.4.0 on Windows (amd64), with the Microsoft emulators since 2026-12-26 |
 | 09 | Offline mode | done | 2412ed3 | All ACs pass with Docker 28.4.0 on Windows; the isolated tests run in nested Linux machines with both image stores (amd64) |
-| 10 | Custom assets & registries | done (human-pending) | b41fdd2 | All ACs pass with Docker 28.4.0; the message step of AC-10.13 and AC-10.14 waits for the Service Bus licence |
+| 10 | Custom assets & registries | done | b41fdd2 | All ACs pass with Docker 28.4.0; the message step since 2026-12-26 |
 | 11 | DX polish | done | 9f456bb | All ACs pass with Docker 28.4.0; first `lam up` of the example with cached images: 18.0 s (limit 60 s), in a nested Linux machine on Windows, not yet on the CI runner |
-| 12 | Release v1.0.0 | done (human-pending) | 342302b | Open: AC-12.6 (four smoke runs by a person) and the Microsoft licences for AC-12.7. Publishing is blocked until then |
+| 12 | Release v1.0.0 | done (human-pending) | 342302b | Open: AC-12.6 (four smoke runs by a person). Publishing is blocked until then |
 
 ## Docker-pending items
 <!-- e.g. AC-03.4, AC-03.5 — written but not yet run against real Docker -->
@@ -31,8 +31,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 
 ## Human-required items
 - AC-12.6: smoke runs on Linux, macOS (Apple Silicon) and Windows 11 in PowerShell and in cmd (`SMOKE.md`, `docs/smoke-results/1.0.0.md`)
-- AC-08.3, 08.4, 08.5, 08.7, 08.8, 08.10, 08.11, 08.13: accept the licences of the Service Bus, Event Hubs and Cosmos DB emulators, then run their tests (ADR-157)
-- AC-10.13, AC-10.14: accept the licence of the Service Bus emulator, then run `acceptance.integration.test.ts` with `LAM_ACCEPT_EULA=azure-service-bus`. On Windows also `lam run -- ./mvnw.cmd test` in `examples/` with JDK 17 or later
+- Before a release, on Windows: `lam run -- ./mvnw.cmd test` in `examples/` with JDK 17 or later
 - npm: the organization `lam` exists; find out whether it is yours, else choose another scope (ADR-174). Then a token as `NPM_TOKEN`
 - GitHub: push, watch the first CI run, set the variable `LAM_ACCEPT_EULA` after reading the licences, switch on Pages
 
@@ -274,17 +273,17 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - [x] Example project and licensed Docker tests
 - [x] "Azure locally" guide and ADRs
 
-**Acceptance criteria** (open ones have a test that waits for a licence, ADR-157):
+**Acceptance criteria** (the user accepted Microsoft's licences on 2026-12-26 for tests on their computer, ADR-157):
 - [x] AC-08.1, AC-08.9 — `packages/cli/src/azure.test.ts`
 - [x] AC-08.2, AC-08.12 — `packages/cli/src/licenses.test.ts`, `packages/core/src/preflight/preflight.test.ts`
-- [ ] AC-08.3 — `packages/catalog/assets/azure-service-bus/test.spec.ts` (licence)
-- [ ] AC-08.4 — `azure.integration.test.ts` (licence); the plan is checked in `azure.test.ts`
-- [ ] AC-08.5, AC-08.10 — `packages/catalog/assets/azure-event-hubs/test.spec.ts`, `azure.integration.test.ts` (licence)
+- [x] AC-08.3 — `packages/catalog/assets/azure-service-bus/test.spec.ts`
+- [x] AC-08.4 — `azure.integration.test.ts`, the plan in `azure.test.ts`
+- [x] AC-08.5, AC-08.10 — `packages/catalog/assets/azure-event-hubs/test.spec.ts`, `azure.integration.test.ts`
 - [x] AC-08.6 — `packages/catalog/assets/azurite/test.spec.ts`
-- [ ] AC-08.7 — `packages/catalog/assets/azure-cosmos/test.spec.ts` (licence)
-- [ ] AC-08.8 — `azure.integration.test.ts` (licence); passes with the bus disabled
-- [ ] AC-08.11 — `azure.integration.test.ts` (licence, JDK 11 is available)
-- [ ] AC-08.13 — env files, seed, profile and Azurite pass; all four conformance suites need the licences
+- [x] AC-08.7 — `packages/catalog/assets/azure-cosmos/test.spec.ts`
+- [x] AC-08.8 — `azure.integration.test.ts`, with all six instances
+- [x] AC-08.11 — `azure.integration.test.ts`, with JDK 11
+- [x] AC-08.13 — `azure.integration.test.ts`, and the conformance suites of all four assets
 - [x] AC-08.14 — `packages/cli/src/generators.test.ts`
 
 **Notes for next stage:**
@@ -303,7 +302,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 
 **Acceptance criteria:**
 - [x] AC-09.1 — `tests/repo/lint-rules.test.ts`, `packages/core/src/net/gate.test.ts`
-- [x] AC-09.2 — `packages/cli/src/traffic.integration.test.ts` (the example without Service Bus, whose licence is open)
+- [x] AC-09.2 — `packages/cli/src/traffic.integration.test.ts` (the example, with Service Bus when its licence is accepted)
 - [x] AC-09.3, AC-09.7, AC-09.9, AC-09.10, AC-09.12, AC-09.13, AC-09.14 — `packages/cli/src/offline.test.ts`
 - [x] AC-09.4 — `gate.test.ts`, `offline.test.ts`, `traffic.integration.test.ts`
 - [x] AC-09.5, AC-09.8 — `packages/cli/src/stores.integration.test.ts`
@@ -328,7 +327,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - [x] AC-10.4, AC-10.15 — `npm-packages.test.ts` (real npm, packages from a local server)
 - [x] AC-10.8 — `asset.integration.test.ts`
 - [x] AC-10.11 — `remote.integration.test.ts`
-- [ ] AC-10.13, AC-10.14 — `acceptance.integration.test.ts`: pass for five of six dependencies; the message needs the licence
+- [x] AC-10.13, AC-10.14 — `acceptance.integration.test.ts`, with all six dependencies
 - [x] AC-10.16 — `update.test.ts`
 
 **Notes for next stage:**
@@ -352,7 +351,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - [x] AC-11.5, AC-11.13 — `output.test.ts`, `main.test.ts`
 - [x] AC-11.6, AC-11.11 — `requests.test.ts`
 - [x] AC-11.7, AC-11.12 — `tests/repo/docs.test.ts`, `ci-workflow.test.ts`
-- [x] AC-11.8 — `acceptance.integration.test.ts`: 18.0 s
+- [x] AC-11.8 — `first-up.timed.test.ts`: 16.4 s with Service Bus (limit 60 s)
 - [x] AC-11.9 — `watch.test.ts`, `containers.integration.test.ts`
 
 **Notes for next stage:**
@@ -368,16 +367,17 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - [x] Changesets, release workflow, gate with fixtures
 - [x] Release checklist, smoke guide and results template, support matrix, roadmap, walkthrough of the example
 - [x] Negative security tests, power cuts with a restarted engine, next release with an older lock
-- [ ] Smoke runs by a person, licences of Microsoft, owner of the npm scope
+- [x] Tests of the Microsoft emulators
+- [ ] Smoke runs by a person, owner of the npm scope
 
 **Acceptance criteria:**
 - [x] AC-12.1 — `core/src/fuzz.test.ts`: 10,000 cases for each of 5 properties, with the unit tests
-- [x] AC-12.2, AC-12.3, AC-12.9 — `e2e/src/package.integration.test.ts` in `node:20-slim`: 14.5 MB with dependencies (limit 15), `lam --version` 214 ms (limit 300) (Linux container on Windows, not yet the Linux runner)
+- [x] AC-12.2, AC-12.3, AC-12.9 — `e2e/src/package.integration.test.ts`, `start-time.timed.test.ts` in `node:20-slim`: 14.5 MB with dependencies (limit 15), `lam --version` 195 ms (limit 300) (Linux container on Windows, not yet the Linux runner)
 - [x] AC-12.4, AC-12.8 — `tests/repo/release.test.ts`; coverage core 93.4 %, CLI 93.7 %
 - [x] AC-12.5 — `release.test.ts`, `ci-workflow.test.ts`; actionlint and `npm publish --dry-run` also run by hand. The workflow itself has never run on GitHub
 - [ ] AC-12.6 — the template exists (`release.test.ts`); **all four runs are pending human runs**
-- [ ] AC-12.7 — nothing waits for Docker, a JDK or Maven. Open: the tests of Service Bus, Event Hubs and Cosmos DB, whose licences a person has to accept (stages 08 and 10)
-- [x] AC-12.10 — `acceptance.integration.test.ts` with the package installed by npm: first healthy start 8 s after 23 s of downloads (images from a local mirror), 48 s from `npm install` to green tests with Maven prepared. Without Service Bus, as above
+- [x] AC-12.7 — nothing waits for Docker, a JDK, Maven or a licence. The CI runner has to do the same once (`LAM_ACCEPT_EULA`)
+- [x] AC-12.10 — `acceptance.integration.test.ts` with the package installed by npm: with Service Bus and next to seven other test files, 61 s to the first healthy start after 102 s of downloads (images from a local mirror), 181 s from `npm install` to green tests with Maven prepared
 - [x] AC-12.11 — `security.test.ts`, `core/src/state/snapshots.test.ts`, and the older ones listed under stages 05, 07, 08 and 09
 - [x] AC-12.12 — `power-loss.integration.test.ts`, `state.test.ts`
 - [x] AC-12.13 — `docs/support-matrix.md`; `e2e/src/shells.integration.test.ts` in PowerShell 5.1 and cmd
@@ -387,6 +387,8 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 **Found and fixed on the way:**
 - An unpacked copy of a database stayed in `.lam` after a power cut during a restore (ADR-179).
 - `tar` 7 had 22 known problems; LAM no longer uses it (ADR-175).
+- Event Hubs sent Kafka clients to its AMQP port: new output `kafkaConnectionString` (ADR-180).
+- `lam outputs <cosmos> cert` exported a certificate that the emulator does not serve (ADR-181).
 - Unusual keys in `lam.yaml` made Node.js print a warning of its own.
 
 **Notes for whoever releases:**
@@ -412,3 +414,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-26 | yes (28.4.0) | 10 | Git and npm registries, asset authoring, update comparison, registry template, orders service with the acceptance flow in nested machines |
 | 2026-12-26 | yes (28.4.0) | 11 | Interactive init, Compose import, live status, completion, reasons for failures, documentation site; fixed the lost `--` in PowerShell; all checks and all Docker suites green (120 passed, 22 wait for Microsoft licences) |
 | 2026-12-26 | yes (28.4.0) | 12 | Package, release workflow and gate, fuzzing, security and power-cut tests, support matrix; all checks and all Docker suites green (132 passed, 22 wait for Microsoft licences) |
+| 2026-12-26 | yes (28.4.0) | 08, 10, 12 | Licences accepted: Service Bus, Event Hubs and Cosmos DB ran for the first time; two defects fixed, tests that measure time run alone; all checks and all Docker suites green (156 passed, none skipped); first `lam up` of the example with Service Bus and cached images 16.4 s, `lam --version` 195 ms |

@@ -14,7 +14,7 @@
         "name": "azure-cosmos",
         "version": "1.0.0",
         "source": "builtin",
-        "digest": "sha256:f83246ea168b49740a284858bde08ef825cdabde613407f97b1986665efa1b79"
+        "digest": "sha256:dff5013ffed10bfce9631fa5b7c706596101c1a2b308bf6d85d3ba2204a5290c"
       },
       "services": [
         {
@@ -152,5 +152,5 @@
     },
     "omitted": []
   },
-  "hash": "sha256:2c851c2421567d38ab7b6db9a4b261706acf367d4851ff24e78729726b6fa32d"
+  "hash": "sha256:9101ba5ff611a03fcf621daaf50c595fb70bd874a9f0e9995066d78225496b0a"
 }

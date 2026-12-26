@@ -81,8 +81,9 @@ The Service Bus emulator has no JMS, so `spring-cloud-azure-starter-servicebus-j
 ## The certificate of Cosmos DB
 
 The Java library needs `protocol: https`, and has to trust the certificate of the emulator. Make a
-truststore for the project instead of changing the one of the JDK. The emulator makes a new
-certificate whenever it starts, so repeat this then.
+truststore for the project instead of changing the one of the JDK. The
+certificate is part of the image, so repeat this after an update of the asset, and trust it in
+development only: everyone has the same one.
 
 macOS and Linux:
 
@@ -109,4 +110,4 @@ Then start the application with:
 
 The output `kafkaBootstrap` is the address. Set `security.protocol` to `SASL_PLAINTEXT`,
 `sasl.mechanism` to `PLAIN`, the user name to `$ConnectionString`, and the password to the output
-`connectionString`.
+`kafkaConnectionString`. It differs from `connectionString` in the port.

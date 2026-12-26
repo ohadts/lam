@@ -96,7 +96,8 @@ None. The emulator loses all messages when it stops.
   a restart.
 - The emulator has no JMS, large messages, partitioned entities or AMQP over WebSockets.
 - Telemetry and update checks: none remain that Microsoft documents a switch for. The licences of
-  the emulator and SQL Server say what may be sent to Microsoft.
+  the emulator and SQL Server say what may be sent to Microsoft. When SQL Server starts, it asks
+  `169.254.169.254` whether it runs on a virtual machine in Azure. It works without an answer.
 
 ## Upstream licence
 

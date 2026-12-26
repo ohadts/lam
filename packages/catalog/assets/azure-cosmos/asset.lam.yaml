@@ -108,7 +108,8 @@ spec:
   exports:
     cert:
       service: main
-      path: /data/cosmosdev.crt
+      # The files in /data belong to the database inside. This one is served, and signs no others.
+      path: /scripts/certs/domain.crt
       description: Certificate for https, to import into a truststore
 
   env:

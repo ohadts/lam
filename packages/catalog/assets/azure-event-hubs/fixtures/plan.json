@@ -14,7 +14,7 @@
         "name": "azure-event-hubs",
         "version": "1.0.0",
         "source": "builtin",
-        "digest": "sha256:468ae89eeabe9decd8a7dcd8e173c01ed5a92245fb9d34e4502068e120078a4b"
+        "digest": "sha256:94b3acf9bcc851f70a75b6e756383a9041ea6bb91b359987ee0f36c7e1c12aba"
       },
       "services": [
         {
@@ -110,14 +110,16 @@
           "host": "127.0.0.1",
           "port": 5672,
           "connectionString": "Endpoint=sb://127.0.0.1:5672;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;",
-          "kafkaBootstrap": "127.0.0.1:9092"
+          "kafkaBootstrap": "127.0.0.1:9092",
+          "kafkaConnectionString": "Endpoint=sb://127.0.0.1:9092;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
         },
         "internal": {
           "namespace": "emulatorNs1",
           "host": "it-main",
           "port": 5672,
           "connectionString": "Endpoint=sb://it-main:5672;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;",
-          "kafkaBootstrap": "it-main:9092"
+          "kafkaBootstrap": "it-main:9092",
+          "kafkaConnectionString": "Endpoint=sb://it-main:9092;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
         }
       },
       "hooks": {
@@ -294,10 +296,11 @@
     "formats": {
       "dotenv": {
         "AZURE_EVENTHUBS_CONNECTION_STRING": "Endpoint=sb://127.0.0.1:5672;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;",
-        "AZURE_EVENTHUBS_KAFKA_BOOTSTRAP_SERVERS": "127.0.0.1:9092"
+        "AZURE_EVENTHUBS_KAFKA_BOOTSTRAP_SERVERS": "127.0.0.1:9092",
+        "AZURE_EVENTHUBS_KAFKA_CONNECTION_STRING": "Endpoint=sb://127.0.0.1:9092;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
       }
     },
     "omitted": []
   },
-  "hash": "sha256:50e731ee747d08efca1465574b0314237481e25376ce1c57b74b08a30fa2595c"
+  "hash": "sha256:bf34e159a17438f252b4dccaebb1d03cd4033ba4de3c73370bc0370f861da74b"
 }
