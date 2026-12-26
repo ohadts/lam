@@ -40,6 +40,13 @@ jobs:
           sudo apt-get update && sudo apt-get install --yes zsh fish
           docker run --rm --entrypoint cat rhysd/actionlint:1.7.7 /usr/local/bin/actionlint > actionlint
           sudo install actionlint /usr/local/bin/actionlint
+      # LAM waits until files are on the disk, and the system disk of these machines is slow (ADR-183).
+      - name: Keep temporary files on the faster disk
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
       - run: pnpm test:unit --reporter=default --reporter=github-actions --reporter=json --outputFile.json=reports/unit.json
       - run: pnpm test:e2e --reporter=default --reporter=github-actions --reporter=json --outputFile.json=reports/e2e.json
       - uses: actions/upload-artifact@v7

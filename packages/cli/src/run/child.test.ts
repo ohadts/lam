@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { LamError, isProcessRunning, renderEnv } from "@lam/core";
 import { execa } from "execa";
@@ -120,6 +120,13 @@ describe("AC-04.5: forwardSignal", () => {
   });
 });
 
+/** On Windows, PowerShell finds the bash of WSL first, which is another computer in this respect. */
+async function findBash(): Promise<string> {
+  if (!windows) return "bash";
+  const { stdout } = await execa("git", ["--exec-path"], { reject: false });
+  return stdout ? resolve(stdout, "../../../bin/bash.exe") : "bash";
+}
+
 describe("AC-04.1: real shells read the shell format", () => {
   const values = {
     A: `it's "$5" \\`,
@@ -156,7 +163,7 @@ describe("AC-04.1: real shells read the shell format", () => {
           string[],
           string,
         ];
-        const result = await execa(command, args, {
+        const result = await execa(shell === "bash" ? await findBash() : command, args, {
           cwd: dir,
           env: { LAM_TEXT: text },
           reject: false,

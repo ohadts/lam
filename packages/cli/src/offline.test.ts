@@ -1,4 +1,4 @@
-import { copyFile, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { LamError, MemoryTree } from "@lam/core";
@@ -191,6 +191,16 @@ describe("AC-09.10: lam cache", () => {
     await box.write("../second/own.lam.yaml", asset("own"));
     return { box, second };
   }
+
+  it("counts a project once when it is reached through a link", async () => {
+    const { box } = await twoProjects();
+    await box.ok("cache", "save");
+    const link = join(box.root, "link");
+    await symlink(box.dir, link, "junction");
+    const { stdout } = await box.lam(["cache", "ls", "--json"], link);
+    const { images } = JSON.parse(stdout) as { images: { image: string; usedBy: string[] }[] };
+    expect(images.find(({ image }) => image === "example/api:1")?.usedBy).toHaveLength(1);
+  });
 
   it("saves, lists, loads and prunes for all known projects", async () => {
     const { box, second } = await twoProjects();

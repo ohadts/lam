@@ -120,7 +120,11 @@ export class NestedDocker {
       ...(options.daemon ?? []),
     ]);
     try {
-      if (options.bundle) await machine.copyIn(options.bundle, "/lam");
+      if (options.bundle) {
+        await machine.copyIn(options.bundle, "/lam");
+        // On Linux the copy stays as private as the temporary folder it comes from.
+        await machine.root("chmod -R a+rX /lam");
+      }
       await machine.root("until docker info >/dev/null 2>&1; do sleep 0.3; done", {
         timeout: 60_000,
       });

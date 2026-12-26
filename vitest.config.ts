@@ -38,7 +38,8 @@ export default defineConfig({
           name: "unit",
           include: ["packages/*/src/**/*.test.ts", CONFORMANCE],
           exclude: [...IGNORED, INTEGRATION, TIMED, SMOKE],
-          testTimeout: 5_000,
+          // The disks of CI machines can be many times slower (ADR-183).
+          testTimeout: process.env.CI ? 20_000 : 5_000,
         },
       },
       {

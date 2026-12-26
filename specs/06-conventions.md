@@ -98,6 +98,7 @@ class LamError extends Error {
   `dev.lam.test=true` that is older than 1 hour.
 - Timeouts: unit 5 s, integration 180 s per test, image pulls excluded via a global
   `pnpm test:prepare` that pre-pulls the images.
+  > NOTE (ADR-183): unit tests get 20 s in CI.
 - Enforce line coverage in CI (core ≥ 90%, CLI ≥ 75%). Fail on regression below either floor.
 - Every acceptance criterion `AC-NN.M` has a test whose name starts with that ID.
 

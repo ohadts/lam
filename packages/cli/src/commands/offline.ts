@@ -15,6 +15,7 @@ import {
   type WantedImage,
   bundledImages,
   cacheAssets,
+  canonicalPath,
   checkArchive,
   finishTemporary,
   helperImage,
@@ -353,7 +354,8 @@ async function imageUsers(context: Context): Promise<Map<string, string[]>> {
   const { projects } = await loadProjectsRegistry(lamHome(context.env));
   const current = await findProjectDir(context.cwd);
   const dirs = new Set(Object.values(projects).map(({ path }) => path));
-  if (current !== undefined) dirs.add(current);
+  // The registry has canonical paths. A link or a short Windows name must not count twice.
+  if (current !== undefined) dirs.add(await canonicalPath(current));
   const users = new Map<string, string[]>();
   for (const dir of dirs) {
     if ((await pathKind(lamYamlPath(dir))) !== "file") continue;

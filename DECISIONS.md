@@ -626,3 +626,8 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** accepted
 **Context:** With Service Bus, the first start of the example took 36 s on a quiet computer and 68 s next to seven other test files. The limit of 60 s is for LAM, not for the test run.
 **Decision:** AC-11.8 and AC-12.3 are in `*.timed.test.ts` files, which `pnpm test:integration` runs one at a time after everything else. The limits stay as they are.
+
+### ADR-183 — Unit tests on slow disks
+**Status:** spec-deviation
+**Context:** specs/06 §3 gives a unit test 5 s. LAM waits until each file is on the disk, up to 63 times in one test. That takes milliseconds on a developer's computer, but on the Windows machines of GitHub tests that need 0.2 to 1.3 s here did not finish in 5 s.
+**Decision:** The limit stays 5 s on a developer's computer and is 20 s where `CI` is set. The Windows jobs keep temporary files in the runner's own folder, which is usually on a faster disk. LAM keeps waiting for the disk: that is what protects files in a power cut.
