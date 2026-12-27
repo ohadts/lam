@@ -661,3 +661,8 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** accepted
 **Context:** YAML allows an alias inside the value it refers to, as in `&a { b: *a }`. The library then gives data without an end, and `lamctl` crashed with a stack overflow. The random tests of AC-12.1 found it in a release run on GitHub.
 **Decision:** Such a file is refused with `LAM_E_YAML_SYNTAX` at the position of the alias; an API description with `LAM_E_SCHEMA_INVALID`, like its other mistakes. This holds for lam.yaml, asset manifests, the global configuration and imported Compose files. No file that lamctl reads has a use for it. Other aliases work as before.
+
+### ADR-190 — Generators that do not get their turn
+**Status:** spec-deviation
+**Context:** The test that ADR-187 made print its message failed once more on Windows at GitHub: `LAM_E_GENERATOR_TIMEOUT` after three attempts, for an empty generator. So the cause was the time limit after all, not a blocked file, and three attempts (ADR-186) are not enough. With three busy programs on the same core, a trivial generator missed its 100 ms up to 62 times in a row, and used at most 16 ms of processor time in each.
+**Decision:** lamctl looks at the processor time. With less than 50 ms the generator hardly ran: it runs again with twice the time, until the limit has passed 5 s. Otherwise it did run, and is refused after the third time, as before. The message names the processor time. With eight busy programs on the core no trivial generator failed any more, and an endless one was stopped after about 6 s; on a free computer it takes about 0.4 s. The repeated reads of ADR-187 stay, because specs/06 §2 asks for them.

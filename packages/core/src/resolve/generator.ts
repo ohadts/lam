@@ -11,8 +11,14 @@ import { relativePathProblem } from "../util/paths.js";
 import type { ResolvedAsset } from "./asset.js";
 
 const TIMEOUT_MS = 100;
-/** The limit is clock time, which a busy computer can use up while the generator waits for its turn. */
+/** For generators that did run: other threads of this process may have used part of the time. */
 const ATTEMPTS = 3;
+/**
+ * The limit is clock time, which a busy computer can use up before the generator gets its turn.
+ * With less processor time than this it hardly ran, and gets another attempt with twice the time.
+ */
+const HARDLY_RAN_MS = TIMEOUT_MS / 2;
+const LONGEST_TIMEOUT_MS = 5_000;
 
 /** What a generator gets: plain data that is the same on every machine (specs/04 §5). */
 export interface GeneratorContext {
@@ -87,7 +93,7 @@ export function runGenerator(asset: ResolvedAsset, context: GeneratorContext): G
   const { manifest, files } = asset;
   const path = posix.normalize(manifest.spec.generator!);
   const label = `the generator of ${manifest.metadata.name}`;
-  const evaluate = (): unknown => {
+  const evaluate = (timeout: number): unknown => {
     const script = new vm.Script(toScript(Buffer.from(files.get(path)!).toString("utf8")), {
       filename: path,
     });
@@ -100,25 +106,33 @@ export function runGenerator(asset: ResolvedAsset, context: GeneratorContext): G
       "for (const name of ['Date', 'Promise', 'console']) delete globalThis[name]; delete Math.random;",
       sandbox,
     );
-    script.runInContext(sandbox, { timeout: TIMEOUT_MS });
+    script.runInContext(sandbox, { timeout });
     const input = JSON.stringify(JSON.stringify(context));
     return vm.runInContext(`JSON.stringify(generate(JSON.parse(${input})))`, sandbox, {
-      timeout: TIMEOUT_MS,
+      timeout,
     });
   };
   let text: unknown;
-  for (let attempt = 1; ; attempt++) {
+  let timeout = TIMEOUT_MS;
+  for (let attempts = 0; ;) {
+    const before = process.cpuUsage();
     try {
-      text = evaluate();
+      text = evaluate(timeout);
       break;
     } catch (error) {
       // Errors thrown inside the context are not instances of the Error of this one.
       const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
       if (code === "ERR_SCRIPT_EXECUTION_TIMEOUT") {
-        if (attempt < ATTEMPTS) continue;
+        const { user, system } = process.cpuUsage(before);
+        const used = (user + system) / 1000;
+        if (used < HARDLY_RAN_MS && timeout < LONGEST_TIMEOUT_MS) {
+          timeout *= 2;
+          continue;
+        }
+        if (++attempts < ATTEMPTS) continue;
         throw new LamError(
           "LAM_E_GENERATOR_TIMEOUT",
-          `${label} did not finish within ${TIMEOUT_MS} ms`,
+          `${label} did not finish within ${timeout} ms (processor time: ${Math.round(used)} ms)`,
         );
       }
       throw new LamError("LAM_E_GENERATOR_FAILED", `${label} failed: ${String(message ?? error)}`);

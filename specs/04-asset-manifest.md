@@ -233,6 +233,7 @@ export default function generate(ctx: GeneratorContext): GeneratorResult
 
 - Pure function contract: no I/O, no network, no process access. Run in a `node:vm` context
   with a timeout (100 ms) and no `require`. This is defence-in-depth, not a sandbox.
+  > NOTE (ADR-190): the time is longer when the computer was too busy to run the generator.
 - Allowed by default only for `builtin` sources. `file`/`git`/`npm` sources need
   `--allow-generators` after review. Record the source and full content digest in the lock
   and the user's consent in `LAM_HOME`. Require both to match. Changed generator bytes,

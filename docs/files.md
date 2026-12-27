@@ -199,7 +199,7 @@ export default function generate({ params, instance, project, ports }) {
 ```
 
 The module cannot import anything, use promises, or read the clock, and has 100 ms to finish. One that misses the
-limit is tried twice more, in case the computer was busy.
+limit is tried again, with more time if the computer was too busy to run it.
 
 This runs code on your computer, so lamctl only does it for the assets it ships and for those you
 approved. Review the files and pass `--allow-generators` to `lamctl install` or `lamctl up`. lamctl remembers

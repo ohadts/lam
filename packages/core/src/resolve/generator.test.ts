@@ -35,20 +35,41 @@ describe("AC-05.6: endless generators", () => {
     ["in the function", "export default function generate() { for (;;) {} }"],
     ["while loading", "for (;;) {}\nexport default () => ({ files: [] });"],
     ["while the result is read", "export default () => ({ toJSON() { for (;;) {} } });"],
-  ])("are stopped %s", async (_, source) => {
+  ])("are stopped %s", { timeout: 30_000 }, async (_, source) => {
     const started = performance.now();
     await expect(run(source)).rejects.toMatchObject({ code: "LAM_E_GENERATOR_TIMEOUT" });
-    expect(performance.now() - started).toBeLessThan(2_000);
+    // Usually 0.4 s, but a busy computer takes longer to give it that much processor time.
+    expect(performance.now() - started).toBeLessThan(20_000);
   });
 
   it("are not blamed when a busy computer lets them wait", async () => {
     const late = Object.assign(new Error("late"), { code: "ERR_SCRIPT_EXECUTION_TIMEOUT" });
-    const spy = vi.spyOn(vm.Script.prototype, "runInContext").mockImplementationOnce(() => {
+    const spy = vi.spyOn(vm.Script.prototype, "runInContext");
+    onTestFinished(() => spy.mockRestore());
+    // More often than a generator that did run may try.
+    for (let time = 0; time < 5; time++) {
+      spy.mockImplementationOnce(() => {
+        throw late;
+      });
+    }
+    expect((await run(returning('"fine"'))).files[0]!.content).toBe("fine");
+    expect(spy.mock.results.map(({ type }) => type).slice(0, 6)).toEqual([
+      ...Array<string>(5).fill("throw"),
+      "return",
+    ]);
+    // Only the generator itself has a limit, not the preparation. It has doubled five times.
+    const limits = spy.mock.calls.map(([, options]) => (options as { timeout?: number })?.timeout);
+    expect(limits.find((limit) => limit !== undefined)).toBe(3_200);
+  });
+
+  it("are refused in the end when they never get their turn", async () => {
+    const late = Object.assign(new Error("late"), { code: "ERR_SCRIPT_EXECUTION_TIMEOUT" });
+    const spy = vi.spyOn(vm.Script.prototype, "runInContext").mockImplementation(() => {
       throw late;
     });
     onTestFinished(() => spy.mockRestore());
-    expect((await run(returning('"fine"'))).files[0]!.content).toBe("fine");
-    expect(spy.mock.results[0]!.type).toBe("throw");
+    await expect(run(returning("1"))).rejects.toMatchObject({ code: "LAM_E_GENERATOR_TIMEOUT" });
+    expect(spy.mock.calls.length).toBeLessThan(12);
   });
 });
 
