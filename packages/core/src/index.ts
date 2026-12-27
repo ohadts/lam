@@ -28,7 +28,7 @@ export {
   parseProjectFile,
 } from "./load.js";
 export { type FileKind, FILE_KINDS, migrate } from "./migrate/migrate.js";
-export { YamlFile } from "./yaml/yaml-file.js";
+export { YamlFile, findSelfReference, selfReferenceText } from "./yaml/yaml-file.js";
 
 export { secretOutputs } from "./manifest/defaults.js";
 export { checkManifest } from "./manifest/check.js";

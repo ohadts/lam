@@ -11,6 +11,7 @@ import { migrate } from "./migrate/migrate.js";
 import { parseDuration } from "./schema/common.js";
 import { renderJsonSchemas } from "./schema/json-schema.js";
 import { closest } from "./util/suggest.js";
+import { YamlFile } from "./yaml/yaml-file.js";
 
 const file = (path: string): string =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
@@ -83,6 +84,32 @@ describe("loading lam.yaml", () => {
       lines.push(`${name}: &${name} [${Array(9).fill(previous).join(", ")}]`);
     }
     expect(parseProjectFile(lines.join("\n")).issues[0]?.code).toBe("LAM_E_YAML_SYNTAX");
+  });
+
+  it.each([
+    ["&a \n    apiVersion: *a", 2, 17],
+    ["name: shop\nassets: &a\n  db: { with: { x: [*a] } }", 3, 21],
+    ["name: &a [ *a ]", 1, 12],
+    // The second anchor of that name is the one the alias means.
+    ["name: &a 1\nassets: &a { db: *a }", 2, 18],
+  ])("rejects a value that contains itself: %j", (text, line, col) => {
+    for (const { model, issues } of [parseProjectFile(text), parseAssetManifest(text, "x")]) {
+      expect(model).toBeUndefined();
+      expect(issues).toMatchObject([{ code: "LAM_E_YAML_SYNTAX", line, col }]);
+      expect(issues[0]?.message).toContain("*a stands inside &a");
+    }
+    expect(() => new YamlFile("x", text).toData()).toThrow("would contain itself");
+  });
+
+  it("accepts aliases of finished values, also when their anchor's name is used again", () => {
+    const text = "a: &a { k: 1 }\nb: { x: *a, y: *a }\nc: &c { d: &c 2, e: *c }\n";
+    const doc = new YamlFile("x", text);
+    expect(doc.syntaxIssues()).toEqual([]);
+    expect(doc.toData()).toEqual({
+      a: { k: 1 },
+      b: { x: { k: 1 }, y: { k: 1 } },
+      c: { d: 2, e: 2 },
+    });
   });
 
   it("reads from disk and reports a missing file", async () => {

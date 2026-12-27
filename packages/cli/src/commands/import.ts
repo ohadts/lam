@@ -3,12 +3,14 @@ import { basename, dirname, join, resolve } from "node:path";
 import {
   LamError,
   editProjectFile,
+  findSelfReference,
   parseAssetManifest,
   parseProjectFile,
   pathKind,
+  selfReferenceText,
   writeFileAtomic,
 } from "@lam/core";
-import { parse, stringify } from "yaml";
+import { parseDocument, stringify } from "yaml";
 import {
   type Context,
   createToolbox,
@@ -30,7 +32,12 @@ export async function importFromCompose(context: Context, file: string): Promise
   const source = basename(path);
   let data: unknown;
   try {
-    data = parse(await readFile(path, "utf8"), { merge: true });
+    const document = parseDocument(await readFile(path, "utf8"), { merge: true });
+    const [error] = document.errors;
+    if (error) throw error;
+    const alias = findSelfReference(document);
+    if (alias) throw new Error(selfReferenceText(alias));
+    data = document.toJS();
   } catch (error) {
     const missing = (error as NodeJS.ErrnoException).errno !== undefined;
     throw new LamError(

@@ -447,6 +447,7 @@ describe("API descriptions from the internet", () => {
     ['openapi: 3.0.0\npaths: { /a: { $ref: "file:///etc/passwd" } }\n', "LAM_E_SCHEMA_INVALID"],
     ["title: no description\n", "LAM_E_SCHEMA_INVALID"],
     ["a: [\n", "LAM_E_SCHEMA_INVALID"],
+    ["openapi: 3.0.0\npaths: &a { /a: *a }\n", "*a stands inside &a"],
   ])("refuses the description %j", async (text, code) => {
     const { box } = await project(
       "assets:\n  pets: { use: openapi-mock, with: { spec: ./a.yaml } }\n",

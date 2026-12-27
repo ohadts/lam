@@ -180,6 +180,10 @@ describe("lamctl import compose", () => {
     const box = await Sandbox.create();
     await box.write("a.yml", "a: [");
     await box.write("b.yml", "services: {}\n");
+    await box.write("self.yml", "services: &a\n  db: { image: 'postgres:16', x-all: *a }\n");
+    const self = await box.lam(["import", "compose", "self.yml"]);
+    expect(self.stderr).toContain("LAM_E_YAML_SYNTAX");
+    expect(self.stderr).toContain("*a stands inside &a");
     expect((await box.lam(["import", "compose", "a.yml"])).stderr).toContain("LAM_E_YAML_SYNTAX");
     expect((await box.lam(["import", "compose", "b.yml"])).code).toBe(2);
     const missing = await box.lam(["import", "compose", "missing.yml"]);

@@ -8,6 +8,7 @@ import type { NetworkGate } from "../net/gate.js";
 import { STATE_DIR } from "../state/state-store.js";
 import { writeFileAtomic } from "../util/atomic.js";
 import { clonePlain, isRecord } from "../util/data.js";
+import { findSelfReference, selfReferenceText } from "../yaml/yaml-file.js";
 import { digestBytes } from "../util/digest.js";
 import { canonicalPath } from "../util/files.js";
 import { relativePathProblem } from "../util/paths.js";
@@ -223,6 +224,8 @@ function parse(id: string, bytes: Buffer): unknown {
     const document = parseDocument(text, { logLevel: "silent", uniqueKeys: true });
     const [error] = document.errors;
     if (error) throw invalid(id, error.message.split("\n")[0]!);
+    const alias = findSelfReference(document);
+    if (alias) throw invalid(id, selfReferenceText(alias));
     return clonePlain(document.toJS({ maxAliasCount: 1000 }));
   } catch (error) {
     if (error instanceof LamError) throw error;

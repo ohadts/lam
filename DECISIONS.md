@@ -656,3 +656,8 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** accepted
 **Context:** In one run on GitHub two of the machines that the Docker tests start stopped within seconds. They were started with `--rm`, so their logs were gone.
 **Decision:** They keep their log until the test removes them. One that stops while it is starting prints the log and is started once more. This concerns the test machines only, never what LAM starts.
+
+### ADR-189 — YAML values that contain themselves
+**Status:** accepted
+**Context:** YAML allows an alias inside the value it refers to, as in `&a { b: *a }`. The library then gives data without an end, and `lamctl` crashed with a stack overflow. The random tests of AC-12.1 found it in a release run on GitHub.
+**Decision:** Such a file is refused with `LAM_E_YAML_SYNTAX` at the position of the alias; an API description with `LAM_E_SCHEMA_INVALID`, like its other mistakes. This holds for lam.yaml, asset manifests, the global configuration and imported Compose files. No file that lamctl reads has a use for it. Other aliases work as before.
