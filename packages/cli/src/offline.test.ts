@@ -48,6 +48,11 @@ async function project(yaml = ""): Promise<Sandbox> {
 
 const pulls = (box: Sandbox) =>
   box.runtime.calls.filter((call) => /^(pull|resolve|manifest)/.test(call)).sort();
+/** The command ends because it would need a network. */
+async function refused(box: Sandbox, ...args: string[]): Promise<void> {
+  const { code, stderr } = await box.lam(args);
+  expect(code, stderr).toBe(6);
+}
 const clear = (box: Sandbox) => box.runtime.calls.splice(0);
 const hex = (digest: string) => digest.slice("sha256:".length);
 const digestOf = (ref: string, platform = "linux/amd64") => fakeImage(ref, platform).digest;
@@ -85,18 +90,18 @@ describe("lamctl pull", () => {
     const started = Date.now();
     const { code, stderr } = await box.lam(["up", "--offline"]);
     expect(Date.now() - started).toBeLessThan(3_000);
-    expect(code).toBe(6);
+    expect(code, stderr).toBe(6);
     expect(stderr).toContain("LAM_E_OFFLINE_REQUIRED: cannot pull the image example/bus:1");
     expect(stderr).toContain("hint: run lamctl pull while online");
     // AC-09.10: whichever way somebody asked for it, nothing outside is touched.
     box.env.LAM_OFFLINE = "true";
-    expect((await box.lam(["up"])).code).toBe(6);
+    await refused(box, "up");
     delete box.env.LAM_OFFLINE;
     await box.write("../home/config.yaml", "settings: { offline: true }\n");
-    expect((await box.lam(["up"])).code).toBe(6);
+    await refused(box, "up");
     await box.write("../home/config.yaml", "");
     await box.write("lam.yaml", `${await box.read("lam.yaml")}settings: { offline: true }\n`);
-    expect((await box.lam(["up"])).code).toBe(6);
+    await refused(box, "up");
     expect([...reached, ...pulls(box)]).toEqual([]);
   });
 
@@ -120,7 +125,7 @@ describe("lamctl pull", () => {
     box.runtime.onPull = () => {
       throw new LamError("LAM_E_FETCH_FAILED", "no such host");
     };
-    expect((await box.lam(["up"])).code).toBe(6);
+    await refused(box, "up");
     box.services.reachable = () => Promise.resolve(true);
     expect((await box.lam(["up"])).stderr).toContain("LAM_E_FETCH_FAILED: no such host");
   });
@@ -150,7 +155,7 @@ describe("lamctl pull", () => {
       expect(stderr, args[0]).toMatch(/LAM_E_(OFFLINE_REQUIRED|LOCK)/);
       expect([3, 6], args[0]).toContain(code);
     }
-    expect((await box.lam(["install", "--offline"])).code).toBe(6);
+    await refused(box, "install", "--offline");
     expect(asked).toBe(0);
     await box.lam(["install"]);
     expect(asked).toBe(1);

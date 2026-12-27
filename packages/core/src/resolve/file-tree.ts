@@ -1,7 +1,7 @@
 import { readFile, readdir, realpath } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { LamError } from "../errors/lam-error.js";
-import { errorCode } from "../util/atomic.js";
+import { errorCode, retryTransient } from "../util/atomic.js";
 import { pathKind } from "../util/files.js";
 
 /** File contents by path, relative to the folder of the manifest, with forward slashes. */
@@ -42,7 +42,9 @@ export class DiskTree implements FileTree {
   async #locate(path: string): Promise<string> {
     const target = join(this.#root, path);
     try {
-      const [root, real] = await Promise.all([realpath(this.#root), realpath(target)]);
+      const [root, real] = await retryTransient(() =>
+        Promise.all([realpath(this.#root), realpath(target)]),
+      );
       const inside = relative(root, real);
       if (inside === ".." || inside.startsWith(`..${sep}`) || join(root, inside) !== real) {
         throw new LamError("LAM_E_PATH_ESCAPE", `${target} is a link that leaves ${this.#root}`);
@@ -62,7 +64,7 @@ export class DiskTree implements FileTree {
   async read(path: string): Promise<Uint8Array> {
     const target = await this.#locate(path);
     try {
-      const content = await readFile(target);
+      const content = await retryTransient(() => readFile(target));
       return this.#normalize ? normalizeLineEndings(content) : content;
     } catch (error) {
       const missing = errorCode(error) === "ENOENT";
@@ -72,7 +74,8 @@ export class DiskTree implements FileTree {
   }
 
   async list(path: string): Promise<string[]> {
-    return (await readdir(await this.#locate(path))).sort();
+    const target = await this.#locate(path);
+    return (await retryTransient(() => readdir(target))).sort();
   }
 }
 

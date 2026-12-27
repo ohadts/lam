@@ -34,4 +34,5 @@ it("AC-00.5: without Docker the integration tests are skipped and exit 0", async
   expect(result.stdout).toContain("SKIPPED: Docker not available");
   expect(result.stdout).toMatch(/Tests\s+\d+ skipped/);
   expect(result.exitCode).toBe(0);
-});
+  // It loads every Docker test, which took over a minute on a busy Mac of GitHub.
+}, 180_000);

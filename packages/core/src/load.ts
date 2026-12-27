@@ -9,6 +9,7 @@ import { ASSET_API_VERSION, type AssetManifest } from "./schema/asset-manifest.j
 import { FILE_SCHEMAS } from "./schema/files.js";
 import { parseStructure } from "./schema/parse.js";
 import type { ProjectFile } from "./schema/project-file.js";
+import { retryTransient } from "./util/atomic.js";
 import { YamlFile } from "./yaml/yaml-file.js";
 
 export interface LoadedFile<Model> {
@@ -45,7 +46,7 @@ function parseFile<Model>(
 
 async function readText(path: string, missing: LamError): Promise<string> {
   try {
-    return await readFile(path, "utf8");
+    return await retryTransient(() => readFile(path, "utf8"));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") throw missing;
     throw new LamError("LAM_E_FILE_UNREADABLE", `cannot read ${path}`, { cause: error });

@@ -646,3 +646,13 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** accepted
 **Context:** specs/04 §5 gives a generator 100 ms. That is clock time, so a generator that needs one millisecond can miss it while the computer is busy with something else. A Windows run on GitHub most likely failed for this reason: `up` ended with exit code 3, which `LAM_E_GENERATOR_TIMEOUT` has, in a test that passes otherwise.
 **Decision:** The limit stays. Generators are pure, so one that misses it runs again, and is refused after the third time. An endless loop is still stopped after about 0.3 s.
+
+### ADR-187 — Files that are blocked while they are read
+**Status:** accepted
+**Context:** After ADR-186 the same test failed on Windows at GitHub again, with exit code 3, so a slow generator was not the whole cause. 19,000 runs on a developer's computer, some on two cores, did not show it, and the test hid the message. specs/06 §2 asks for a retry when Windows blocks a file, but LAM did so only for writing. A blocked read ends with `LAM_E_FILE_UNREADABLE` or "does not exist", which have that exit code.
+**Decision:** Reading project files, assets and the manifest cache is tried again for `EPERM`, `EBUSY` and `EACCES`, like writing. The test now shows the message, in case the cause is another one.
+
+### ADR-188 — Nested Docker machines that stop at once
+**Status:** accepted
+**Context:** In one run on GitHub two of the machines that the Docker tests start stopped within seconds. They were started with `--rm`, so their logs were gone.
+**Decision:** They keep their log until the test removes them. One that stops while it is starting prints the log and is started once more. This concerns the test machines only, never what LAM starts.

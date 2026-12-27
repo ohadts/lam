@@ -80,6 +80,16 @@ async function startMirror(tries = 20): Promise<string> {
   return `http://${stdout.trim()}:5000`;
 }
 
+interface MachineOptions {
+  store: Store;
+  bundle?: string;
+  offline?: boolean;
+  daemon?: string[];
+  java?: boolean;
+  /** For every command in the machine. */
+  env?: Record<string, string>;
+}
+
 /**
  * A Linux machine with its own Docker, inside a container, so that nobody's own images and settings
  * change. `lamctl` runs in /work as the user `dev`.
@@ -91,22 +101,32 @@ export class NestedDocker {
     this.name = name;
   }
 
-  static async start(
-    label: string,
-    options: {
-      store: Store;
-      bundle?: string;
-      offline?: boolean;
-      daemon?: string[];
-      java?: boolean;
-      /** For every command in the machine. */
-      env?: Record<string, string>;
-    },
-  ): Promise<NestedDocker> {
+  static async start(label: string, options: MachineOptions): Promise<NestedDocker> {
     const machine = new NestedDocker(`lam-test-${label}-${process.pid}`);
+    try {
+      await machine.#boot(options);
+    } catch (error) {
+      // On GitHub two machines once stopped right after they were started. Say why, and try once more.
+      const reason = await machine.#whyStopped();
+      await machine.remove();
+      if (reason === undefined) throw error;
+      console.warn(`${machine.name} stopped while it was starting:\n${reason}`);
+      try {
+        await machine.#boot(options);
+      } catch (again) {
+        const why = await machine.#whyStopped();
+        await machine.remove();
+        throw why === undefined ? again : new Error(`${machine.name} stopped twice:\n${why}`);
+      }
+    }
+    return machine;
+  }
+
+  async #boot(options: MachineOptions): Promise<void> {
     const mirror = options.offline ? [] : ["--registry-mirror", await startMirror()];
     await execa("docker", [
-      ...["run", "--detach", "--rm", "--privileged", "--name", machine.name, "--label", LABEL],
+      // Without --rm, so that the log is there when it stops too early.
+      ...["run", "--detach", "--privileged", "--name", this.name, "--label", LABEL],
       ...(options.offline ? ["--network", "none"] : []),
       // Empty after a restart, as on a real computer. Docker does not start with old files in it.
       ...["--env", "DOCKER_TLS_CERTDIR=", "--tmpfs", "/run"],
@@ -119,20 +139,26 @@ export class NestedDocker {
       ...mirror,
       ...(options.daemon ?? []),
     ]);
-    try {
-      if (options.bundle) {
-        await machine.copyIn(options.bundle, "/lam");
-        // On Linux the copy stays as private as the temporary folder it comes from.
-        await machine.root("chmod -R a+rX /lam");
-      }
-      await machine.root("until docker info >/dev/null 2>&1; do sleep 0.3; done", {
-        timeout: 60_000,
-      });
-      return machine;
-    } catch (error) {
-      await machine.remove();
-      throw error;
+    if (options.bundle) {
+      await this.copyIn(options.bundle, "/lam");
+      // On Linux the copy stays as private as the temporary folder it comes from.
+      await this.root("chmod -R a+rX /lam");
     }
+    await this.root("until docker info >/dev/null 2>&1; do sleep 0.3; done", { timeout: 60_000 });
+  }
+
+  /** The end of its log, or undefined when it is still running or never existed. */
+  async #whyStopped(): Promise<string | undefined> {
+    const format = "{{.State.Running}} exit code {{.State.ExitCode}}";
+    const state = await execa("docker", ["container", "inspect", "--format", format, this.name], {
+      reject: false,
+    });
+    if (state.exitCode !== 0 || state.stdout.startsWith("true")) return undefined;
+    const log = await execa("docker", ["logs", "--tail", "30", this.name], {
+      reject: false,
+      all: true,
+    });
+    return `${state.stdout.replace("false ", "")}\n${log.all}`;
   }
 
   /** Run a script as root, who owns the Docker daemon. */

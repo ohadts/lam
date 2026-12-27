@@ -27,14 +27,16 @@ export class ManifestCache {
   async read(entry: Identity): Promise<AssetFiles | undefined> {
     const folder = this.#folder(entry);
     try {
-      const found = await readdir(folder, { recursive: true, withFileTypes: true });
+      const found = await retryTransient(() =>
+        readdir(folder, { recursive: true, withFileTypes: true }),
+      );
       const count = found.filter((item) => !item.isDirectory()).length;
       if (count !== entry.files.length || found.some((item) => item.isSymbolicLink())) {
         return undefined;
       }
       const files = new Map<string, Uint8Array>();
       for (const { path, digest } of entry.files) {
-        const content = await readFile(join(folder, path));
+        const content = await retryTransient(() => readFile(join(folder, path)));
         if (digestBytes(content) !== digest) return undefined;
         files.set(path, content);
       }
