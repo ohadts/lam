@@ -1,5 +1,6 @@
 import { performance } from "node:perf_hooks";
-import { describe, expect, it } from "vitest";
+import vm from "node:vm";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { MemoryTree, loadAsset, runGenerator } from "../index.js";
 
 const CONTEXT = {
@@ -38,6 +39,16 @@ describe("AC-05.6: endless generators", () => {
     const started = performance.now();
     await expect(run(source)).rejects.toMatchObject({ code: "LAM_E_GENERATOR_TIMEOUT" });
     expect(performance.now() - started).toBeLessThan(2_000);
+  });
+
+  it("are not blamed when a busy computer lets them wait", async () => {
+    const late = Object.assign(new Error("late"), { code: "ERR_SCRIPT_EXECUTION_TIMEOUT" });
+    const spy = vi.spyOn(vm.Script.prototype, "runInContext").mockImplementationOnce(() => {
+      throw late;
+    });
+    onTestFinished(() => spy.mockRestore());
+    expect((await run(returning('"fine"'))).files[0]!.content).toBe("fine");
+    expect(spy.mock.results[0]!.type).toBe("throw");
   });
 });
 

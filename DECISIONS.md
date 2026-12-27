@@ -641,3 +641,8 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** accepted
 **Context:** On GitHub, with four cores and eight test files at a time, an `up` without changes took 1.5 and 2.4 s, and the traffic test did not finish in 5 minutes. Both pass on a developer's computer.
 **Decision:** The two measurements of AC-03.5 move to a `*.timed.test.ts` file, which runs alone (as in ADR-182); the limit of one second on Linux stays. GitHub runs four files at a time. The traffic tests may take 10 minutes, which only guards against hanging.
+
+### ADR-186 — The time limit of generators on busy computers
+**Status:** accepted
+**Context:** specs/04 §5 gives a generator 100 ms. That is clock time, so a generator that needs one millisecond can miss it while the computer is busy with something else. A Windows run on GitHub most likely failed for this reason: `up` ended with exit code 3, which `LAM_E_GENERATOR_TIMEOUT` has, in a test that passes otherwise.
+**Decision:** The limit stays. Generators are pure, so one that misses it runs again, and is refused after the third time. An endless loop is still stopped after about 0.3 s.

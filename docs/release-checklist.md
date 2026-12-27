@@ -6,8 +6,14 @@ A tag publishes the package. The workflow refuses it when something below is mis
 
 - [ ] **The name.** `lamctl` needs no organization, but npm gives a name to whoever publishes it first. On
       2026-12-26 it was free. Look again with `npm view lamctl`, which must answer with "404 Not Found".
-- [ ] Create a token for npm that may publish, and save it as the secret `NPM_TOKEN` of an environment named
-      `npm` in the settings of the repository. An environment can also ask for an approval before publishing.
+- [ ] Create a token on npmjs.com: your picture, **Access Tokens**, **Generate New Token**. Tick "Bypass
+      two-factor authentication", choose "Read and write (publish and stage)" and "All Packages" (the package does
+      not exist yet, so it cannot be selected), and a short expiration. Save it as the secret `NPM_TOKEN` of an
+      environment named `npm` in the settings of the repository. An environment can also ask for an approval
+      before publishing.
+- [ ] npm plans to end publishing with such tokens on 2027-02-28. After the first release, set up
+      [trusted publishing](https://docs.npmjs.com/trusted-publishers/) in the settings of the package and in
+      `release.yml`, which needs npm 11.5.1 or later there. Then delete the token and the secret.
 - [ ] Read the licenses of Microsoft's emulators. If you accept them, set the variable `LAM_ACCEPT_EULA` of the
       repository to `azure-service-bus,azure-event-hubs,azure-cosmos`. Without it their tests do not run, and the
       release is refused.

@@ -11,6 +11,8 @@ import { relativePathProblem } from "../util/paths.js";
 import type { ResolvedAsset } from "./asset.js";
 
 const TIMEOUT_MS = 100;
+/** The limit is clock time, which a busy computer can use up while the generator waits for its turn. */
+const ATTEMPTS = 3;
 
 /** What a generator gets: plain data that is the same on every machine (specs/04 §5). */
 export interface GeneratorContext {
@@ -85,8 +87,7 @@ export function runGenerator(asset: ResolvedAsset, context: GeneratorContext): G
   const { manifest, files } = asset;
   const path = posix.normalize(manifest.spec.generator!);
   const label = `the generator of ${manifest.metadata.name}`;
-  let text: unknown;
-  try {
+  const evaluate = (): unknown => {
     const script = new vm.Script(toScript(Buffer.from(files.get(path)!).toString("utf8")), {
       filename: path,
     });
@@ -101,19 +102,27 @@ export function runGenerator(asset: ResolvedAsset, context: GeneratorContext): G
     );
     script.runInContext(sandbox, { timeout: TIMEOUT_MS });
     const input = JSON.stringify(JSON.stringify(context));
-    text = vm.runInContext(`JSON.stringify(generate(JSON.parse(${input})))`, sandbox, {
+    return vm.runInContext(`JSON.stringify(generate(JSON.parse(${input})))`, sandbox, {
       timeout: TIMEOUT_MS,
     });
-  } catch (error) {
-    // Errors thrown inside the context are not instances of the Error of this one.
-    const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
-    if (code === "ERR_SCRIPT_EXECUTION_TIMEOUT") {
-      throw new LamError(
-        "LAM_E_GENERATOR_TIMEOUT",
-        `${label} did not finish within ${TIMEOUT_MS} ms`,
-      );
+  };
+  let text: unknown;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      text = evaluate();
+      break;
+    } catch (error) {
+      // Errors thrown inside the context are not instances of the Error of this one.
+      const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
+      if (code === "ERR_SCRIPT_EXECUTION_TIMEOUT") {
+        if (attempt < ATTEMPTS) continue;
+        throw new LamError(
+          "LAM_E_GENERATOR_TIMEOUT",
+          `${label} did not finish within ${TIMEOUT_MS} ms`,
+        );
+      }
+      throw new LamError("LAM_E_GENERATOR_FAILED", `${label} failed: ${String(message ?? error)}`);
     }
-    throw new LamError("LAM_E_GENERATOR_FAILED", `${label} failed: ${String(message ?? error)}`);
   }
   const result = GeneratorResult.safeParse(typeof text === "string" ? JSON.parse(text) : undefined);
   if (!result.success) {
