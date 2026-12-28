@@ -1,7 +1,23 @@
 node_modules/
 dist/
 coverage/
+/reports/
+/release/
+*.tsbuildinfo
 *.tgz
+*.log
+
+# lamctl machine-local state and generated env files
 .lam/
 .env.lam
+
 .DS_Store
+.claude/settings.local.json
+
+# Documentation site
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+
+# Copied into the package by its build
+packages/cli/schema/
+packages/cli/LICENSE

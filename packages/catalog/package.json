@@ -1,13 +1,59 @@
 {
   "name": "@lam/catalog",
-  "version": "0.0.0",
-  "private": true,
-  "type": "module",
+  "version": "1.0.0",
+  "description": "lamctl built-in asset catalog",
   "license": "Apache-2.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.19"
+  },
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "lam-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "assets",
+    "!assets/*/test.spec.ts",
+    "!assets/*/fixtures",
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --target node20 --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "index": "tsx --conditions lam-source scripts/release-index.ts",
+    "check-images": "tsx --conditions lam-source scripts/check-images.ts"
   },
   "dependencies": {
     "@lam/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@azure/cosmos": "4.10.4",
+    "@azure/data-tables": "13.3.2",
+    "@azure/event-hubs": "6.0.4",
+    "@azure/service-bus": "7.10.0",
+    "@azure/storage-blob": "12.34.0",
+    "@azure/storage-queue": "12.32.0",
+    "@lam/runtime-docker": "workspace:*",
+    "@lam/testkit": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "catalog:",
+    "amqplib": "^2.4.5",
+    "ioredis": "^6.2.0",
+    "kafkajs": "^2.2.4",
+    "minio": "^8.0.7",
+    "mongodb": "^7.10.1",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^11.2.0",
+    "pg": "catalog:",
+    "tsup": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

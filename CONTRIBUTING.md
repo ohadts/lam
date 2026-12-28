@@ -1,21 +1,42 @@
-# Contributing to LAM
+# Contributing to lamctl
 
-Requirements: Node >= 20, pnpm (see `packageManager` in package.json), Docker with compose v2 for integration tests.
+## Setup
+
+You need Node 20.19 or newer and [pnpm](https://pnpm.io) 10. Docker is optional.
 
 ```bash
 pnpm install
-pnpm verify        # lint + typecheck + unit + fake e2e + integration (skipped without Docker)
+pnpm verify
 ```
 
-| Script | What |
-|---|---|
-| `pnpm build` | bundles `packages/cli/dist/cli.js` |
-| `pnpm test:unit` | `packages/*/src/**/*.test.ts` + repo checks in `test/` |
-| `pnpm test:e2e` | builds, then spawns the real `lam` binary (`e2e/`) |
-| `pnpm test:integration` | `*.docker.test.ts` suites; prints `SKIPPED: Docker not available` without Docker |
-| `pnpm test:smoke` | `*.smoke.test.ts`, real Docker on a dev machine before releases |
+Workspace packages are used from their TypeScript source during development, so you only need
+`pnpm build` to run the CLI itself: `node packages/cli/dist/cli.js --help`.
 
-Rules (full list in `specs/06-conventions.md`):
-- Docker-dependent suites use `describeDocker()` from `@lam/testkit` and live in `*.docker.test.ts`.
-- Package dependency direction (specs/01 §1) and the process-spawning ban are enforced by ESLint.
-- Every acceptance criterion `AC-NN.M` has a test whose name starts with that ID.
+## Scripts
+
+| Script                  | What it does                                                                |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `pnpm verify`           | Lint, typecheck, unit and integration tests. Must be green before a commit. |
+| `pnpm build`            | Build every package                                                         |
+| `pnpm format`           | Format with prettier                                                        |
+| `pnpm test:unit`        | Unit tests, plus checks on the repository itself (`tests/repo`)             |
+| `pnpm test:integration` | Tests that need Docker, skipped when it is not available                    |
+| `pnpm test:e2e`         | Build, then test the `lamctl` binary without Docker                         |
+| `pnpm test:smoke`       | Real-Docker tests to run on a developer machine before a release            |
+
+Run `pnpm generate` after changing a schema or an error code. It rewrites `packages/core/schema` and
+`docs/errors.md`, and a test fails when they are out of date.
+
+## Tests that need Docker
+
+Put them in a `*.integration.test.ts` file and declare the suite with `describeDocker()` from
+`@lam/testkit`. It tags the suite `@docker` and skips it when `docker info` fails. The
+`LAM_TEST_DOCKER` variable overrides this: `off` always skips, `required` fails instead of
+skipping. Tests that measure time go into `*.timed.test.ts`: they run alone, after all others.
+
+## Rules the linter enforces
+
+- Packages may only depend on each other in the direction given in `specs/01-architecture.md` §1.
+- Only `runtime-docker`, `packages/cli/src/run` and test code may spawn processes.
+
+The rest of the conventions are in `specs/06-conventions.md`.

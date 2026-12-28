@@ -1,16 +1,38 @@
 {
   "name": "@lam/runtime-docker",
-  "version": "0.0.0",
-  "private": true,
-  "type": "module",
+  "version": "1.0.0",
+  "description": "lamctl Runtime implementation driving docker compose v2",
   "license": "Apache-2.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.19"
+  },
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "lam-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --target node20 --dts --clean",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@lam/core": "workspace:*"
+    "@lam/core": "workspace:*",
+    "execa": "catalog:",
+    "yaml": "catalog:"
   },
   "devDependencies": {
-    "@lam/testkit": "workspace:*"
+    "@lam/testkit": "workspace:*",
+    "@types/node": "catalog:",
+    "tsup": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

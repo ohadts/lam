@@ -1,0 +1,166 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "minio",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:468bceb3175d316ae7e98c32e9b3c2cd9dc254c9b80766530bdd7b0d43815652"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "pgsty/minio:RELEASE.2026-08-04T00-00-00Z",
+            "digest": "sha256:685157ea523370d3c261005e10b392dd788be6a7e97ee076602b6f294c43491f",
+            "reference": "pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:685157ea523370d3c261005e10b392dd788be6a7e97ee076602b6f294c43491f"
+          },
+          "env": {
+            "MINIO_ROOT_USER": "lam-access",
+            "MINIO_ROOT_PASSWORD": "••••",
+            "MINIO_UPDATE": "off",
+            "MINIO_CALLHOME_ENABLE": "off",
+            "LAM_BUCKETS": "app"
+          },
+          "command": [
+            "server",
+            "/data",
+            "--console-address",
+            ":9001"
+          ],
+          "ports": [
+            {
+              "name": "s3",
+              "container": 9000,
+              "host": 9000,
+              "protocol": "tcp"
+            },
+            {
+              "name": "console",
+              "container": 9001,
+              "host": 9001,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [
+            {
+              "key": "it/data",
+              "name": "data",
+              "target": "/data"
+            }
+          ],
+          "files": [],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "http": {
+                  "port": "s3",
+                  "path": "/minio/health/ready",
+                  "expectStatus": 200
+                }
+              }
+            ],
+            "intervalMs": 1000,
+            "timeoutMs": 3000,
+            "retries": 60,
+            "startPeriodMs": 0
+          },
+          "memory": "512Mi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:b0a646d9352166aafa5e61f389ff88568d3affc828a62d6480f830ed8f64209b",
+            "env": "sha256:84b7c6267aadc58464d1bec760a4eb36f037a776a8b3df8c801c31fc667a3c53",
+            "command": "sha256:b842fc588b0f573ea09a140d1f3b9c4f3dca57c961f3bcb50e18ebfe313e8b18",
+            "ports": "sha256:859b2f32ac1661860d141e3942fdd3a4e09d0bdbbc6e841c27acc27fa014c369",
+            "volumes": "sha256:691259ea6c542c978a83a80092bba99c5b1e559d54009e0bcb09b10bcece5aaa",
+            "files": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:ca59077d6440bd5dc90ee9c004074062d92f88e9274e9f3dcde58892a9c038f0"
+          },
+          "fingerprint": "sha256:1daec1b47871f41328d34dc66b14c2386c1bbb8570ca3cba4b803e2af0d072fe"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "host": "127.0.0.1",
+          "port": 9000,
+          "endpoint": "http://127.0.0.1:9000",
+          "accessKey": "lam-access",
+          "secretKey": "••••",
+          "region": "us-east-1",
+          "bucket": "app",
+          "consoleUrl": "http://127.0.0.1:9001"
+        },
+        "internal": {
+          "host": "it-main",
+          "port": 9000,
+          "endpoint": "http://it-main:9000",
+          "accessKey": "lam-access",
+          "secretKey": "••••",
+          "region": "us-east-1",
+          "bucket": "app",
+          "consoleUrl": "http://it-main:9001"
+        }
+      },
+      "shell": {
+        "service": "main",
+        "command": [
+          "sh",
+          "-c",
+          "export MC_CONFIG_DIR=/tmp/lam-mc MC_UPDATE=off\nmc --quiet alias set local http://127.0.0.1:9000 \"$MINIO_ROOT_USER\" \"$MINIO_ROOT_PASSWORD\"\necho 'Try mc ls local'\nexec sh\n"
+        ]
+      },
+      "ui": {
+        "service": "main",
+        "url": "http://127.0.0.1:9001/"
+      },
+      "hooks": {
+        "postStart": [
+          {
+            "name": "create the buckets",
+            "exec": {
+              "service": "main",
+              "command": [
+                "sh",
+                "-ec",
+                "export MC_CONFIG_DIR=/tmp/lam-mc MC_UPDATE=off\nmc --quiet alias set local http://127.0.0.1:9000 \"$MINIO_ROOT_USER\" \"$MINIO_ROOT_PASSWORD\"\nfor bucket in $LAM_BUCKETS; do mc --quiet mb --ignore-existing \"local/$bucket\"; done\n"
+              ]
+            }
+          }
+        ],
+        "preStop": []
+      },
+      "secrets": [
+        "••••"
+      ],
+      "snapshot": {
+        "strategy": "volume"
+      },
+      "compatibility": "minio-1"
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "AWS_ENDPOINT_URL_S3": "http://127.0.0.1:9000",
+        "AWS_ACCESS_KEY_ID": "lam-access",
+        "AWS_SECRET_ACCESS_KEY": "••••",
+        "AWS_REGION": "us-east-1",
+        "S3_BUCKET": "app"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:bd5ef15163c4050fcf3a14b919db5d18396197c6502d07dc24fb0f9b455ff451"
+}

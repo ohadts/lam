@@ -1,0 +1,223 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`compose file > AC-03.1, AC-03.3, AC-07.8: is the same on every machine and labels every service > AC-07.8: linux 1`] = `
+"# Written by lamctl into .lam/. Contains credentials. Do not edit or commit it.
+
+name: "lam-shop-000000"
+services:
+  db-main:
+    image: "postgres:16-alpine@sha256:a51e5099a7a30340aea61a888ccab4be48a626fd067835c64731f25eb7f211a5"
+    pull_policy: "never"
+    hostname: "db-main"
+    restart: "no"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      POSTGRES_USER: "lam"
+      POSTGRES_PASSWORD: "lam"
+      POSTGRES_DB: "app"
+      PGDATABASE: "app"
+    ports:
+      - target: 5432
+        published: "5432"
+        host_ip: "127.0.0.1"
+        protocol: "tcp"
+    volumes:
+      - type: "volume"
+        source: "db-data"
+        target: "/var/lib/postgresql/data"
+      - type: "bind"
+        source: "./generated/db/main/d60639cd-00-lam-databases.sql"
+        target: "/docker-entrypoint-initdb.d/00-lam-databases.sql"
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - "CMD"
+        - "pg_isready"
+        - "-h"
+        - "127.0.0.1"
+        - "-U"
+        - "lam"
+        - "-d"
+        - "app"
+      interval: "30s"
+      timeout: "3000ms"
+      retries: 60
+      start_period: "0ms"
+    labels:
+      dev.lam.project: "shop-000000"
+      dev.lam.instance: "db"
+      dev.lam.service: "main"
+      dev.lam.asset: "postgres"
+      dev.lam.version: "1.0.0"
+      dev.lam.path: "/work/shop"
+      dev.lam.fingerprint: "sha256:c026776d856bd2d1f9219bddfbbd5d74b414700ce996e64a52ca70edb8f05c42"
+  cache-main:
+    image: "redis:7-alpine@sha256:c3e50e553c9914bccd2d658c4a61fae95c07a9ea82ea1ef8b39c44bded4ad86a"
+    pull_policy: "never"
+    hostname: "cache-main"
+    restart: "no"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command:
+      - "redis-server"
+      - "/usr/local/etc/redis/redis.conf"
+    environment:
+      LAM_PASSWORD: ""
+    ports:
+      - target: 6379
+        published: "6379"
+        host_ip: "127.0.0.1"
+        protocol: "tcp"
+    volumes:
+      - type: "volume"
+        source: "cache-data"
+        target: "/data"
+      - type: "bind"
+        source: "./generated/cache/main/fdc38c94-redis.conf"
+        target: "/usr/local/etc/redis/redis.conf"
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - "CMD"
+        - "sh"
+        - "-c"
+        - "redis-cli ping | grep -Eq 'PONG|NOAUTH'"
+      interval: "30s"
+      timeout: "3000ms"
+      retries: 60
+      start_period: "0ms"
+    labels:
+      dev.lam.project: "shop-000000"
+      dev.lam.instance: "cache"
+      dev.lam.service: "main"
+      dev.lam.asset: "redis"
+      dev.lam.version: "1.0.0"
+      dev.lam.path: "/work/shop"
+      dev.lam.fingerprint: "sha256:03cf457b2f6c77d141351adab90da47ced4f101f1fede271512ce97d74dccdf0"
+volumes:
+  db-data:
+    name: "lam-shop-000000-db-data"
+    external: true
+  cache-data:
+    name: "lam-shop-000000-cache-data"
+    external: true
+networks:
+  default:
+    name: "lam-shop-000000"
+    external: true
+"
+`;
+
+exports[`compose file > AC-03.1, AC-03.3, AC-07.8: is the same on every machine and labels every service 1`] = `
+"# Written by lamctl into .lam/. Contains credentials. Do not edit or commit it.
+
+name: "lam-shop-000000"
+services:
+  db-main:
+    image: "postgres:16-alpine@sha256:a51e5099a7a30340aea61a888ccab4be48a626fd067835c64731f25eb7f211a5"
+    pull_policy: "never"
+    hostname: "db-main"
+    restart: "no"
+    environment:
+      POSTGRES_USER: "lam"
+      POSTGRES_PASSWORD: "lam"
+      POSTGRES_DB: "app"
+      PGDATABASE: "app"
+    ports:
+      - target: 5432
+        published: "5432"
+        host_ip: "127.0.0.1"
+        protocol: "tcp"
+    volumes:
+      - type: "volume"
+        source: "db-data"
+        target: "/var/lib/postgresql/data"
+      - type: "bind"
+        source: "./generated/db/main/d60639cd-00-lam-databases.sql"
+        target: "/docker-entrypoint-initdb.d/00-lam-databases.sql"
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - "CMD"
+        - "pg_isready"
+        - "-h"
+        - "127.0.0.1"
+        - "-U"
+        - "lam"
+        - "-d"
+        - "app"
+      interval: "30s"
+      timeout: "3000ms"
+      retries: 60
+      start_period: "0ms"
+    labels:
+      dev.lam.project: "shop-000000"
+      dev.lam.instance: "db"
+      dev.lam.service: "main"
+      dev.lam.asset: "postgres"
+      dev.lam.version: "1.0.0"
+      dev.lam.path: "/work/shop"
+      dev.lam.fingerprint: "sha256:c026776d856bd2d1f9219bddfbbd5d74b414700ce996e64a52ca70edb8f05c42"
+  cache-main:
+    image: "redis:7-alpine@sha256:c3e50e553c9914bccd2d658c4a61fae95c07a9ea82ea1ef8b39c44bded4ad86a"
+    pull_policy: "never"
+    hostname: "cache-main"
+    restart: "no"
+    command:
+      - "redis-server"
+      - "/usr/local/etc/redis/redis.conf"
+    environment:
+      LAM_PASSWORD: ""
+    ports:
+      - target: 6379
+        published: "6379"
+        host_ip: "127.0.0.1"
+        protocol: "tcp"
+    volumes:
+      - type: "volume"
+        source: "cache-data"
+        target: "/data"
+      - type: "bind"
+        source: "./generated/cache/main/fdc38c94-redis.conf"
+        target: "/usr/local/etc/redis/redis.conf"
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - "CMD"
+        - "sh"
+        - "-c"
+        - "redis-cli ping | grep -Eq 'PONG|NOAUTH'"
+      interval: "30s"
+      timeout: "3000ms"
+      retries: 60
+      start_period: "0ms"
+    labels:
+      dev.lam.project: "shop-000000"
+      dev.lam.instance: "cache"
+      dev.lam.service: "main"
+      dev.lam.asset: "redis"
+      dev.lam.version: "1.0.0"
+      dev.lam.path: "/work/shop"
+      dev.lam.fingerprint: "sha256:03cf457b2f6c77d141351adab90da47ced4f101f1fede271512ce97d74dccdf0"
+volumes:
+  db-data:
+    name: "lam-shop-000000-db-data"
+    external: true
+  cache-data:
+    name: "lam-shop-000000-cache-data"
+    external: true
+networks:
+  default:
+    name: "lam-shop-000000"
+    external: true
+"
+`;

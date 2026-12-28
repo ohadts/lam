@@ -1,0 +1,7 @@
+# Used by lamctl asset test.
+with:
+  latencyMs: 10
+
+checks:
+  - name: a customer can be read
+    http: { port: http, path: /customers/42, expectStatus: 200 }

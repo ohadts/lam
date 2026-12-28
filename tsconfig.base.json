@@ -1,17 +1,19 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
+    "target": "ES2023",
     "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    // Resolve workspace packages to their TypeScript source, so nothing needs building first.
+    "customConditions": ["lam-source"],
     "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
-    "exactOptionalPropertyTypes": false,
-    "isolatedModules": true,
+    "noFallthroughCasesInSwitch": true,
     "verbatimModuleSyntax": true,
-    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "noEmit": true
   }

@@ -1,0 +1,89 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: redis
+  version: 1.0.0
+  title: Redis
+  description: In-memory data store and cache.
+  tags: [cache, database, key-value]
+  homepage: https://redis.io
+  license: RSALv2 or SSPLv1 (AGPLv3 as well from Redis 8)
+  maintainers: [lam-core]
+
+spec:
+  versionParam: version
+  platforms: [linux/amd64, linux/arm64]
+
+  parameters:
+    version: { type: string, default: "7", enum: ["7", "8"], description: Major version }
+    password: { type: string, secret: true, description: No password when left out }
+    persistence:
+      type: string
+      default: none
+      enum: [none, aof]
+      description: Whether data survives a restart (aof) or not (none)
+
+  services:
+    main:
+      image: "redis:${params.version}-alpine"
+      command: [redis-server, /usr/local/etc/redis/redis.conf]
+      env: { LAM_PASSWORD: "${params.password ?? ''}" }
+      ports:
+        - { name: redis, container: 6379, preferredHost: 6379 }
+      volumes:
+        - { name: data, path: /data }
+      files:
+        - target: /usr/local/etc/redis/redis.conf
+          template: |
+            dir /data
+            {{#if (eq params.persistence "aof")}}
+            appendonly yes
+            {{else}}
+            save ""
+            {{/if}}
+            {{#if params.password}}
+            requirepass {{json params.password}}
+            {{/if}}
+      readiness:
+        # Being asked for the password is an answer too.
+        exec: [sh, -c, "redis-cli ping | grep -Eq 'PONG|NOAUTH'"]
+      resources: { memory: 64Mi }
+
+  outputs:
+    host: "${service.main.host}"
+    port: "${service.main.ports.redis}"
+    password: { value: "${params.password ?? ''}", secret: true }
+    url: "redis://default:${outputs.password | urlencode}@${outputs.host}:${outputs.port}"
+
+  env:
+    common:
+      REDIS_URL: "${outputs.url}"
+      REDIS_HOST: "${outputs.host}"
+      REDIS_PORT: "${outputs.port}"
+      REDIS_PASSWORD: "${outputs.password}"
+    spring:
+      spring.data.redis.host: "${outputs.host}"
+      spring.data.redis.port: "${outputs.port}"
+      spring.data.redis.password: "${outputs.password}"
+
+  shell:
+    service: main
+    command:
+      - sh
+      - -c
+      - '[ -z "$LAM_PASSWORD" ] || export REDISCLI_AUTH="$LAM_PASSWORD"; exec redis-cli'
+
+  data:
+    compatibility: "redis-${params.version}"
+    seed:
+      accepts:
+        commands: { kind: file }
+      run:
+        - copyTo: { service: main, from: "${seed.commands}", to: /tmp/lam-seed.redis }
+        - exec:
+            service: main
+            command:
+              - sh
+              - -c
+              - '[ -z "$LAM_PASSWORD" ] || export REDISCLI_AUTH="$LAM_PASSWORD"; { cat /tmp/lam-seed.redis; echo; } | redis-cli --pipe'
+    snapshot: { strategy: volume }

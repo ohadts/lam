@@ -1,0 +1,249 @@
+{
+  "indexVersion": 1,
+  "assets": {
+    "postgres": {
+      "1.0.0": {
+        "manifest": "sha256:b9f351bf6195cd36c3d12fc17ea40367ce6e6921013c79698e7172c2fec9c790",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:b61666de2297b8845fb41935aa1db3556ee1746fea6ef97a9102fc1f6d18a362"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "redis": {
+      "1.0.0": {
+        "manifest": "sha256:97b8e5ec7deaa59fba07f9eb266934d2610c76876a90f14537b0e46cf837efc1",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:b51680b463d98d699bf4d695751233f3b120ae7d72a359856800e599f037a2ca"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "mysql": {
+      "1.0.0": {
+        "manifest": "sha256:5a62ff601c66d742cdd3f85a077090550fa04922982a82f6e5fd5fdf34b8aa28",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:c0b797f2bcd56ed6f9e367952329e627705e70342e6c986b6acd6c5853b5cbce"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "mongo": {
+      "1.0.0": {
+        "manifest": "sha256:c2a5160c04405d4a0bb3d1a2583c57bfc687d93f34500a0f94ab0403c8d5369d",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:3b921ac53d628ecd3ed3f50b9786f11f342a48509296499daeedec3519f0fdfe"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "rabbitmq": {
+      "1.0.0": {
+        "manifest": "sha256:0d7eb93bc25507b8d1c08ea85992a834f64a79cad9f94012d0e96daabcbdf2ed",
+        "generator": "sha256:d9de46890812d859d432c02aed07b87c65921acc222ed394a4bee35525c702ab",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:20de64606b242ab9af28fe6c895d8b9775032597f0cad00d69850bba185c329e"
+          },
+          {
+            "path": "generator.mjs",
+            "digest": "sha256:d9de46890812d859d432c02aed07b87c65921acc222ed394a4bee35525c702ab"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "kafka": {
+      "1.0.0": {
+        "manifest": "sha256:08a0eb8948e190257b8bff5a4cd397ea9731b675713a172ef1d8c67a5349bc7c",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:7580e99b1b5f5d795d9787217c97c471ddd43b1ebf395c7c94c71eeb3c481bbc"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "mailpit": {
+      "1.0.0": {
+        "manifest": "sha256:f78d4d7ff5276a3ca827cfbbd16fdec3c54c96bc5fedd1a6d1b19b8e108d88d8",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:9f8553b28df81cc0c95f1d2bd7e251d46f303f7a3a55dbcb0460062f56c66a0c"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "minio": {
+      "1.0.0": {
+        "manifest": "sha256:468bceb3175d316ae7e98c32e9b3c2cd9dc254c9b80766530bdd7b0d43815652",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:b5e55f0fe62d57646412417489f6ea3c47e17b94b000323dc08ff4997e17d7e6"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "keycloak": {
+      "1.0.0": {
+        "manifest": "sha256:7ef68e3c6f875a564fa45d339c9a42f2e5bbdc62fa2f6b43eac30cce9082063e",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:4cfcaceef12fa7524006a1dbf71df39b6ade59556ad6d232f911ab71a5712daf"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "http-mock": {
+      "1.0.0": {
+        "manifest": "sha256:bdf861f47f13ec829adfeec94fa1a6c34a960f22b036a9381cb8fa61be6c4542",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:0433fbd555655427bb149e9b57c7c15043eeb6f93e6d5f4837a18d9d319ffa66"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "openapi-mock": {
+      "1.0.0": {
+        "manifest": "sha256:0d609406370e75132e75b51cfcc91e5a08a0d5877d2930d7fd910177da147577",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:8291d05a148225afad1af93653982cb89669839b3912eb5542411a1cce51b079"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "azurite": {
+      "1.0.0": {
+        "manifest": "sha256:7a7e169704a54c93119e54013bcb7334c798b3550d886fc414b77113e6b11fe1",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:bce5635acc9513d8adcfb1143bd9c4525d27a9947c5e2427129891ea3ed8b47b"
+          },
+          {
+            "path": "create.mjs",
+            "digest": "sha256:9dc1905e23d1a816533a3f540d24490b9d48d13e4e4ff94ed9e220e7340bfded"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "azure-service-bus": {
+      "1.0.0": {
+        "manifest": "sha256:af29cc9fc43b6fa65fbff164abb6bbdda26e5b34b98924330c2d1c011c82eaf0",
+        "generator": "sha256:89352a30144a397b568dd4ed294c418b7f27f5ee7ee722cb35a4b526e44666ff",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:2dfd742f6101f1947f91ef27176dd6b2ba553e0ddba97dd43127635967298d77"
+          },
+          {
+            "path": "generator.mjs",
+            "digest": "sha256:89352a30144a397b568dd4ed294c418b7f27f5ee7ee722cb35a4b526e44666ff"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "azure-event-hubs": {
+      "1.0.0": {
+        "manifest": "sha256:94b3acf9bcc851f70a75b6e756383a9041ea6bb91b359987ee0f36c7e1c12aba",
+        "generator": "sha256:fc396ea064225478e5dcc1dda5b3d2edeecee18a2aca0cf4a0b61b2bb3683471",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:2b0483b08172a7d671e8cbeea738171b0541936c77f6bd7068f37016025761fa"
+          },
+          {
+            "path": "generator.mjs",
+            "digest": "sha256:fc396ea064225478e5dcc1dda5b3d2edeecee18a2aca0cf4a0b61b2bb3683471"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "azure-cosmos": {
+      "1.0.0": {
+        "manifest": "sha256:dff5013ffed10bfce9631fa5b7c706596101c1a2b308bf6d85d3ba2204a5290c",
+        "files": [
+          {
+            "path": "asset.lam.yaml",
+            "digest": "sha256:d3c49c147953e321e49446fbe7eef7708a14353ff62183d742753cbb9149bb6c"
+          }
+        ],
+        "package": {
+          "name": "lamctl",
+          "version": "1.0.0"
+        }
+      }
+    }
+  }
+}

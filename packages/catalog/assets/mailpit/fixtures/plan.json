@@ -1,0 +1,118 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "mailpit",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:f78d4d7ff5276a3ca827cfbbd16fdec3c54c96bc5fedd1a6d1b19b8e108d88d8"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "axllent/mailpit:v1.35.1",
+            "digest": "sha256:2e1d369cdbe093335d135aff3241db84e28d3b86b3fcff8798ee20aef69c9f02",
+            "reference": "axllent/mailpit:v1.35.1@sha256:2e1d369cdbe093335d135aff3241db84e28d3b86b3fcff8798ee20aef69c9f02"
+          },
+          "env": {
+            "MP_SMTP_AUTH_ACCEPT_ANY": true,
+            "MP_SMTP_AUTH_ALLOW_INSECURE": true,
+            "MP_DISABLE_VERSION_CHECK": true,
+            "MP_BLOCK_REMOTE_CSS_AND_FONTS": true
+          },
+          "command": [],
+          "ports": [
+            {
+              "name": "smtp",
+              "container": 1025,
+              "host": 1025,
+              "protocol": "tcp"
+            },
+            {
+              "name": "http",
+              "container": 8025,
+              "host": 8025,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [],
+          "files": [],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "http": {
+                  "port": "http",
+                  "path": "/readyz",
+                  "expectStatus": 200
+                }
+              }
+            ],
+            "intervalMs": 1000,
+            "timeoutMs": 3000,
+            "retries": 60,
+            "startPeriodMs": 0
+          },
+          "memory": "128Mi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:eb44d59794560040b2b050f80657986b0a38883a680f2a0d98116657ed8fac73",
+            "env": "sha256:9a1c3b1db517ade2326a02faa0ee83e3c368634d9e78b03556f27e9c802b6aab",
+            "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "ports": "sha256:50860e85a31ca9a0a7b5507d19d2c6cd6e7cbeab0270cd6ce9a707a70d96fd5e",
+            "volumes": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "files": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:a2d2054afaab6364c875ad13f715819130c88ec13ce31538745aafd81b222a4f"
+          },
+          "fingerprint": "sha256:b9f93215f9300e465318aed11b5397c7220071eee0fa8414b7c0497e7ffcdb7c"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "smtpHost": "127.0.0.1",
+          "smtpPort": 1025,
+          "uiUrl": "http://127.0.0.1:8025"
+        },
+        "internal": {
+          "smtpHost": "it-main",
+          "smtpPort": 1025,
+          "uiUrl": "http://it-main:8025"
+        }
+      },
+      "ui": {
+        "service": "main",
+        "url": "http://127.0.0.1:8025/"
+      },
+      "hooks": {
+        "postStart": [],
+        "preStop": []
+      },
+      "secrets": [],
+      "snapshot": {
+        "strategy": "volume"
+      }
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "SMTP_HOST": "127.0.0.1",
+        "SMTP_PORT": 1025
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:0d73bed869510257a64d0691a7cec9d256c1c6d119c633284818936d6a35f50e"
+}

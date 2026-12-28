@@ -1,0 +1,38 @@
+name: Assets
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Validate and test every asset
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Assets whose images have a license need its ID here, once your team has accepted it:
+      # LAM_ACCEPT_EULA: ""
+      LAM_WAIT_TIMEOUT: 180s
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install --global lamctl
+      - name: Validate
+        run: |
+          for asset in assets/*/; do
+            lamctl asset validate "$asset"
+          done
+      - name: Test
+        # Runs the generators of the pull request, which is why this job has no write access.
+        run: |
+          for asset in assets/*/; do
+            echo "::group::$asset"
+            lamctl asset test "$asset" --allow-generators
+            echo "::endgroup::"
+          done

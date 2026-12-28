@@ -1,7 +1,21 @@
-import { expect, it } from "vitest";
-import { DOCKER_SKIP_BANNER, dockerAvailable } from "./docker";
+import { expect, it, vi } from "vitest";
+import { resolveDockerAvailability } from "./docker.js";
 
-it("detects docker as a boolean and exposes the skip banner", () => {
-  expect(typeof dockerAvailable()).toBe("boolean");
-  expect(DOCKER_SKIP_BANNER).toBe("SKIPPED: Docker not available");
+const present = () => Promise.resolve(true);
+const absent = () => Promise.resolve(false);
+
+it("follows the probe by default", async () => {
+  expect(await resolveDockerAvailability(undefined, present)).toBe(true);
+  expect(await resolveDockerAvailability(undefined, absent)).toBe(false);
+});
+
+it("never probes when switched off", async () => {
+  const probe = vi.fn(present);
+  expect(await resolveDockerAvailability("off", probe)).toBe(false);
+  expect(probe).not.toHaveBeenCalled();
+});
+
+it("fails instead of skipping when Docker is required", async () => {
+  expect(await resolveDockerAvailability("required", present)).toBe(true);
+  await expect(resolveDockerAvailability("required", absent)).rejects.toThrow(/LAM_TEST_DOCKER/);
 });

@@ -1,0 +1,31 @@
+{
+  "stateVersion": 1,
+  "projectId": "orders-service-3f9a2c",
+  "projectPath": "C:\\work\\orders-service",
+  "runtime": "docker-compose",
+  "ports": { "db.postgres": 5432, "payments-api.http": 20001 },
+  "lastApplied": { "planHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "at": "2026-11-24T09:00:00Z" },
+  "instances": {
+    "db": {
+      "seededAt": "2026-11-24T09:00:05Z",
+      "seedHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "seed": { "status": "incomplete", "failedStep": "002-data.sql", "volumes": { "data": "vol-1" } }
+    }
+  },
+  "services": { "db/main": { "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "containerId": "c1" } },
+  "volumes": { "db/data": { "name": "lam-x_db_data", "id": "vol-1", "compatibility": "postgres-16" } },
+  "generatedFiles": { "generated/db/00.sql": { "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } },
+  "pendingOperation": {
+    "id": "op-1",
+    "kind": "restore",
+    "startedAt": "2026-11-24T10:00:00Z",
+    "targets": ["db"],
+    "checkpoints": [
+      { "step": "stage-volumes", "status": "done", "at": "2026-11-24T10:00:01Z", "volume": "staging-1" },
+      { "step": "swap", "status": "started", "at": "2026-11-24T10:00:02Z" }
+    ],
+    "needsConfirmation": true
+  },
+  "mocks": { "payments-api": { "mode": "replay" } },
+  "fromTheFuture": { "kept": true }
+}

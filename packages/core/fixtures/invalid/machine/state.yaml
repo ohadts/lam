@@ -1,0 +1,9 @@
+stateVersion: 1
+projectId: orders-1
+projectPath: /work
+ports: { "db.postgres": high } # !! LAM_E_SCHEMA_INVALID
+pendingOperation:
+  id: x
+  kind: explode # !! LAM_E_SCHEMA_INVALID
+  startedAt: yesterday # !! LAM_E_SCHEMA_INVALID
+  targets: []

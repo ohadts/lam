@@ -1,0 +1,169 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: mongo
+  version: 1.0.0
+  title: MongoDB
+  description: Document database.
+  tags: [database, document, nosql]
+  homepage: https://www.mongodb.com
+  license: SSPL-1.0
+  maintainers: [lam-core]
+
+spec:
+  versionParam: version
+  platforms: [linux/amd64, linux/arm64]
+
+  parameters:
+    version: { type: string, default: "7.0", enum: ["7.0", "8.0"], description: Release series }
+    user: { type: string, default: lam, pattern: ".", description: Administrator }
+    password:
+      { type: string, default: lam, secret: true, pattern: ".", description: Password of the user }
+    database:
+      {
+        type: string,
+        default: app,
+        pattern: "^[a-zA-Z0-9_-]+$",
+        description: Database the outputs point to,
+      }
+    replicaSet:
+      type: boolean
+      default: false
+      description: Run as a replica set of one, which transactions and change streams need
+
+  services:
+    main:
+      image: "mongo:${params.version}"
+      # A replica set with passwords also needs a key that its members share. There is one
+      # member, so every start can make its own.
+      # The image prepares new data with a temporary server, which now and then holds the port a
+      # moment too long. So the real one starts through a script that waits for the port.
+      command:
+        - bash
+        - -c
+        - |
+          if [ "$LAM_REPLICA_SET" = true ]; then
+            openssl rand -base64 756 > /data/configdb/lam.key
+            chmod 400 /data/configdb/lam.key
+            chown mongodb:mongodb /data/configdb/lam.key
+            set -- --replSet rs0 --keyFile /data/configdb/lam.key
+          fi
+          mkdir -p /tmp/lam
+          cat > /tmp/lam/mongod <<'END'
+          #!/bin/bash
+          case " $* " in
+            *" --fork "* | *" --shutdown "*) ;;
+            *)
+              for try in {1..100}; do
+                (exec 3<>/dev/tcp/127.0.0.1/27017) 2>/dev/null || break
+                sleep 0.1
+              done
+              ;;
+          esac
+          exec /usr/bin/mongod "$@"
+          END
+          chmod 755 /tmp/lam /tmp/lam/mongod
+          export PATH="/tmp/lam:$PATH"
+          exec docker-entrypoint.sh mongod "$@"
+        - lam
+      env:
+        MONGO_INITDB_ROOT_USERNAME: "${params.user}"
+        MONGO_INITDB_ROOT_PASSWORD: "${params.password}"
+        MONGO_INITDB_DATABASE: "${params.database}"
+        LAM_REPLICA_SET: "${params.replicaSet}"
+      ports:
+        - { name: mongo, container: 27017, preferredHost: 27017 }
+      volumes:
+        - { name: data, path: /data/db }
+      files:
+        - target: /etc/mongosh.conf
+          template: |
+            mongosh:
+              enableTelemetry: false
+              updateURL: ""
+      readiness:
+        # Not localhost: that also answers while the image prepares the data.
+        exec:
+          - sh
+          - -c
+          - 'mongosh --quiet --host "$(hostname)" -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --eval "db.version()"'
+        interval: 1s
+        timeout: 10s
+        retries: 60
+      resources: { memory: 1Gi }
+
+  hooks:
+    postStart:
+      - name: start the replica set
+        exec:
+          service: main
+          command:
+            - sh
+            - -c
+            - |
+              [ "$LAM_REPLICA_SET" = true ] || exit 0
+              exec mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --eval '
+                try { rs.status(); } catch (error) {
+                  if (error.codeName !== "NotYetInitialized") throw error;
+                  rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] });
+                }
+                for (let tries = 0; !db.hello().isWritablePrimary; tries++) {
+                  if (tries > 300) throw new Error("the replica set has no primary");
+                  sleep(100);
+                }'
+
+  outputs:
+    host: "${service.main.host}"
+    port: "${service.main.ports.mongo}"
+    user: "${params.user}"
+    password: { value: "${params.password}", secret: true }
+    database: "${params.database}"
+    url: "mongodb://${params.user | urlencode}:${params.password | urlencode}@${outputs.host}:${outputs.port}/${params.database}?authSource=admin&directConnection=true"
+
+  env:
+    common:
+      MONGODB_URL: "${outputs.url}"
+      MONGODB_HOST: "${outputs.host}"
+      MONGODB_PORT: "${outputs.port}"
+      MONGODB_USER: "${outputs.user}"
+      MONGODB_PASSWORD: "${outputs.password}"
+      MONGODB_DATABASE: "${outputs.database}"
+    spring:
+      # The name since Spring Boot 4, and the one before.
+      spring.mongodb.uri: "${outputs.url}"
+      spring.data.mongodb.uri: "${outputs.url}"
+    dotnet:
+      ConnectionStrings:MongoDB: "${outputs.url}"
+
+  shell:
+    service: main
+    command:
+      - sh
+      - -c
+      - 'exec mongosh -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin "$MONGO_INITDB_DATABASE"'
+
+  data:
+    compatibility: "mongo-${params.version}"
+    seed:
+      accepts:
+        js: { kind: directory, glob: "*.js" }
+        json: { kind: directory, glob: "*.json" }
+      run:
+        # Files of an earlier run may be gone from the project.
+        - exec: { service: main, command: [rm, -rf, /tmp/lam-seed-js, /tmp/lam-seed-json] }
+        # A source the project does not have leaves no folder, and its loop has nothing to do.
+        - copyTo: { service: main, from: "${seed.js}", to: /tmp/lam-seed-js }
+        - exec:
+            service: main
+            command:
+              - sh
+              - -c
+              - '[ -d /tmp/lam-seed-js ] || exit 0; for f in /tmp/lam-seed-js/*.js; do mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin "$MONGO_INITDB_DATABASE" --file "$f" || exit 1; done'
+        - copyTo: { service: main, from: "${seed.json}", to: /tmp/lam-seed-json }
+        - exec:
+            service: main
+            command:
+              - sh
+              - -c
+              - '[ -d /tmp/lam-seed-json ] || exit 0; for f in /tmp/lam-seed-json/*.json; do mongoimport --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin -d "$MONGO_INITDB_DATABASE" --jsonArray --drop --file "$f" || exit 1; done'
+    snapshot: { strategy: volume }

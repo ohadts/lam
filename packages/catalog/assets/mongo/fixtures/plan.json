@@ -1,0 +1,165 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "mongo",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:c2a5160c04405d4a0bb3d1a2583c57bfc687d93f34500a0f94ab0403c8d5369d"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "mongo:7.0",
+            "digest": "sha256:39a920fa06fd25ad760a74b9974c246c7e1cd9c1f93c72c89fa1f4cffc36fd81",
+            "reference": "mongo:7.0@sha256:39a920fa06fd25ad760a74b9974c246c7e1cd9c1f93c72c89fa1f4cffc36fd81"
+          },
+          "env": {
+            "MONGO_INITDB_ROOT_USERNAME": "lam",
+            "MONGO_INITDB_ROOT_PASSWORD": "••••",
+            "MONGO_INITDB_DATABASE": "app",
+            "LAM_REPLICA_SET": false
+          },
+          "command": [
+            "bash",
+            "-c",
+            "if [ \"$LAM_REPLICA_SET\" = true ]; then\n  openssl rand -base64 756 > /data/configdb/lam.key\n  chmod 400 /data/configdb/lam.key\n  chown mongodb:mongodb /data/configdb/lam.key\n  set -- --replSet rs0 --keyFile /data/configdb/lam.key\nfi\nmkdir -p /tmp/lam\ncat > /tmp/lam/mongod <<'END'\n#!/bin/bash\ncase \" $* \" in\n  *\" --fork \"* | *\" --shutdown \"*) ;;\n  *)\n    for try in {1..100}; do\n      (exec 3<>/dev/tcp/127.0.0.1/27017) 2>/dev/null || break\n      sleep 0.1\n    done\n    ;;\nesac\nexec /usr/bin/mongod \"$@\"\nEND\nchmod 755 /tmp/lam /tmp/lam/mongod\nexport PATH=\"/tmp/lam:$PATH\"\nexec docker-entrypoint.sh mongod \"$@\"\n",
+            "lam"
+          ],
+          "ports": [
+            {
+              "name": "mongo",
+              "container": 27017,
+              "host": 27017,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [
+            {
+              "key": "it/data",
+              "name": "data",
+              "target": "/data/db"
+            }
+          ],
+          "files": [
+            {
+              "target": "/etc/mongosh.conf",
+              "path": "generated/it/main/5536e52e-mongosh.conf",
+              "directory": false,
+              "entries": [
+                {
+                  "path": "generated/it/main/5536e52e-mongosh.conf",
+                  "encoding": "utf8",
+                  "content": "mongosh:\n  enableTelemetry: false\n  updateURL: \"\"\n"
+                }
+              ]
+            }
+          ],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "exec": [
+                  "sh",
+                  "-c",
+                  "mongosh --quiet --host \"$(hostname)\" -u \"$MONGO_INITDB_ROOT_USERNAME\" -p \"$MONGO_INITDB_ROOT_PASSWORD\" --eval \"db.version()\""
+                ]
+              }
+            ],
+            "intervalMs": 1000,
+            "timeoutMs": 10000,
+            "retries": 60,
+            "startPeriodMs": 0
+          },
+          "memory": "1Gi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:5d681bacaea9d6dad95f375e9746d06d725f234bec00aee1e35a7aaabdbd063e",
+            "env": "sha256:26a194e8dff64c3fb3ab600705d5c830f39e957eddc63c9dad5d94489586348a",
+            "command": "sha256:3263a0e55f3aa9ce7a13ae385f2d6a431862bfa76d9d759e31e3ddd76c2d2058",
+            "ports": "sha256:626d52ae9ae92482569cc054e481801c6343a9e62d84efd18e14dbea068f61dc",
+            "volumes": "sha256:90ba072c59a5b0ecc85b019864b0e190263965b881699a271990a54a152a8933",
+            "files": "sha256:542813a35d6b5e76a0844c40d32553e29595950248eb7fb02a53b6218c1f4bec",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:e3011aa0bfa33bc017412af0792114086560e6ef2f3ba9b60bbaf82ad004617f"
+          },
+          "fingerprint": "sha256:39f9f9ae88dfc91cb6d969ab827f308133338830aa4e8b4c24bde7a81b18cfdd"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "host": "127.0.0.1",
+          "port": 27017,
+          "user": "lam",
+          "password": "••••",
+          "database": "app",
+          "url": "••••"
+        },
+        "internal": {
+          "host": "it-main",
+          "port": 27017,
+          "user": "lam",
+          "password": "••••",
+          "database": "app",
+          "url": "••••"
+        }
+      },
+      "shell": {
+        "service": "main",
+        "command": [
+          "sh",
+          "-c",
+          "exec mongosh -u \"$MONGO_INITDB_ROOT_USERNAME\" -p \"$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin \"$MONGO_INITDB_DATABASE\""
+        ]
+      },
+      "hooks": {
+        "postStart": [
+          {
+            "name": "start the replica set",
+            "exec": {
+              "service": "main",
+              "command": [
+                "sh",
+                "-c",
+                "[ \"$LAM_REPLICA_SET\" = true ] || exit 0\nexec mongosh --quiet -u \"$MONGO_INITDB_ROOT_USERNAME\" -p \"$MONGO_INITDB_ROOT_PASSWORD\" --eval '\n  try { rs.status(); } catch (error) {\n    if (error.codeName !== \"NotYetInitialized\") throw error;\n    rs.initiate({ _id: \"rs0\", members: [{ _id: 0, host: \"localhost:27017\" }] });\n  }\n  for (let tries = 0; !db.hello().isWritablePrimary; tries++) {\n    if (tries > 300) throw new Error(\"the replica set has no primary\");\n    sleep(100);\n  }'\n"
+              ]
+            }
+          }
+        ],
+        "preStop": []
+      },
+      "secrets": [
+        "••••"
+      ],
+      "snapshot": {
+        "strategy": "volume"
+      },
+      "compatibility": "mongo-7.0"
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "MONGODB_URL": "••••",
+        "MONGODB_HOST": "127.0.0.1",
+        "MONGODB_PORT": 27017,
+        "MONGODB_USER": "lam",
+        "MONGODB_PASSWORD": "••••",
+        "MONGODB_DATABASE": "app"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:3797e80f60d78c08be974cf493c89fc44ff5bf63385c1d5f675e9c69ac0cae10"
+}

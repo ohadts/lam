@@ -1,5 +1,30 @@
 packages:
   - packages/*
   - e2e
-allowBuilds:
-  esbuild: true
+
+# One place to pin every shared version.
+# Several of these are held below their latest major to keep Node 20 support (ADR-102).
+catalog:
+  "@types/node": ^20.19.0
+  "@types/pg": ^8.23.1
+  "@types/semver": ^7.8.0
+  commander: ^14.0.3
+  execa: ^9.6.1
+  pg: ^8.23.1
+  semver: ^7.8.6
+  tsup: ^8.5.1
+  tsx: ^4.23.16
+  typescript: ~5.9.3
+  vitest: ^4.1.12
+  handlebars: ^4.7.10
+  yaml: ^2.9.1
+  zod: ^4.6.7
+
+onlyBuiltDependencies:
+  - esbuild
+
+# Newer than what the development tools ask for, because of known vulnerabilities. Nothing here is
+# part of the published package.
+overrides:
+  vitepress>vite: ^6.4.6
+  tsup>esbuild: ^0.28.2

@@ -1,0 +1,80 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata: { name: broken, version: 1.0.0 }
+spec:
+  versionParam: versoin # !! LAM_E_REFERENCE_UNKNOWN
+  parameters:
+    version: { type: string, default: 16 } # !! LAM_E_PARAM_INVALID
+    size:
+      type: integer
+      minimum: 5 # !! LAM_E_PARAM_INVALID
+      maximum: 1
+    mode: { type: string, enum: [a, 2] } # !! LAM_E_PARAM_INVALID
+    optional: { type: string }
+    names: { type: array, items: { type: string }, default: [] }
+  requires:
+    - { as: storage, asset: azurite }
+    - { as: storage, asset: minio } # !! LAM_E_NAME_DUPLICATE
+  services:
+    one:
+      image: "x:1"
+      dependsOn: [two] # !! LAM_E_DEPENDENCY_CYCLE
+      ports:
+        - { name: http, container: 80, preferredHost: 8080 }
+        - { name: http, container: 81 } # !! LAM_E_NAME_DUPLICATE
+        - { name: admin, container: 80 } # !! LAM_E_NAME_DUPLICATE
+        - { name: dns, container: 80, protocol: udp }
+      volumes:
+        - { name: data, path: /data }
+        - { name: data, path: /other } # !! LAM_E_NAME_DUPLICATE
+        - { name: more, path: /data/more } # !! LAM_E_NAME_DUPLICATE
+      files:
+        - { source: ./x, target: /data/x }
+        - { source: ./y, target: /etc/app }
+      mounts:
+        - { source: ./z, target: /etc/app/ } # !! LAM_E_NAME_DUPLICATE
+      readiness:
+        http: { port: htp } # !! LAM_E_REFERENCE_UNKNOWN
+    two:
+      image: "x:1"
+      dependsOn: [three]
+    three:
+      image: "x:1"
+      dependsOn: [one, four] # !! LAM_E_REFERENCE_UNKNOWN
+    noprobe: # !! LAM_E_PROBE_MISSING
+      image: untagged # !! LAM_E_IMAGE_UNTAGGED
+      ports: [{ name: web, container: 80 }]
+    latest:
+      image: "host:5000/x:latest" # !! LAM_E_IMAGE_UNTAGGED
+    refs:
+      image: "x:1"
+      env:
+        A: "${params.nmae}" # !! LAM_E_REFERENCE_UNKNOWN
+        B: "${params.optional}" # !! LAM_E_INTERPOLATION_UNRESOLVED
+        C: "${params.optional ?? 'fine'}"
+        D: "${params.names[0]}" # !! LAM_E_INTERPOLATION_UNRESOLVED
+        E: "${params.names.first}" # !! LAM_E_REFERENCE_UNKNOWN
+        F: "${env.HOME}" # !! LAM_E_INTERPOLATION_UNKNOWN_ROOT
+        G: "${assets.db.outputs.host}" # !! LAM_E_INTERPOLATION_UNKNOWN_ROOT
+        H: "${seed.sql}" # !! LAM_E_REFERENCE_UNKNOWN
+        I: "${service.one.ports.nope}" # !! LAM_E_REFERENCE_UNKNOWN
+        J: "${requires.nope.outputs.x}" # !! LAM_E_REFERENCE_UNKNOWN
+        K: "${params.names | upper}" # !! LAM_E_INTERPOLATION_FILTER
+        L: "${outputs.bad}"
+        M: "${instance.id}" # !! LAM_E_REFERENCE_UNKNOWN
+  outputs:
+    a: "${outputs.b}" # !! LAM_E_REFERENCE_UNKNOWN
+    bad: "${params.optional}" # !! LAM_E_INTERPOLATION_UNRESOLVED
+  env:
+    common:
+      URL: x
+      url: y # !! LAM_E_ENV_COLLISION
+  shell:
+    service: nope # !! LAM_E_REFERENCE_UNKNOWN
+    command: [sh]
+  ui:
+    service: one
+    port: nope # !! LAM_E_REFERENCE_UNKNOWN
+  hooks:
+    postStart:
+      - http: { service: one, port: gone } # !! LAM_E_REFERENCE_UNKNOWN

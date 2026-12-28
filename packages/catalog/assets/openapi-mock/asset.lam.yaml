@@ -1,0 +1,60 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: openapi-mock
+  version: 1.0.0
+  title: OpenAPI mock (Prism)
+  description: Answers requests with examples from an OpenAPI description.
+  tags: [http, mock, api, openapi, swagger, prism]
+  homepage: https://stoplight.io/open-source/prism
+  license: Apache-2.0
+  maintainers: [lam-core]
+
+spec:
+  # The image is not published for arm64.
+  platforms: [linux/amd64]
+
+  parameters:
+    spec:
+      type: string
+      required: true
+      description: OpenAPI description, as a path in the project or a URL
+    dynamic:
+      type: boolean
+      default: false
+      description: Make up new data for every response instead of using the examples
+    validateRequests:
+      type: boolean
+      default: true
+      description: Reject requests that do not fit the description
+
+  services:
+    main:
+      image: stoplight/prism:5.15.10
+      command:
+        - mock
+        - --host=0.0.0.0
+        - --port=4010
+        - --multiprocess=false
+        - "--dynamic=${params.dynamic}"
+        - /spec/openapi.json
+      ports:
+        - { name: http, container: 4010, preferredHost: 4010 }
+      files:
+        - target: /spec
+          openapi: { document: spec, validateRequests: validateRequests }
+      readiness:
+        allOf:
+          - log: { pattern: "Prism is listening" }
+          - tcp: { port: http }
+        interval: 500ms
+      resources: { memory: 512Mi }
+
+  outputs:
+    baseUrl: "http://${service.main.host}:${service.main.ports.http}"
+
+  env:
+    common:
+      "${instance.envName}_BASE_URL": "${outputs.baseUrl}"
+    spring:
+      "lam.mocks.${instance.name}.base-url": "${outputs.baseUrl}"

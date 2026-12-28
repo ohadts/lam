@@ -1,0 +1,131 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: azure-cosmos
+  version: 1.0.0
+  title: Azure Cosmos DB emulator
+  description: Cosmos DB (NoSQL API) with the Linux emulator of Microsoft and its Data Explorer.
+  tags: [azure, database, nosql, document, cosmos]
+  homepage: https://learn.microsoft.com/azure/cosmos-db/emulator-linux
+  license: Proprietary
+  maintainers: [lam-core]
+
+spec:
+  platforms: [linux/amd64, linux/arm64]
+  dockerMemory: 3Gi
+
+  eula:
+    id: azure-cosmos
+    url: https://learn.microsoft.com/azure/cosmos-db/emulator-linux
+    text: >-
+      The license terms of the Azure Cosmos DB emulator are in its image, as /EULA-Container.txt.
+      Using the emulator means accepting them.
+
+  parameters:
+    protocol:
+      type: string
+      default: http
+      enum: [http, https]
+      description: The Java and .NET libraries need https
+    databases:
+      type: array
+      default: []
+      description: Databases to create, with name and containers
+      items:
+        type: object
+        properties:
+          name: { type: string, required: true, pattern: "^[^/\\\\#?\\s\"']+$" }
+          containers:
+            type: array
+            default: []
+            items:
+              type: object
+              properties:
+                name: { type: string, required: true, pattern: "^[^/\\\\#?\\s\"']+$" }
+                partitionKey: { type: string, default: /id, pattern: "^/[^\\s\"']+$" }
+
+  services:
+    main:
+      image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-EN20261123
+      env:
+        PROTOCOL: "${params.protocol}"
+        # Browsers would refuse the certificate of the emulator.
+        EXPLORER_PROTOCOL: http
+        ENABLE_TELEMETRY: "false"
+      ports:
+        - { name: gateway, container: 8081, preferredHost: 8081 }
+        - { name: explorer, container: 1234, preferredHost: 1234 }
+        - { name: health, container: 8080 }
+      volumes:
+        - { name: data, path: /data }
+      files:
+        # One request per line: path, name for messages, body.
+        - target: /opt/lam/create.txt
+          template: |
+            {{#each params.databases}}
+            dbs {{name}} {"id":"{{name}}"}
+            {{#each containers}}
+            dbs/{{../name}}/colls {{../name}}/{{name}} {"id":"{{name}}","partitionKey":{"paths":["{{partitionKey}}"],"kind":"Hash","version":2}}
+            {{/each}}
+            {{/each}}
+      readiness:
+        http: { port: health, path: /ready }
+        interval: 1s
+        timeout: 5s
+        retries: 120
+      resources: { memory: 2Gi }
+
+  hooks:
+    postStart:
+      - name: create the databases and containers
+        exec:
+          service: main
+          command:
+            - bash
+            - -c
+            - |
+              [ -s /opt/lam/create.txt ] || exit 0
+              while read -r path title body; do
+                [ -n "$path" ] || continue
+                # The emulator checks no signatures, but the headers have to be there.
+                status=$(curl -ks -m 30 -o /tmp/lam-answer -w '%{http_code}' -X POST \
+                  "$PROTOCOL://localhost:8081/$path" \
+                  -H 'authorization: type%3Dmaster%26ver%3D1.0%26sig%3Dlam' \
+                  -H "x-ms-date: $(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S GMT')" \
+                  -H 'x-ms-version: 2018-12-31' -H 'content-type: application/json' -d "$body")
+                case "$status" in
+                  201 | 409) ;;
+                  *) echo "$title: status $status" >&2; cat /tmp/lam-answer >&2; exit 1 ;;
+                esac
+              done < /opt/lam/create.txt
+
+  outputs:
+    endpoint: "${params.protocol}://${service.main.host}:${service.main.ports.gateway}"
+    # Published by Microsoft and the same for everyone.
+    key: C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==
+    connectionString: "AccountEndpoint=${outputs.endpoint};AccountKey=${outputs.key};"
+
+  exports:
+    cert:
+      service: main
+      # The files in /data belong to the database inside. This one is served, and signs no others.
+      path: /scripts/certs/domain.crt
+      description: Certificate for https, to import into a truststore
+
+  env:
+    common:
+      AZURE_COSMOS_ENDPOINT: "${outputs.endpoint}"
+      AZURE_COSMOS_KEY: "${outputs.key}"
+      AZURE_COSMOS_CONNECTION_STRING: "${outputs.connectionString}"
+    spring:
+      spring.cloud.azure.cosmos.endpoint: "${outputs.endpoint}"
+      spring.cloud.azure.cosmos.key: "${outputs.key}"
+      # The emulator has no direct mode, and reports an address that may not be the one in use.
+      spring.cloud.azure.cosmos.connection-mode: gateway
+      spring.cloud.azure.cosmos.endpoint-discovery-enabled: false
+
+  ui: { service: main, port: explorer }
+
+  data:
+    compatibility: cosmos-vnext
+    snapshot: { strategy: volume }

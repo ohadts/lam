@@ -1,0 +1,34 @@
+lamVersion: 1
+name: orders
+assets:
+  self: # !! LAM_E_NAME_RESERVED
+    use: redis
+  db:
+    use: postgres
+    with:
+      user: app
+      user: other # !! LAM_E_YAML_DUPLICATE_KEY
+  hubs:
+    use: azure-event-hubs
+    with:
+      _requires:
+        storage: missing # !! LAM_E_REFERENCE_UNKNOWN
+        other: hubs # !! LAM_E_DEPENDENCY_CYCLE
+env:
+  outputs:
+    - { format: dotenv, path: .env.lam }
+    - { format: json, path: ./.ENV.lam } # !! LAM_E_NAME_DUPLICATE
+  vars:
+    A: "${assets.dbb.outputs.host}" # !! LAM_E_REFERENCE_UNKNOWN
+    B: "${assets.db.host}" # !! LAM_E_REFERENCE_UNKNOWN
+    C: "${params.user}" # !! LAM_E_INTERPOLATION_UNKNOWN_ROOT
+    D: "${assets.db.outputs.host | uper}" # !! LAM_E_INTERPOLATION_FILTER
+    E: "${assets.db" # !! LAM_E_INTERPOLATION_SYNTAX
+    e: x # !! LAM_E_ENV_COLLISION
+  include:
+    - db
+    - gone # !! LAM_E_REFERENCE_UNKNOWN
+  prefix:
+    nobody: X_ # !! LAM_E_REFERENCE_UNKNOWN
+profiles:
+  minimal: [db, nope] # !! LAM_E_REFERENCE_UNKNOWN

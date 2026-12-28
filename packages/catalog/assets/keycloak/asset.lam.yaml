@@ -1,0 +1,76 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: keycloak
+  version: 1.0.0
+  title: Keycloak
+  description: Identity provider (OpenID Connect, OAuth 2.0 and SAML) in development mode.
+  tags: [auth, identity, oidc, oauth2]
+  homepage: https://www.keycloak.org
+  license: Apache-2.0
+  maintainers: [lam-core]
+
+spec:
+  platforms: [linux/amd64, linux/arm64]
+
+  parameters:
+    adminUser: { type: string, default: admin, pattern: ".", description: Administrator }
+    adminPassword:
+      {
+        type: string,
+        default: admin,
+        pattern: ".",
+        secret: true,
+        description: Password of the administrator,
+      }
+    realmImport:
+      type: string
+      description: Exported realm (JSON) in the project, imported unless the realm already exists
+    realm:
+      type: string
+      default: master
+      pattern: "^[a-zA-Z0-9_-]+$"
+      description: Realm the outputs point to; set it to the name inside realmImport
+
+  services:
+    main:
+      image: quay.io/keycloak/keycloak:26.7
+      command: [start-dev, --import-realm]
+      env:
+        KC_BOOTSTRAP_ADMIN_USERNAME: "${params.adminUser}"
+        KC_BOOTSTRAP_ADMIN_PASSWORD: "${params.adminPassword}"
+      ports:
+        - { name: http, container: 8080, preferredHost: 8080 }
+      volumes:
+        - { name: data, path: /opt/keycloak/data }
+      mounts:
+        - { source: "${params.realmImport}", target: /opt/keycloak/data/import/realm.json }
+      readiness:
+        http: { port: http, path: "/realms/master" }
+        interval: 2s
+        timeout: 5s
+        retries: 90
+      resources: { memory: 1Gi }
+
+  outputs:
+    host: "${service.main.host}"
+    port: "${service.main.ports.http}"
+    adminUrl: "http://${outputs.host}:${outputs.port}/admin/"
+    adminUser: "${params.adminUser}"
+    adminPassword: { value: "${params.adminPassword}", secret: true }
+    realm: "${params.realm}"
+    issuerUrl: "http://${outputs.host}:${outputs.port}/realms/${params.realm}"
+    jwksUrl: "${outputs.issuerUrl}/protocol/openid-connect/certs"
+
+  env:
+    common:
+      OIDC_ISSUER_URL: "${outputs.issuerUrl}"
+      OIDC_JWKS_URL: "${outputs.jwksUrl}"
+    spring:
+      spring.security.oauth2.resourceserver.jwt.issuer-uri: "${outputs.issuerUrl}"
+
+  ui: { service: main, port: http, path: /admin/ }
+
+  data:
+    compatibility: keycloak-26
+    snapshot: { strategy: volume }

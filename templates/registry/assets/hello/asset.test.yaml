@@ -1,0 +1,7 @@
+# Used by lamctl asset test.
+with:
+  greeting: good morning
+
+checks:
+  - name: it answers with the greeting
+    exec: [sh, -c, "wget -qO- http://127.0.0.1/ | grep -q 'good morning'"]

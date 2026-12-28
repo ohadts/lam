@@ -1,0 +1,179 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "postgres",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:b9f351bf6195cd36c3d12fc17ea40367ce6e6921013c79698e7172c2fec9c790"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "postgres:16-alpine",
+            "digest": "sha256:a51e5099a7a30340aea61a888ccab4be48a626fd067835c64731f25eb7f211a5",
+            "reference": "postgres:16-alpine@sha256:a51e5099a7a30340aea61a888ccab4be48a626fd067835c64731f25eb7f211a5"
+          },
+          "env": {
+            "POSTGRES_USER": "lam",
+            "POSTGRES_PASSWORD": "••••",
+            "POSTGRES_DB": "app",
+            "PGDATABASE": "app"
+          },
+          "command": [],
+          "ports": [
+            {
+              "name": "postgres",
+              "container": 5432,
+              "host": 5432,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [
+            {
+              "key": "it/data",
+              "name": "data",
+              "target": "/var/lib/postgresql/data"
+            }
+          ],
+          "files": [
+            {
+              "target": "/docker-entrypoint-initdb.d/00-lam-databases.sql",
+              "path": "generated/it/main/d60639cd-00-lam-databases.sql",
+              "directory": false,
+              "entries": [
+                {
+                  "path": "generated/it/main/d60639cd-00-lam-databases.sql",
+                  "encoding": "utf8",
+                  "content": "\\connect \"app\"\n"
+                }
+              ]
+            }
+          ],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "exec": [
+                  "pg_isready",
+                  "-h",
+                  "127.0.0.1",
+                  "-U",
+                  "lam",
+                  "-d",
+                  "app"
+                ]
+              }
+            ],
+            "intervalMs": 1000,
+            "timeoutMs": 3000,
+            "retries": 60,
+            "startPeriodMs": 0
+          },
+          "memory": "256Mi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:62bc0c505542e100abb1087ba93e3746cd7ba16af20fd776e41557712a98d018",
+            "env": "sha256:5c95b5087062697f6cbe395191af651035c2990c925a52fc0961b91eb4a1a989",
+            "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "ports": "sha256:46209a35b0c2d98b4615a14e34786f6662b397e567228c3736479c0ae4919d78",
+            "volumes": "sha256:758103d61563ca0ea3aa4a4d5d7585349f485025a18967ade563d030b60b5b28",
+            "files": "sha256:07b2a522d409ebb77c391d0187cf7fa43301c7ba06bc7056783df7f83c1e2888",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:8d6de49f5e12451c83ab797ab95626c10724e420ccb5fb8a9a7a8e7e73a126b1"
+          },
+          "fingerprint": "sha256:7808187380df3b1b1e0461f38a50c2103640ec4691f1679295408aca9bb0a2a6"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "host": "127.0.0.1",
+          "port": 5432,
+          "user": "lam",
+          "password": "••••",
+          "database": "app",
+          "url": "••••",
+          "jdbcUrl": "jdbc:postgresql://127.0.0.1:5432/app"
+        },
+        "internal": {
+          "host": "it-main",
+          "port": 5432,
+          "user": "lam",
+          "password": "••••",
+          "database": "app",
+          "url": "••••",
+          "jdbcUrl": "jdbc:postgresql://it-main:5432/app"
+        }
+      },
+      "shell": {
+        "service": "main",
+        "command": [
+          "psql",
+          "-U",
+          "lam",
+          "-d",
+          "app"
+        ]
+      },
+      "hooks": {
+        "postStart": [],
+        "preStop": []
+      },
+      "secrets": [
+        "••••"
+      ],
+      "snapshot": {
+        "strategy": "exec",
+        "dump": {
+          "service": "main",
+          "command": [
+            "sh",
+            "-ec",
+            "set -o pipefail\nbootstrap=$(printf '%s' \"$POSTGRES_USER\" | sed 's/\"/\"\"/g')\npg_dumpall -U \"$POSTGRES_USER\" --roles-only --quote-all-identifiers |\n  grep -vxF \"CREATE ROLE \\\"$bootstrap\\\";\"\npsql -X -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d template1 -Atc \"SELECT datname FROM pg_database WHERE NOT datistemplate\" |\n  while IFS= read -r db; do\n    pg_dump -U \"$POSTGRES_USER\" --clean --if-exists --create -- \"$db\" || exit 1\n  done\n"
+          ],
+          "file": "dump.sql"
+        },
+        "restore": {
+          "service": "main",
+          "command": [
+            "psql",
+            "-X",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-U",
+            "lam",
+            "-d",
+            "template1"
+          ],
+          "file": "dump.sql"
+        }
+      },
+      "compatibility": "postgres-16"
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "DATABASE_URL": "••••",
+        "PGHOST": "127.0.0.1",
+        "PGPORT": 5432,
+        "PGUSER": "lam",
+        "PGPASSWORD": "••••",
+        "PGDATABASE": "app"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:fce3e5a99f3e757121aca0e5314a2983f8b6764a46ee44e31c1863d263dbf208"
+}

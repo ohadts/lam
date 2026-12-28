@@ -1,0 +1,140 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "redis",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:97b8e5ec7deaa59fba07f9eb266934d2610c76876a90f14537b0e46cf837efc1"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "redis:7-alpine",
+            "digest": "sha256:c3e50e553c9914bccd2d658c4a61fae95c07a9ea82ea1ef8b39c44bded4ad86a",
+            "reference": "redis:7-alpine@sha256:c3e50e553c9914bccd2d658c4a61fae95c07a9ea82ea1ef8b39c44bded4ad86a"
+          },
+          "env": {
+            "LAM_PASSWORD": ""
+          },
+          "command": [
+            "redis-server",
+            "/usr/local/etc/redis/redis.conf"
+          ],
+          "ports": [
+            {
+              "name": "redis",
+              "container": 6379,
+              "host": 6379,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [
+            {
+              "key": "it/data",
+              "name": "data",
+              "target": "/data"
+            }
+          ],
+          "files": [
+            {
+              "target": "/usr/local/etc/redis/redis.conf",
+              "path": "generated/it/main/fdc38c94-redis.conf",
+              "directory": false,
+              "entries": [
+                {
+                  "path": "generated/it/main/fdc38c94-redis.conf",
+                  "encoding": "utf8",
+                  "content": "dir /data\nsave \"\"\n"
+                }
+              ]
+            }
+          ],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "exec": [
+                  "sh",
+                  "-c",
+                  "redis-cli ping | grep -Eq 'PONG|NOAUTH'"
+                ]
+              }
+            ],
+            "intervalMs": 1000,
+            "timeoutMs": 3000,
+            "retries": 60,
+            "startPeriodMs": 0
+          },
+          "memory": "64Mi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:bb2c0d619919b30533e30a0afd9384e87485c5ab4472a292851d7d604e8a0f79",
+            "env": "sha256:c2f43551a1fb6c21edb6c080f07ca1b150f3bffb733f4a0ccdef80bf8fcafac3",
+            "command": "sha256:c6f914d13bfabe2d7b0a49b7192a5af5e518e4bf294d2a56354b154063d11ff7",
+            "ports": "sha256:fbaeb5559a83d6b7be767856213164c23ede13747219ac0f8e8c34fde921ffb4",
+            "volumes": "sha256:691259ea6c542c978a83a80092bba99c5b1e559d54009e0bcb09b10bcece5aaa",
+            "files": "sha256:38b2012674d0a778816436f37151f8f105a0cfaac3be6f3547ecb1d43068f000",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:e8633fd8c9db457cd9619a0405d38083834ed47ae9298ddf360135b98336ecad"
+          },
+          "fingerprint": "sha256:b7256d517e91ca7b8f5851fcac5e4f0a45ce19ab0a62167439d8ebc5c40a6256"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "host": "127.0.0.1",
+          "port": 6379,
+          "password": "••••",
+          "url": "••••"
+        },
+        "internal": {
+          "host": "it-main",
+          "port": 6379,
+          "password": "••••",
+          "url": "••••"
+        }
+      },
+      "shell": {
+        "service": "main",
+        "command": [
+          "sh",
+          "-c",
+          "[ -z \"$LAM_PASSWORD\" ] || export REDISCLI_AUTH=\"$LAM_PASSWORD\"; exec redis-cli"
+        ]
+      },
+      "hooks": {
+        "postStart": [],
+        "preStop": []
+      },
+      "secrets": [],
+      "snapshot": {
+        "strategy": "volume"
+      },
+      "compatibility": "redis-7"
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "REDIS_URL": "••••",
+        "REDIS_HOST": "127.0.0.1",
+        "REDIS_PORT": 6379,
+        "REDIS_PASSWORD": "••••"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:b1515ffcef2f1f468cfd15c2aec0ff727430efcc9c0971c3fe9cb5b437adbf35"
+}

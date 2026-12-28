@@ -1,0 +1,188 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "azure-service-bus",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:af29cc9fc43b6fa65fbff164abb6bbdda26e5b34b98924330c2d1c011c82eaf0"
+      },
+      "services": [
+        {
+          "key": "it/sql",
+          "hostname": "it-sql",
+          "image": {
+            "ref": "mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04",
+            "digest": "sha256:f42058c8a37014437941957e33cdcde5fef8c1d41a8ea95a99ae43c0b3ec8ca6",
+            "reference": "mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:f42058c8a37014437941957e33cdcde5fef8c1d41a8ea95a99ae43c0b3ec8ca6"
+          },
+          "env": {
+            "ACCEPT_EULA": "Y",
+            "MSSQL_PID": "Developer",
+            "MSSQL_SA_PASSWORD": "••••",
+            "MSSQL_MEMORY_LIMIT_MB": "1536"
+          },
+          "command": [],
+          "ports": [],
+          "volumes": [],
+          "files": [],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "exec": [
+                  "sh",
+                  "-c",
+                  "/opt/mssql-tools18/bin/sqlcmd -C -l 3 -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\""
+                ]
+              }
+            ],
+            "intervalMs": 2000,
+            "timeoutMs": 10000,
+            "retries": 90,
+            "startPeriodMs": 0
+          },
+          "memory": "2Gi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:44dea48a63b9e5444935a7229728cbfa736b52c68bbee5e1a7ef0bbe52bce119",
+            "env": "sha256:9ca90dfec32e14a06cf2857df21791d57e45f9438e5d85473f548a769528a0f5",
+            "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "ports": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "volumes": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "files": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:7b555ab52d556b9f4207a7a79dbf584303e5aaed3a6303e57450787ef5c1d54a"
+          },
+          "fingerprint": "sha256:9ad5bf876f009781c85ddd1eb5c2ced05af76615ffba794b006938266d880acb"
+        },
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1",
+            "digest": "sha256:5e6a1d11247ce4e0e97d0964abc8f6a974595ae3d03be1ce7907789410b4af8a",
+            "reference": "mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1@sha256:5e6a1d11247ce4e0e97d0964abc8f6a974595ae3d03be1ce7907789410b4af8a"
+          },
+          "env": {
+            "ACCEPT_EULA": "Y",
+            "SQL_SERVER": "it-sql",
+            "MSSQL_SA_PASSWORD": "••••",
+            "SQL_WAIT_INTERVAL": "0",
+            "EMULATOR_HTTP_PORT": "5300"
+          },
+          "command": [],
+          "ports": [
+            {
+              "name": "amqp",
+              "container": 5672,
+              "host": 5672,
+              "protocol": "tcp"
+            },
+            {
+              "name": "http",
+              "container": 5300,
+              "host": 5300,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [],
+          "files": [
+            {
+              "target": "/ServiceBus_Emulator/ConfigFiles/Config.json",
+              "path": "generated/it/main/235a870e-Config.json",
+              "directory": false,
+              "entries": [
+                {
+                  "path": "generated/it/main/235a870e-Config.json",
+                  "encoding": "utf8",
+                  "content": "••••"
+                }
+              ]
+            }
+          ],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "http": {
+                  "port": "http",
+                  "path": "/health",
+                  "expectStatus": 200
+                }
+              },
+              {
+                "tcp": {
+                  "port": "amqp"
+                }
+              }
+            ],
+            "intervalMs": 2000,
+            "timeoutMs": 5000,
+            "retries": 90,
+            "startPeriodMs": 0
+          },
+          "memory": "1Gi",
+          "dependsOn": [
+            "it/sql"
+          ],
+          "parts": {
+            "image": "sha256:574ed7169e161d3101ae136d6ec77d885045aab2ed7c24be92ad8deb94b78a91",
+            "env": "sha256:28b23531dc5b43fb06ac2045994eed4a78c2d34358f1cf5bf4aec2acde7e1732",
+            "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "ports": "sha256:6246d7fa0c220cb84e37b6d0d665d2261dae6c29b367e9ba4382e10c6ea6dc2e",
+            "volumes": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "files": "sha256:125993b8c9311580977142c3dc16823a9c5918500ba561c9de23d59ff86f5ab8",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:e3011aa0bfa33bc017412af0792114086560e6ef2f3ba9b60bbaf82ad004617f"
+          },
+          "fingerprint": "sha256:83afef491118efca8e7e2729cd2276f0e4a6a1add90f5491fa2f18d32ed04ef5"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "namespace": "sbemulatorns",
+          "host": "127.0.0.1",
+          "port": 5672,
+          "connectionString": "Endpoint=sb://127.0.0.1:5672;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;",
+          "adminConnectionString": "Endpoint=sb://127.0.0.1:5300;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+        },
+        "internal": {
+          "namespace": "sbemulatorns",
+          "host": "it-main",
+          "port": 5672,
+          "connectionString": "Endpoint=sb://it-main:5672;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;",
+          "adminConnectionString": "Endpoint=sb://it-main:5300;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+        }
+      },
+      "hooks": {
+        "postStart": [],
+        "preStop": []
+      },
+      "secrets": [
+        "••••"
+      ],
+      "snapshot": {
+        "strategy": "volume"
+      }
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "AZURE_SERVICEBUS_CONNECTION_STRING": "Endpoint=sb://127.0.0.1:5672;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:16a3ee44897dc94d7388060e1aa2f6579ddae0e1c6b90b314ffd70d5c0448140"
+}

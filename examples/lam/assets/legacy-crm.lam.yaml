@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://unpkg.com/@lam/core/schema/asset.v1.json
+# yaml-language-server: $schema=https://unpkg.com/lamctl@1/schema/asset.v1.json
 # A project-local custom asset: a stub of an internal legacy CRM REST service,
 # implemented as a WireMock container with mappings shipped next to this file.
 apiVersion: lam.dev/v1

@@ -1,0 +1,81 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: azure-event-hubs
+  version: 1.0.0
+  title: Azure Event Hubs emulator
+  description: Event hubs over AMQP and the Kafka protocol, with the emulator of Microsoft.
+  tags: [azure, messaging, streaming, kafka, amqp, eventhubs]
+  homepage: https://learn.microsoft.com/azure/event-hubs/overview-emulator
+  license: Proprietary
+  maintainers: [lam-core]
+
+spec:
+  platforms: [linux/amd64, linux/arm64]
+  dockerMemory: 2Gi
+
+  eula:
+    id: azure-event-hubs
+    url: https://github.com/Azure/azure-event-hubs-emulator-installer/blob/main/EMULATOR_EULA.md
+    text: The Azure Event Hubs emulator may be used for development and tests only.
+
+  parameters:
+    hubs:
+      type: array
+      default: [{ name: events }]
+      description: "Names, or objects with name, partitions and consumerGroups"
+      items:
+        type: [string, object]
+        pattern: "^[A-Za-z0-9]([\\w./-]*[A-Za-z0-9])?$"
+        properties:
+          name: { type: string, required: true, pattern: "^[A-Za-z0-9]([\\w./-]*[A-Za-z0-9])?$" }
+          partitions: { type: integer, default: 1, minimum: 1, maximum: 32 }
+          consumerGroups:
+            type: array
+            default: []
+            description: In addition to $Default, which always exists
+            items: { type: string, pattern: "^[A-Za-z0-9]([\\w./-]*[A-Za-z0-9])?$" }
+
+  requires:
+    - { as: storage, asset: azurite, autoInstall: true }
+
+  services:
+    main:
+      image: mcr.microsoft.com/azure-messaging/eventhubs-emulator:2.2.1
+      env:
+        ACCEPT_EULA: "Y"
+        BLOB_SERVER: "${requires.storage.service.main.host}"
+        METADATA_SERVER: "${requires.storage.service.main.host}"
+      ports:
+        - { name: amqp, container: 5672, preferredHost: 5672 }
+        - { name: kafka, container: 9092, preferredHost: 9092 }
+        - { name: http, container: 5300, preferredHost: 5300 }
+      files:
+        - { target: /Eventhubs_Emulator/ConfigFiles/Config.json, generated: Config.json }
+      readiness:
+        allOf:
+          - http: { port: http, path: /health }
+          - tcp: { port: amqp }
+        interval: 2s
+        timeout: 5s
+        retries: 90
+      resources: { memory: 1Gi }
+
+  generator: ./generator.mjs
+
+  outputs:
+    namespace: emulatorNs1
+    host: "${service.main.host}"
+    port: "${service.main.ports.amqp}"
+    connectionString: "Endpoint=sb://${outputs.host}:${outputs.port};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+    kafkaBootstrap: "${outputs.host}:${service.main.ports.kafka}"
+    # The emulator sends Kafka clients to the address in their password.
+    kafkaConnectionString: "Endpoint=sb://${outputs.kafkaBootstrap};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+
+  env:
+    common:
+      AZURE_EVENTHUBS_CONNECTION_STRING: "${outputs.connectionString}"
+      AZURE_EVENTHUBS_KAFKA_BOOTSTRAP_SERVERS: "${outputs.kafkaBootstrap}"
+      AZURE_EVENTHUBS_KAFKA_CONNECTION_STRING: "${outputs.kafkaConnectionString}"
+    spring:
+      spring.cloud.azure.eventhubs.connection-string: "${outputs.connectionString}"

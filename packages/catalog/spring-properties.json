@@ -1,0 +1,60 @@
+[
+  {
+    "library": "Spring Boot",
+    "version": "4.2.0",
+    "source": "https://docs.spring.io/spring-boot/appendix/application-properties/index.html",
+    "properties": [
+      "spring.data.redis.host",
+      "spring.data.redis.password",
+      "spring.data.redis.port",
+      "spring.datasource.password",
+      "spring.datasource.url",
+      "spring.datasource.username",
+      "spring.kafka.bootstrap-servers",
+      "spring.mail.host",
+      "spring.mail.port",
+      "spring.mongodb.uri",
+      "spring.rabbitmq.host",
+      "spring.rabbitmq.password",
+      "spring.rabbitmq.port",
+      "spring.rabbitmq.username",
+      "spring.rabbitmq.virtual-host",
+      "spring.security.oauth2.resourceserver.jwt.issuer-uri"
+    ]
+  },
+  {
+    "library": "Spring Boot",
+    "version": "3.5",
+    "source": "https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html",
+    "properties": ["spring.data.mongodb.uri"]
+  },
+  {
+    "library": "Spring Cloud AWS",
+    "version": "4.2.0",
+    "source": "https://docs.awspring.io/spring-cloud-aws/docs/4.2.0/reference/html/index.html",
+    "properties": [
+      "spring.cloud.aws.credentials.access-key",
+      "spring.cloud.aws.credentials.secret-key",
+      "spring.cloud.aws.region.static",
+      "spring.cloud.aws.s3.endpoint",
+      "spring.cloud.aws.s3.path-style-access-enabled"
+    ]
+  },
+  {
+    "library": "Spring Cloud Azure",
+    "version": "7.6.0",
+    "source": "https://repo1.maven.org/maven2/com/azure/spring/spring-cloud-azure-autoconfigure/7.6.0/",
+    "properties": [
+      "spring.cloud.azure.cosmos.connection-mode",
+      "spring.cloud.azure.cosmos.endpoint",
+      "spring.cloud.azure.cosmos.endpoint-discovery-enabled",
+      "spring.cloud.azure.cosmos.key",
+      "spring.cloud.azure.eventhubs.connection-string",
+      "spring.cloud.azure.servicebus.connection-string",
+      "spring.cloud.azure.storage.blob.connection-string",
+      "spring.cloud.azure.storage.blob.endpoint",
+      "spring.cloud.azure.storage.queue.connection-string",
+      "spring.cloud.azure.storage.queue.endpoint"
+    ]
+  }
+]

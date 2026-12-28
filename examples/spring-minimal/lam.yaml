@@ -1,0 +1,23 @@
+# The smallest useful setup for a Spring Boot service: PostgreSQL and Redis.
+lamVersion: 1
+name: spring-minimal
+
+assets:
+  db:
+    use: postgres@16
+    with:
+      databases: [orders]
+      user: app
+      password: p@ss word
+  cache:
+    use: redis@7
+
+env:
+  outputs:
+    - format: dotenv
+      path: .env.lam
+    - format: spring-yaml
+      path: src/main/resources/application-lam.yml
+  vars:
+    SPRING_PROFILES_ACTIVE: lam
+    ORDERS_DB_URL: "jdbc:postgresql://${assets.db.outputs.host}:${assets.db.outputs.port}/orders"

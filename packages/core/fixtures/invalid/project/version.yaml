@@ -1,0 +1,3 @@
+name: orders
+lamVersion: 2 # !! LAM_E_VERSION_UNSUPPORTED
+somethingNew: true

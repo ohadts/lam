@@ -1,0 +1,180 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "azurite",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:7a7e169704a54c93119e54013bcb7334c798b3550d886fc414b77113e6b11fe1"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "mcr.microsoft.com/azure-storage/azurite:3.38.0",
+            "digest": "sha256:2112e19497c16d74e7853fb270330ba67fabd6ae25ab3ccee08f979a6e4385d0",
+            "reference": "mcr.microsoft.com/azure-storage/azurite:3.38.0@sha256:2112e19497c16d74e7853fb270330ba67fabd6ae25ab3ccee08f979a6e4385d0"
+          },
+          "env": {},
+          "command": [
+            "azurite",
+            "--location=/data",
+            "--blobHost=0.0.0.0",
+            "--queueHost=0.0.0.0",
+            "--tableHost=0.0.0.0",
+            "--skipApiVersionCheck",
+            "--disableProductStyleUrl",
+            "--disableTelemetry"
+          ],
+          "ports": [
+            {
+              "name": "blob",
+              "container": 10000,
+              "host": 10000,
+              "protocol": "tcp"
+            },
+            {
+              "name": "queue",
+              "container": 10001,
+              "host": 10001,
+              "protocol": "tcp"
+            },
+            {
+              "name": "table",
+              "container": 10002,
+              "host": 10002,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [
+            {
+              "key": "it/data",
+              "name": "data",
+              "target": "/data"
+            }
+          ],
+          "files": [
+            {
+              "target": "/opt/lam/create.mjs",
+              "path": "generated/it/main/9de040a8-create.mjs",
+              "directory": false,
+              "entries": [
+                {
+                  "path": "generated/it/main/9de040a8-create.mjs",
+                  "encoding": "utf8",
+                  "content": "// Creates containers, queues and tables. Runs inside the Azurite container, which has Node.js.\nimport { createHmac } from \"node:crypto\";\nimport { readFile } from \"node:fs/promises\";\nimport { request } from \"node:http\";\n\nconst ACCOUNT = \"devstoreaccount1\";\n// The key of the development account is the same everywhere and published by Microsoft.\nconst KEY =\n  \"Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==\";\nconst VERSION = \"2021-12-02\";\n\nconst sign = (text) =>\n  createHmac(\"sha256\", Buffer.from(KEY, \"base64\")).update(text, \"utf8\").digest(\"base64\");\n\nfunction send(port, method, path, headers, body) {\n  return new Promise((resolve, reject) => {\n    const options = { host: \"127.0.0.1\", port, method, path, headers, timeout: 10_000 };\n    const call = request(options, (response) => {\n      let text = \"\";\n      response.on(\"data\", (chunk) => (text += chunk));\n      response.on(\"end\", () => resolve({ status: response.statusCode, text }));\n    });\n    call.on(\"error\", reject);\n    call.on(\"timeout\", () => call.destroy(new Error(\"no answer\")));\n    call.end(body);\n  });\n}\n\n/** Containers and queues are created by a PUT without a body. */\nfunction put(port, name, query = \"\", signedQuery = \"\") {\n  const date = new Date().toUTCString();\n  const headers = `x-ms-date:${date}\\nx-ms-version:${VERSION}\\n`;\n  const resource = `/${ACCOUNT}/${ACCOUNT}/${name}${signedQuery}`;\n  const signature = sign(`PUT${\"\\n\".repeat(12)}${headers}${resource}`);\n  return send(port, \"PUT\", `/${ACCOUNT}/${name}${query}`, {\n    \"x-ms-date\": date,\n    \"x-ms-version\": VERSION,\n    \"content-length\": 0,\n    authorization: `SharedKey ${ACCOUNT}:${signature}`,\n  });\n}\n\nfunction table(name) {\n  const date = new Date().toUTCString();\n  const body = JSON.stringify({ TableName: name });\n  const signature = sign(`${date}\\n/${ACCOUNT}/${ACCOUNT}/Tables`);\n  const headers = {\n    \"x-ms-date\": date,\n    \"x-ms-version\": \"2019-02-02\",\n    accept: \"application/json;odata=nometadata\",\n    \"content-type\": \"application/json\",\n    \"content-length\": Buffer.byteLength(body),\n    authorization: `SharedKeyLite ${ACCOUNT}:${signature}`,\n  };\n  return send(10002, \"POST\", `/${ACCOUNT}/Tables`, headers, body);\n}\n\n/** @type {{ containers: string[], queues: string[], tables: string[] }} */\nconst names = JSON.parse(await readFile(new URL(\"./names.json\", import.meta.url), \"utf8\"));\nconst steps = [\n  ...names.containers.map((name) => [\n    `container ${name}`,\n    () => put(10000, name, \"?restype=container\", \"\\nrestype:container\"),\n  ]),\n  ...names.queues.map((name) => [`queue ${name}`, () => put(10001, name)]),\n  ...names.tables.map((name) => [`table ${name}`, () => table(name)]),\n];\nfor (const [title, create] of steps) {\n  const { status, text } = await create();\n  // 409: it exists, which is fine whenever the asset starts again.\n  if (![201, 204, 409].includes(status)) {\n    throw new Error(`${title}: status ${status}\\n${text}`);\n  }\n  console.log(`${title}: ${status}`);\n}\n"
+                }
+              ]
+            },
+            {
+              "target": "/opt/lam/names.json",
+              "path": "generated/it/main/c2b96db9-names.json",
+              "directory": false,
+              "entries": [
+                {
+                  "path": "generated/it/main/c2b96db9-names.json",
+                  "encoding": "utf8",
+                  "content": "{\n  \"containers\": [],\n  \"queues\": [],\n  \"tables\": []\n}\n"
+                }
+              ]
+            }
+          ],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "log": {
+                  "pattern": "Blob service is successfully listening"
+                }
+              },
+              {
+                "log": {
+                  "pattern": "Queue service is successfully listening"
+                }
+              },
+              {
+                "log": {
+                  "pattern": "Table service is successfully listening"
+                }
+              }
+            ],
+            "intervalMs": 500,
+            "timeoutMs": 3000,
+            "retries": 60,
+            "startPeriodMs": 0
+          },
+          "memory": "256Mi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:82c9bce0748ceae6f171dd232cf564aeebf013c6c4135c3469c25305e2398b42",
+            "env": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "command": "sha256:e7ec395f7e1294fa12a78d08acf86627fb93c96d901d81563e9735e92928bf38",
+            "ports": "sha256:cabb50ffb961dec710ffa2d7d29e1d42c1cfd184c5e38fca0dbaa821fa70fd62",
+            "volumes": "sha256:691259ea6c542c978a83a80092bba99c5b1e559d54009e0bcb09b10bcece5aaa",
+            "files": "sha256:cdf8af10bb5b2fd879684c523d2164258a1b98a61a0ff40223ffd4f4f85d8bf8",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:8d6de49f5e12451c83ab797ab95626c10724e420ccb5fb8a9a7a8e7e73a126b1"
+          },
+          "fingerprint": "sha256:f51222cb1e49dc28545006d3c329eed12f4684339bd07e7401a91147d0d6fcc2"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "accountName": "devstoreaccount1",
+          "accountKey": "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==",
+          "blobEndpoint": "http://127.0.0.1:10000/devstoreaccount1",
+          "queueEndpoint": "http://127.0.0.1:10001/devstoreaccount1",
+          "tableEndpoint": "http://127.0.0.1:10002/devstoreaccount1",
+          "connectionString": "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;QueueEndpoint=http://127.0.0.1:10001/devstoreaccount1;TableEndpoint=http://127.0.0.1:10002/devstoreaccount1;"
+        },
+        "internal": {
+          "accountName": "devstoreaccount1",
+          "accountKey": "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==",
+          "blobEndpoint": "http://it-main:10000/devstoreaccount1",
+          "queueEndpoint": "http://it-main:10001/devstoreaccount1",
+          "tableEndpoint": "http://it-main:10002/devstoreaccount1",
+          "connectionString": "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://it-main:10000/devstoreaccount1;QueueEndpoint=http://it-main:10001/devstoreaccount1;TableEndpoint=http://it-main:10002/devstoreaccount1;"
+        }
+      },
+      "hooks": {
+        "postStart": [
+          {
+            "name": "create the containers, queues and tables",
+            "exec": {
+              "service": "main",
+              "command": [
+                "node",
+                "/opt/lam/create.mjs"
+              ]
+            }
+          }
+        ],
+        "preStop": []
+      },
+      "secrets": [],
+      "snapshot": {
+        "strategy": "volume"
+      },
+      "compatibility": "azurite-3"
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "AZURE_STORAGE_CONNECTION_STRING": "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;QueueEndpoint=http://127.0.0.1:10001/devstoreaccount1;TableEndpoint=http://127.0.0.1:10002/devstoreaccount1;"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:a05f6ae64996d1ed9d3e409e0a061274e8233fce1e6c129b96c6dc714a2852f6"
+}

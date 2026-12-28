@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://unpkg.com/lamctl@1/schema/asset.v1.json
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: hello
+  version: 1.0.0
+  title: Hello service
+  description: Example of an internal HTTP service that answers with a greeting.
+  tags: [example, http]
+
+spec:
+  parameters:
+    greeting:
+      type: string
+      default: hello
+      description: Text of the answer
+
+  services:
+    main:
+      image: nginx:1.28-alpine
+      ports:
+        - { name: http, container: 80 }
+      files:
+        - target: /usr/share/nginx/html/index.html
+          template: "${params.greeting}\n"
+      readiness:
+        http: { port: http, path: / }
+
+  outputs:
+    host: "${service.main.host}"
+    port: "${service.main.ports.http}"
+    url: "http://${outputs.host}:${outputs.port}"
+
+  env:
+    common:
+      HELLO_URL: "${outputs.url}"

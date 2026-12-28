@@ -10,6 +10,8 @@
    - `StateFileSchema`
    - `AssetManifestSchema` (apiVersion lam.dev/v1)
    - `GlobalConfigSchema` (~/.lam/config.yaml)
+   - `ProjectsRegistrySchema` (~/.lam/projects.json)
+   - `ReleaseIndexSchema` (built-in release index, specs/04 §5)
 2. JSON Schema generation script → `packages/core/schema/*.v1.json`, committed. A test ensures the committed files match the generated output.
 3. `loadProjectFile(path)` returns `{ doc, model, issues[] }`. Issues carry `file:line:col` from yaml node ranges. Reports **all** issues, not just the first.
 4. `editProjectFile(doc, ops)` covers add instance, remove instance, set param, set port pin. It preserves comments and ordering.
@@ -23,6 +25,17 @@
 8. `LamError` + error code catalogue + generated `docs/errors.md`.
 9. Migration framework stub: `migrate(fileKind, fromVersion, data)` (v1 is the identity).
 
+## Additional deliverables
+
+Start with a contract pass over specs/01 §10, 03 §§2–6, 04 §§1–7 and 06 §6.
+Freeze representative valid and invalid fixtures before implementing the schemas. Include
+offline settings, credentials metadata, EULAs, mock protections, generator consent, typed
+mounts, readiness combinations, platform pins, managed ownership and recovery records.
+Define a shared semantic validator for project and asset checks. Separate structural checks
+from checks requiring resolved defaults and the stage 02 template renderer.
+The full example is a parse fixture only until stage 08. Use reduced, self-contained
+fixtures for earlier runtime tests.
+
 ## Acceptance criteria
 - **AC-01.1** `examples/lam.yaml` parses into a model with 6 instances and no issues.
 - **AC-01.2** A lam.yaml with 3 independent errors reports 3 issues, each with a correct line number.
@@ -34,3 +47,8 @@
 - **AC-01.8** The committed JSON Schemas match the generated ones.
 - **AC-01.9** `docs/errors.md` lists every code in the catalogue (test).
 - **AC-01.10** Windows-style CRLF lam.yaml files parse identically to LF ones.
+- **AC-01.11** Reserved names, duplicate keys, invalid profile targets, unknown port pins and dangling env references identify the exact offending nodes.
+- **AC-01.12** Manifest validation rejects cyclic service/output graphs, duplicate ports or volumes, untagged images without opt-in, missing probes and malformed timing or allOf combinations.
+- **AC-01.13** Round-trip representative settings, platform pins, approvals, EULAs, mock policies and operation checkpoints. Reject invalid regexes, unsupported versions and invalid config types.
+- **AC-01.14** Reject conflicting file sources, any attempt to declare a writable host mount and undeclared execution privileges. Verify no generator runs during parsing.
+- **AC-01.15** Valid fixtures preserve typed outputs, dependency aliases, escaped WireMock expressions and source-relative paths on all three OSes.

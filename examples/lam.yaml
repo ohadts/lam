@@ -1,4 +1,4 @@
-# Example project used by LAM's own e2e tests.
+# Example project used by lamctl's own e2e tests.
 # A Spring Boot "orders" service: Postgres, Redis, Azure Service Bus, Blob Storage,
 # a recorded third-party payments API, and an internal legacy CRM stub.
 lamVersion: 1

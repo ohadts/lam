@@ -1,0 +1,103 @@
+apiVersion: lam.dev/v1
+kind: Asset
+metadata:
+  name: http-mock
+  version: 1.0.0
+  title: HTTP mock (WireMock)
+  description: Stands in for a third-party HTTP API. Records the real one once and replays it offline.
+  tags: [http, mock, api, wiremock]
+  homepage: https://wiremock.org
+  license: Apache-2.0
+  maintainers: [lam-core]
+
+spec:
+  platforms: [linux/amd64, linux/arm64]
+
+  parameters:
+    mappings:
+      type: string
+      description: "Folder of the project with mappings/ and __files/; default: lam/mocks/<instance>"
+    recordTarget:
+      type: string
+      pattern: "^https?://"
+      description: Address of the real API, for lamctl mock record
+    globalResponseTemplating:
+      type: boolean
+      default: false
+      description: Treat every response as a template, not only those that ask for it
+    latency:
+      type: integer
+      minimum: 0
+      maximum: 600000
+      default: 0
+      description: Milliseconds to wait before every response
+    strict:
+      type: boolean
+      default: true
+      description: Answer unknown requests with 404 and the closest stub, instead of an empty 200
+
+  services:
+    main:
+      image: wiremock/wiremock:3.13.3
+      env:
+        JAVA_OPTS: "-XX:MaxRAMPercentage=70"
+        LAM_TEMPLATING: "${params.globalResponseTemplating}"
+        # Set by a hook. It is listed here so that a change replaces the container.
+        LAM_LATENCY: "${params.latency}"
+      command:
+        - sh
+        - -c
+        - 'if [ "$LAM_TEMPLATING" = true ]; then set -- --global-response-templating; fi; exec /docker-entrypoint.sh --disable-banner "$@"'
+        - lam
+      ports:
+        - { name: http, container: 8080, preferredHost: 8089 }
+      files:
+        # Answers what nothing else does when strict is off.
+        - target: /home/wiremock/mappings/lam.json
+          template: |
+            {"mappings": [{{#unless params.strict}}{
+              "id": "1a000000-0000-4000-8000-000000000001",
+              "name": "any other request (strict is off)",
+              "priority": 1000000,
+              "request": { "method": "ANY", "urlPattern": ".*" },
+              "response": { "status": 200 },
+              "metadata": { "lam": { "unmatched": true } }
+            }{{/unless}}]}
+      mounts:
+        - {
+            source: "${params.mappings ?? lam.mocksDir}/mappings",
+            target: /home/wiremock/mappings/project,
+            create: true,
+          }
+        - {
+            source: "${params.mappings ?? lam.mocksDir}/__files",
+            target: /home/wiremock/__files,
+            create: true,
+          }
+      readiness:
+        http: { port: http, path: /__admin/health }
+        interval: 500ms
+      resources: { memory: 512Mi }
+
+  outputs:
+    baseUrl: "http://${service.main.host}:${service.main.ports.http}"
+    adminUrl: "http://${service.main.host}:${service.main.ports.http}/__admin"
+
+  env:
+    common:
+      "${instance.envName}_BASE_URL": "${outputs.baseUrl}"
+    spring:
+      "lam.mocks.${instance.name}.base-url": "${outputs.baseUrl}"
+
+  ui: { service: main, port: http, path: /__admin }
+
+  hooks:
+    postStart:
+      - name: set the latency
+        http:
+          service: main
+          port: http
+          method: POST
+          path: /__admin/settings
+          headers: { Content-Type: application/json }
+          body: '{"fixedDelay": ${params.latency}}'

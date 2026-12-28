@@ -1,0 +1,132 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "keycloak",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:7ef68e3c6f875a564fa45d339c9a42f2e5bbdc62fa2f6b43eac30cce9082063e"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "quay.io/keycloak/keycloak:26.7",
+            "digest": "sha256:cdf3a32df91ede5c43dd66b3ce17c55e571a73deb29666a796ded2a71aae508a",
+            "reference": "quay.io/keycloak/keycloak:26.7@sha256:cdf3a32df91ede5c43dd66b3ce17c55e571a73deb29666a796ded2a71aae508a"
+          },
+          "env": {
+            "KC_BOOTSTRAP_ADMIN_USERNAME": "admin",
+            "KC_BOOTSTRAP_ADMIN_PASSWORD": "••••"
+          },
+          "command": [
+            "start-dev",
+            "--import-realm"
+          ],
+          "ports": [
+            {
+              "name": "http",
+              "container": 8080,
+              "host": 8080,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [
+            {
+              "key": "it/data",
+              "name": "data",
+              "target": "/opt/keycloak/data"
+            }
+          ],
+          "files": [],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "http": {
+                  "port": "http",
+                  "path": "/realms/master",
+                  "expectStatus": 200
+                }
+              }
+            ],
+            "intervalMs": 2000,
+            "timeoutMs": 5000,
+            "retries": 90,
+            "startPeriodMs": 0
+          },
+          "memory": "1Gi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:568c72688346210dd908972a1579c0f3d587982a6dbfdae932223aac85cd0be8",
+            "env": "sha256:a56c7ceb7e9a86ce3e883161a57098727a0d86c3854a27c4e697a2ad516651c1",
+            "command": "sha256:9a6d5c3137ef08a384d1827fb5033558e5921047adad60fbe6d35d1b95f0a8e7",
+            "ports": "sha256:c16cce6db1f4d3450053f5518e3e7ddde978f312de66e54b0de19875445d8199",
+            "volumes": "sha256:d25c18c2dac6920c3328ad22f6516a305d77ee1765826e6d6fc32d389718a166",
+            "files": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:e3011aa0bfa33bc017412af0792114086560e6ef2f3ba9b60bbaf82ad004617f"
+          },
+          "fingerprint": "sha256:50deb3cee4f27b8557c65e9f82606710b7e07bc8de93ec2e3f9569ac5918eeb4"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "host": "127.0.0.1",
+          "port": 8080,
+          "adminUrl": "http://127.0.0.1:8080/admin/",
+          "adminUser": "admin",
+          "adminPassword": "••••",
+          "realm": "master",
+          "issuerUrl": "http://127.0.0.1:8080/realms/master",
+          "jwksUrl": "http://127.0.0.1:8080/realms/master/protocol/openid-connect/certs"
+        },
+        "internal": {
+          "host": "it-main",
+          "port": 8080,
+          "adminUrl": "http://it-main:8080/admin/",
+          "adminUser": "admin",
+          "adminPassword": "••••",
+          "realm": "master",
+          "issuerUrl": "http://it-main:8080/realms/master",
+          "jwksUrl": "http://it-main:8080/realms/master/protocol/openid-connect/certs"
+        }
+      },
+      "ui": {
+        "service": "main",
+        "url": "http://127.0.0.1:8080/admin/"
+      },
+      "hooks": {
+        "postStart": [],
+        "preStop": []
+      },
+      "secrets": [
+        "••••"
+      ],
+      "snapshot": {
+        "strategy": "volume"
+      },
+      "compatibility": "keycloak-26"
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "OIDC_ISSUER_URL": "http://127.0.0.1:8080/realms/master",
+        "OIDC_JWKS_URL": "http://127.0.0.1:8080/realms/master/protocol/openid-connect/certs"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:5fa03680c25f2c299e4bf52743fd4d61d29c388a86a59e1e5272b8fd753a02fb"
+}

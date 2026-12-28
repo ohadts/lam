@@ -1,0 +1,32 @@
+lockVersion: 1
+assets:
+  crm:
+    ref: git+https://github.com/acme/assets.git#assets/crm@v1
+    source: git
+    git: { url: "https://github.com/acme/assets.git", commit: 0123456789abcdef0123456789abcdef01234567, subpath: assets/crm }
+    inputDigest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    files:
+      - { path: asset.lam.yaml, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+      - { path: generator.mjs, digest: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
+    manifest: { name: crm, version: 1.0.0, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+    images:
+      main: { ref: "acme/crm:3", digests: { linux/amd64: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", linux/arm64/v8: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" } }
+      helper: { ref: "busybox:1.37", digests: { linux/amd64: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" } }
+  db:
+    ref: postgres@16
+    source: builtin
+    inputDigest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    files: [{ path: asset.lam.yaml, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }]
+    manifest: { name: postgres, version: 1.2.0, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+    images:
+      main: { ref: "postgres:16.4-alpine", digests: { linux/amd64: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } }
+  profile:
+    ref: npm:@acme/lam-asset-profile@^1
+    source: npm
+    managedBy: crm
+    npm: { package: "@acme/lam-asset-profile", version: 1.4.2, integrity: sha512-q83vEjRWeJA= }
+    inputDigest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    files: [{ path: asset.lam.yaml, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }]
+    manifest: { name: profile, version: 1.4.2, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+    images:
+      main: { ref: "acme/profile:1", digests: { linux/amd64: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } }

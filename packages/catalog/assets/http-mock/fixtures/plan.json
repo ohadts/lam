@@ -1,0 +1,152 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "http-mock",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:bdf861f47f13ec829adfeec94fa1a6c34a960f22b036a9381cb8fa61be6c4542"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "wiremock/wiremock:3.13.3",
+            "digest": "sha256:3fd1b62ef96e208a39c97e6ffc735af775a2a5f2abbed85e34e1085116768d63",
+            "reference": "wiremock/wiremock:3.13.3@sha256:3fd1b62ef96e208a39c97e6ffc735af775a2a5f2abbed85e34e1085116768d63"
+          },
+          "env": {
+            "JAVA_OPTS": "-XX:MaxRAMPercentage=70",
+            "LAM_TEMPLATING": false,
+            "LAM_LATENCY": 0
+          },
+          "command": [
+            "sh",
+            "-c",
+            "if [ \"$LAM_TEMPLATING\" = true ]; then set -- --global-response-templating; fi; exec /docker-entrypoint.sh --disable-banner \"$@\"",
+            "lam"
+          ],
+          "ports": [
+            {
+              "name": "http",
+              "container": 8080,
+              "host": 8089,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [],
+          "files": [
+            {
+              "target": "/home/wiremock/mappings/lam.json",
+              "path": "generated/it/main/01e58acf-lam.json",
+              "directory": false,
+              "entries": [
+                {
+                  "path": "generated/it/main/01e58acf-lam.json",
+                  "encoding": "utf8",
+                  "content": "{\"mappings\": []}\n"
+                }
+              ]
+            }
+          ],
+          "mounts": [
+            {
+              "source": "lam/mocks/it/mappings",
+              "target": "/home/wiremock/mappings/project",
+              "create": true
+            },
+            {
+              "source": "lam/mocks/it/__files",
+              "target": "/home/wiremock/__files",
+              "create": true
+            }
+          ],
+          "readiness": {
+            "probes": [
+              {
+                "http": {
+                  "port": "http",
+                  "path": "/__admin/health",
+                  "expectStatus": 200
+                }
+              }
+            ],
+            "intervalMs": 500,
+            "timeoutMs": 3000,
+            "retries": 60,
+            "startPeriodMs": 0
+          },
+          "memory": "512Mi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:bdaaba75ffe30f403750d1a650eb79d886a518a67d46150ebfea9a148beb71b4",
+            "env": "sha256:e43010afda3901fbe13418019c4ddff7d0c32a7316bab03f035840c8511a57d9",
+            "command": "sha256:555cd7856e020126b75bba7b25bfa876ad220bc9566eab9c3a97e150bd9474ed",
+            "ports": "sha256:69f0bc48c2f7c045cfb044d67e09ceb1069146d551a08be2e2ffbbc6969dd319",
+            "volumes": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "files": "sha256:339a6c7dd871c8270ce9188c873509c417d3e15e5f55af7804197a18d57af603",
+            "mounts": "sha256:1bf62c0a3e286db8e32c1f11827da261201a9b4e26a2124ff603c2e211568681",
+            "resources": "sha256:ca59077d6440bd5dc90ee9c004074062d92f88e9274e9f3dcde58892a9c038f0"
+          },
+          "fingerprint": "sha256:627c9adaed00b97eacfa650ceb37073649d524f707da435194b72f73c70b8a0d"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "baseUrl": "http://127.0.0.1:8089",
+          "adminUrl": "http://127.0.0.1:8089/__admin"
+        },
+        "internal": {
+          "baseUrl": "http://it-main:8080",
+          "adminUrl": "http://it-main:8080/__admin"
+        }
+      },
+      "ui": {
+        "service": "main",
+        "url": "http://127.0.0.1:8089/__admin"
+      },
+      "hooks": {
+        "postStart": [
+          {
+            "name": "set the latency",
+            "http": {
+              "service": "main",
+              "port": "http",
+              "method": "POST",
+              "path": "/__admin/settings",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": "{\"fixedDelay\": 0}",
+              "expectStatus": 200
+            }
+          }
+        ],
+        "preStop": []
+      },
+      "secrets": [],
+      "snapshot": {
+        "strategy": "volume"
+      }
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "IT_BASE_URL": "http://127.0.0.1:8089"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:bae81d8116938fe73d792a17acca4be0164aff3a07b7bb8a6e95a21756436af9"
+}

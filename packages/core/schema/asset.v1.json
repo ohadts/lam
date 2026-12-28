@@ -1,0 +1,1463 @@
+{
+  "title": "lamctl asset manifest",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "apiVersion": {
+      "type": "string",
+      "const": "lam.dev/v1",
+      "description": "Version of this file format"
+    },
+    "kind": {
+      "type": "string",
+      "const": "Asset",
+      "description": "Always Asset"
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "Name it is installed by"
+        },
+        "version": {
+          "type": "string",
+          "description": "Version of the asset itself, not of the software in it"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name for people"
+        },
+        "description": {
+          "type": "string",
+          "description": "One sentence about what it is for"
+        },
+        "tags": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Words lamctl search finds it by"
+        },
+        "homepage": {
+          "type": "string",
+          "format": "uri",
+          "description": "Where to read more"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Licence of the software it runs"
+        },
+        "maintainers": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Whom to ask"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false,
+      "description": "Who and what this asset is"
+    },
+    "spec": {
+      "type": "object",
+      "properties": {
+        "versionParam": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$",
+          "description": "The parameter that postgres@16 sets"
+        },
+        "platforms": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+\\/[a-z0-9]+(\\/[a-z0-9]+)?$"
+          },
+          "description": "Where its images run, such as linux/amd64"
+        },
+        "eula": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "description": "Name of the licence, as in LAM_ACCEPT_EULA"
+            },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "description": "Where to read it"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "description": "What people are asked to accept"
+            }
+          },
+          "required": [
+            "id",
+            "url",
+            "text"
+          ],
+          "additionalProperties": false,
+          "description": "A licence people have to accept first"
+        },
+        "dockerMemory": {
+          "description": "Memory Docker should have for this asset",
+          "type": "string",
+          "pattern": "^[1-9]\\d*(Ki|Mi|Gi)$"
+        },
+        "parameters": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/Parameter"
+          },
+          "description": "What users can set under with:"
+        },
+        "requires": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "as": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "description": "Name to use in expressions"
+              },
+              "asset": {
+                "type": "string",
+                "pattern": "^([a-z][a-z0-9-]*\\/)?[a-z][a-z0-9-]*$",
+                "description": "Reference to the asset"
+              },
+              "autoInstall": {
+                "default": false,
+                "type": "boolean",
+                "description": "Bring a private instance when the project has none"
+              }
+            },
+            "required": [
+              "as",
+              "asset"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Other assets this one needs"
+        },
+        "services": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "image": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Image with a fixed tag"
+              },
+              "allowLatest": {
+                "default": false,
+                "description": "Allow an untagged or `latest` image",
+                "type": "boolean"
+              },
+              "env": {
+                "default": {},
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+                },
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "description": "Variables of the container"
+              },
+              "command": {
+                "default": [],
+                "description": "Overrides the image command when not empty",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ports": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+                      "description": "Name to use in expressions and under ports:"
+                    },
+                    "container": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535,
+                      "description": "Port the program listens on"
+                    },
+                    "internal": {
+                      "description": "Port other containers use, when it differs from the one behind the host port",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535
+                    },
+                    "preferredHost": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535,
+                      "description": "Host port to use when it is free"
+                    },
+                    "protocol": {
+                      "default": "tcp",
+                      "type": "string",
+                      "enum": [
+                        "tcp",
+                        "udp"
+                      ],
+                      "description": "Transport"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "container"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Ports to publish on the host"
+              },
+              "volumes": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "description": "Name, unique in the asset"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "Folder in the container"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Folders whose content survives the container"
+              },
+              "files": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "target": {
+                      "type": "string",
+                      "description": "Path in the container"
+                    },
+                    "source": {
+                      "type": "string",
+                      "description": "Copy of a file of the asset"
+                    },
+                    "template": {
+                      "type": "string",
+                      "description": "Text with {{expressions}}"
+                    },
+                    "generated": {
+                      "description": "Path of a file the generator returns",
+                      "type": "string"
+                    },
+                    "openapi": {
+                      "description": "Folder with an API description as openapi.json, and everything it refers to",
+                      "type": "object",
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$",
+                          "description": "Parameter with the path or URL of the description"
+                        },
+                        "validateRequests": {
+                          "description": "Boolean parameter; false removes what requests are checked against",
+                          "type": "string",
+                          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+                        }
+                      },
+                      "required": [
+                        "document"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "target"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Files to place in the container, read-only; each with source, template, generated or openapi"
+              },
+              "mounts": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "description": "Path relative to lam.yaml"
+                    },
+                    "target": {
+                      "type": "string",
+                      "description": "Path in the container"
+                    },
+                    "create": {
+                      "default": false,
+                      "description": "Create an empty folder when it is missing",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "target"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Files and folders of the project, read-only"
+              },
+              "readiness": {
+                "type": "object",
+                "properties": {
+                  "exec": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "A command in the container that ends with 0"
+                  },
+                  "tcp": {
+                    "type": "object",
+                    "properties": {
+                      "port": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+                        "description": "Name of the port"
+                      }
+                    },
+                    "required": [
+                      "port"
+                    ],
+                    "additionalProperties": false,
+                    "description": "A port accepts connections"
+                  },
+                  "http": {
+                    "type": "object",
+                    "properties": {
+                      "port": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+                        "description": "Name of the port"
+                      },
+                      "path": {
+                        "default": "/",
+                        "type": "string",
+                        "format": "starts_with",
+                        "pattern": "^\\/.*",
+                        "description": "Path with query"
+                      },
+                      "expectStatus": {
+                        "default": 200,
+                        "type": "integer",
+                        "minimum": 100,
+                        "maximum": 599,
+                        "description": "Status that counts as success"
+                      }
+                    },
+                    "required": [
+                      "port"
+                    ],
+                    "additionalProperties": false,
+                    "description": "A request gets the expected answer"
+                  },
+                  "log": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": {
+                        "type": "string",
+                        "description": "Regular expression"
+                      }
+                    },
+                    "required": [
+                      "pattern"
+                    ],
+                    "additionalProperties": false,
+                    "description": "A line of the log matches"
+                  },
+                  "allOf": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "exec": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "A command in the container that ends with 0"
+                        },
+                        "tcp": {
+                          "type": "object",
+                          "properties": {
+                            "port": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+                              "description": "Name of the port"
+                            }
+                          },
+                          "required": [
+                            "port"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A port accepts connections"
+                        },
+                        "http": {
+                          "type": "object",
+                          "properties": {
+                            "port": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+                              "description": "Name of the port"
+                            },
+                            "path": {
+                              "default": "/",
+                              "type": "string",
+                              "format": "starts_with",
+                              "pattern": "^\\/.*",
+                              "description": "Path with query"
+                            },
+                            "expectStatus": {
+                              "default": 200,
+                              "type": "integer",
+                              "minimum": 100,
+                              "maximum": 599,
+                              "description": "Status that counts as success"
+                            }
+                          },
+                          "required": [
+                            "port"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A request gets the expected answer"
+                        },
+                        "log": {
+                          "type": "object",
+                          "properties": {
+                            "pattern": {
+                              "type": "string",
+                              "description": "Regular expression"
+                            }
+                          },
+                          "required": [
+                            "pattern"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A line of the log matches"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "description": "Checks that all have to pass"
+                  },
+                  "interval": {
+                    "default": "1s",
+                    "type": "string",
+                    "pattern": "^0*[1-9]\\d*(ms|s|m|h)$",
+                    "description": "Time between two checks"
+                  },
+                  "timeout": {
+                    "default": "3s",
+                    "type": "string",
+                    "pattern": "^0*[1-9]\\d*(ms|s|m|h)$",
+                    "description": "Time one check may take"
+                  },
+                  "retries": {
+                    "default": 60,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "Failed checks until lamctl up gives up"
+                  },
+                  "startPeriod": {
+                    "default": "0s",
+                    "type": "string",
+                    "pattern": "^(\\d+)(ms|s|m|h)$",
+                    "description": "Time at the start in which failures do not count"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "How to find out that the service can be used: one check, or several under allOf"
+              },
+              "resources": {
+                "default": {},
+                "type": "object",
+                "properties": {
+                  "memory": {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d*(Ki|Mi|Gi)$",
+                    "description": "Memory the container may use, such as 512m"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Limits of the container"
+              },
+              "dependsOn": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*$"
+                },
+                "description": "Services that have to be ready first"
+              }
+            },
+            "required": [
+              "image"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The containers"
+        },
+        "outputs": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ],
+                    "description": "The value, usually with expressions"
+                  },
+                  "secret": {
+                    "default": false,
+                    "type": "boolean",
+                    "description": "Hide the value wherever lamctl shows it"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "One sentence for lamctl info"
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "description": "What others can use, such as addresses and credentials"
+        },
+        "exports": {
+          "default": {},
+          "description": "Files in a container that `lamctl outputs <instance> <name>` copies to this machine",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "service": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "description": "Service that has the file"
+              },
+              "path": {
+                "type": "string",
+                "description": "Path in the container"
+              },
+              "description": {
+                "type": "string",
+                "description": "One sentence for lamctl info"
+              }
+            },
+            "required": [
+              "service",
+              "path"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "env": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "common": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^([a-zA-Z_]|\\$\\{instance\\.envName\\})([a-zA-Z0-9_]|\\$\\{instance\\.envName\\})*$"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "description": "In every format that has no block of its own"
+            },
+            "dotenv": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^([a-zA-Z_]|\\$\\{instance\\.envName\\})([a-zA-Z0-9_]|\\$\\{instance\\.envName\\})*$"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "description": "In dotenv files and lamctl run"
+            },
+            "shell": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^([a-zA-Z_]|\\$\\{instance\\.envName\\})([a-zA-Z0-9_]|\\$\\{instance\\.envName\\})*$"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "description": "For lamctl env --format shell"
+            },
+            "json": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^([a-zA-Z_]|\\$\\{instance\\.envName\\})([a-zA-Z0-9_]|\\$\\{instance\\.envName\\})*$"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "description": "In JSON"
+            },
+            "spring": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^([^\\s=#\"'\\\\$]|\\$\\{instance\\.(name|envName)\\})+$"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "description": "Properties for Spring Boot"
+            },
+            "dotnet": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^([^\\s=#\"'\\\\$]|\\$\\{instance\\.(name|envName)\\})+$"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "description": "Settings for .NET"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Variables the application gets, by format"
+        },
+        "shell": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "service": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "description": "Service to run it in"
+                },
+                "command": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Program with arguments"
+                }
+              },
+              "required": [
+                "service",
+                "command"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What lamctl shell runs"
+        },
+        "ui": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "service": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "description": "Service with the page"
+                },
+                "port": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+                  "description": "Name of the port"
+                },
+                "path": {
+                  "default": "/",
+                  "type": "string",
+                  "format": "starts_with",
+                  "pattern": "^\\/.*",
+                  "description": "Path of the page"
+                }
+              },
+              "required": [
+                "service",
+                "port"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What lamctl open shows"
+        },
+        "data": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "seed": {
+              "type": "object",
+              "properties": {
+                "accepts": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "file",
+                          "directory"
+                        ],
+                        "description": "A file or a folder"
+                      },
+                      "glob": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Names that count in a folder, such as *.sql"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Kinds of sources, by the name used under seed:"
+                },
+                "run": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "description": "Shown when the step runs or fails",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "exec": {
+                        "type": "object",
+                        "properties": {
+                          "service": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]*$",
+                            "description": "Service to run it in"
+                          },
+                          "command": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Program with arguments"
+                          }
+                        },
+                        "required": [
+                          "service",
+                          "command"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Run a command in a container"
+                      },
+                      "copyTo": {
+                        "type": "object",
+                        "properties": {
+                          "service": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]*$",
+                            "description": "Service to copy to"
+                          },
+                          "from": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "Source on the host"
+                          },
+                          "to": {
+                            "type": "string",
+                            "description": "Path in the container"
+                          }
+                        },
+                        "required": [
+                          "service",
+                          "from",
+                          "to"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Copy something into a container"
+                      },
+                      "http": {
+                        "type": "object",
+                        "properties": {
+                          "service": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]*$",
+                            "description": "Service to ask"
+                          },
+                          "port": {
+                            "type": "string",
+                            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+                            "description": "Name of the port"
+                          },
+                          "method": {
+                            "default": "GET",
+                            "type": "string",
+                            "enum": [
+                              "GET",
+                              "HEAD",
+                              "POST",
+                              "PUT",
+                              "PATCH",
+                              "DELETE"
+                            ],
+                            "description": "Method of the request"
+                          },
+                          "path": {
+                            "default": "/",
+                            "type": "string",
+                            "format": "starts_with",
+                            "pattern": "^\\/.*",
+                            "description": "Path with query"
+                          },
+                          "headers": {
+                            "default": {},
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Headers of the request"
+                          },
+                          "body": {
+                            "type": "string",
+                            "description": "Content of the request"
+                          },
+                          "expectStatus": {
+                            "default": 200,
+                            "type": "integer",
+                            "minimum": 100,
+                            "maximum": 599,
+                            "description": "Status that counts as success"
+                          }
+                        },
+                        "required": [
+                          "service",
+                          "port"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Send a request"
+                      },
+                      "wait": {
+                        "type": "string",
+                        "pattern": "^0*[1-9]\\d*(ms|s|m|h)$",
+                        "description": "Wait for this long, such as 2s"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "description": "Steps to load it"
+                }
+              },
+              "required": [
+                "accepts",
+                "run"
+              ],
+              "additionalProperties": false,
+              "description": "How to load initial data"
+            },
+            "snapshot": {
+              "type": "object",
+              "properties": {
+                "strategy": {
+                  "type": "string",
+                  "enum": [
+                    "volume",
+                    "exec"
+                  ],
+                  "description": "Copy the volumes, or let commands write and read the data"
+                },
+                "dump": {
+                  "type": "object",
+                  "properties": {
+                    "service": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "description": "Service to run it in"
+                    },
+                    "command": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Program with arguments"
+                    },
+                    "stdoutTo": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$",
+                      "description": "File in the snapshot that gets the output"
+                    }
+                  },
+                  "required": [
+                    "service",
+                    "command",
+                    "stdoutTo"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Command that writes the data"
+                },
+                "restore": {
+                  "type": "object",
+                  "properties": {
+                    "service": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "description": "Service to run it in"
+                    },
+                    "command": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Program with arguments"
+                    },
+                    "stdinFrom": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$",
+                      "description": "File in the snapshot that is the input"
+                    }
+                  },
+                  "required": [
+                    "service",
+                    "command",
+                    "stdinFrom"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Command that reads the data"
+                }
+              },
+              "required": [
+                "strategy"
+              ],
+              "additionalProperties": false,
+              "description": "How to save and restore the data"
+            },
+            "compatibility": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Data with another value cannot be used, for example after a new major version"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Initial data and snapshots"
+        },
+        "hooks": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "postStart": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "description": "Shown when the step runs or fails",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "exec": {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "description": "Service to run it in"
+                      },
+                      "command": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Program with arguments"
+                      }
+                    },
+                    "required": [
+                      "service",
+                      "command"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Run a command in a container"
+                  },
+                  "copyTo": {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "description": "Service to copy to"
+                      },
+                      "from": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Source on the host"
+                      },
+                      "to": {
+                        "type": "string",
+                        "description": "Path in the container"
+                      }
+                    },
+                    "required": [
+                      "service",
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Copy something into a container"
+                  },
+                  "http": {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "description": "Service to ask"
+                      },
+                      "port": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+                        "description": "Name of the port"
+                      },
+                      "method": {
+                        "default": "GET",
+                        "type": "string",
+                        "enum": [
+                          "GET",
+                          "HEAD",
+                          "POST",
+                          "PUT",
+                          "PATCH",
+                          "DELETE"
+                        ],
+                        "description": "Method of the request"
+                      },
+                      "path": {
+                        "default": "/",
+                        "type": "string",
+                        "format": "starts_with",
+                        "pattern": "^\\/.*",
+                        "description": "Path with query"
+                      },
+                      "headers": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+                        },
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "description": "Headers of the request"
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Content of the request"
+                      },
+                      "expectStatus": {
+                        "default": 200,
+                        "type": "integer",
+                        "minimum": 100,
+                        "maximum": 599,
+                        "description": "Status that counts as success"
+                      }
+                    },
+                    "required": [
+                      "service",
+                      "port"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Send a request"
+                  },
+                  "wait": {
+                    "type": "string",
+                    "pattern": "^0*[1-9]\\d*(ms|s|m|h)$",
+                    "description": "Wait for this long, such as 2s"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "After it became ready"
+            },
+            "preStop": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "description": "Shown when the step runs or fails",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "exec": {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "description": "Service to run it in"
+                      },
+                      "command": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Program with arguments"
+                      }
+                    },
+                    "required": [
+                      "service",
+                      "command"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Run a command in a container"
+                  },
+                  "copyTo": {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "description": "Service to copy to"
+                      },
+                      "from": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Source on the host"
+                      },
+                      "to": {
+                        "type": "string",
+                        "description": "Path in the container"
+                      }
+                    },
+                    "required": [
+                      "service",
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Copy something into a container"
+                  },
+                  "http": {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "description": "Service to ask"
+                      },
+                      "port": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+                        "description": "Name of the port"
+                      },
+                      "method": {
+                        "default": "GET",
+                        "type": "string",
+                        "enum": [
+                          "GET",
+                          "HEAD",
+                          "POST",
+                          "PUT",
+                          "PATCH",
+                          "DELETE"
+                        ],
+                        "description": "Method of the request"
+                      },
+                      "path": {
+                        "default": "/",
+                        "type": "string",
+                        "format": "starts_with",
+                        "pattern": "^\\/.*",
+                        "description": "Path with query"
+                      },
+                      "headers": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+                        },
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "description": "Headers of the request"
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Content of the request"
+                      },
+                      "expectStatus": {
+                        "default": 200,
+                        "type": "integer",
+                        "minimum": 100,
+                        "maximum": 599,
+                        "description": "Status that counts as success"
+                      }
+                    },
+                    "required": [
+                      "service",
+                      "port"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Send a request"
+                  },
+                  "wait": {
+                    "type": "string",
+                    "pattern": "^0*[1-9]\\d*(ms|s|m|h)$",
+                    "description": "Wait for this long, such as 2s"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Before it is stopped"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Steps around the life of the asset"
+        },
+        "generator": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Program of the asset that makes files; users have to approve it"
+        }
+      },
+      "required": [
+        "services"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "Parameter": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "string",
+                "integer",
+                "number",
+                "boolean",
+                "array",
+                "object"
+              ]
+            },
+            {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "string",
+                  "integer",
+                  "number",
+                  "boolean",
+                  "array",
+                  "object"
+                ]
+              }
+            }
+          ],
+          "description": "Kind of value"
+        },
+        "default": {
+          "description": "Value when the user sets none"
+        },
+        "enum": {
+          "minItems": 1,
+          "type": "array",
+          "items": {},
+          "description": "All allowed values"
+        },
+        "items": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Parameter"
+            }
+          ],
+          "description": "Schema of the items of an array"
+        },
+        "properties": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/Parameter"
+          },
+          "description": "Schemas of the fields of an object"
+        },
+        "description": {
+          "type": "string",
+          "description": "One sentence for lamctl info"
+        },
+        "minimum": {
+          "type": "number",
+          "description": "Smallest number"
+        },
+        "maximum": {
+          "type": "number",
+          "description": "Largest number"
+        },
+        "pattern": {
+          "type": "string",
+          "description": "Regular expression a text has to match"
+        },
+        "required": {
+          "type": "boolean",
+          "description": "The user has to set it"
+        },
+        "secret": {
+          "type": "boolean",
+          "description": "Hide the value wherever lamctl shows it"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

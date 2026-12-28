@@ -1,11 +1,44 @@
 {
   "name": "@lam/core",
-  "version": "0.0.0",
-  "private": true,
-  "type": "module",
+  "version": "1.0.0",
+  "description": "lamctl core: model, schemas, resolver, planner and the Runtime interface",
   "license": "Apache-2.0",
-  "exports": {
-    ".": "./src/index.ts"
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.19"
   },
-  "dependencies": {}
+  "exports": {
+    ".": {
+      "lam-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./schema/*": "./schema/*"
+  },
+  "files": [
+    "dist",
+    "schema"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --target node20 --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "generate": "tsx scripts/generate.ts"
+  },
+  "dependencies": {
+    "handlebars": "catalog:",
+    "semver": "catalog:",
+    "yaml": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/semver": "catalog:",
+    "fast-check": "^4.11.1",
+    "tsup": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
 }

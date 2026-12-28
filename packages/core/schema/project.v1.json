@@ -1,0 +1,273 @@
+{
+  "title": "lamctl lam.yaml",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "lamVersion": {
+      "type": "number",
+      "const": 1,
+      "description": "Version of this file format"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "description": "Name of the project"
+    },
+    "registries": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Where assets of others come from: git+<url> or npm:@<scope>, by name"
+    },
+    "assets": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,30}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "use": {
+            "type": "string",
+            "description": "Asset reference, such as postgres@16"
+          },
+          "with": {
+            "default": {},
+            "description": "Parameters of the asset",
+            "type": "object",
+            "properties": {
+              "_requires": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,30}$"
+                },
+                "description": "Which instance fills a requirement of the asset, when several could"
+              }
+            },
+            "additionalProperties": {}
+          },
+          "ports": {
+            "default": {},
+            "description": "Host port pins by port name",
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          },
+          "seed": {
+            "description": "Seed content by source name",
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "enabled": {
+            "default": true,
+            "description": "false keeps the instance declared but not started",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "use"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Everything the project needs, by instance name"
+    },
+    "env": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "outputs": {
+          "default": [],
+          "description": "Files lamctl writes",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "enum": [
+                  "dotenv",
+                  "shell",
+                  "json",
+                  "spring-properties",
+                  "spring-yaml",
+                  "dotnet-json"
+                ],
+                "description": "Syntax of the file"
+              },
+              "path": {
+                "type": "string",
+                "description": "Where to write it, relative to lam.yaml"
+              }
+            },
+            "required": [
+              "format",
+              "path"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "vars": {
+          "default": {},
+          "description": "Extra or overriding variables",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[^\\s=#\"'\\\\$]+$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "include": {
+          "description": "Instances to export; default all enabled",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,30}$"
+          }
+        },
+        "prefix": {
+          "default": {},
+          "description": "Variable prefix per instance",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,30}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "The variables your application gets"
+    },
+    "profiles": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,30}$"
+        }
+      },
+      "description": "Named lists of instances; the one called default applies when you name none"
+    },
+    "settings": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "offline": {
+          "type": "boolean",
+          "description": "Never use the network, as with --offline"
+        },
+        "waitTimeout": {
+          "type": "string",
+          "pattern": "^0*[1-9]\\d*(ms|s|m|h)$",
+          "description": "How long lamctl up waits until a service is ready, such as 2m"
+        },
+        "bindAddress": {
+          "type": "string",
+          "description": "Address the host ports listen on; default: 127.0.0.1"
+        },
+        "portRange": {
+          "type": "array",
+          "items": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          ],
+          "additionalItems": false,
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "First and last port lamctl may choose when the usual one is taken"
+        }
+      },
+      "additionalProperties": false,
+      "description": "How lamctl behaves in this project"
+    },
+    "mockRecord": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "stripHeaders": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+          },
+          "description": "Further headers that are never written to a file"
+        },
+        "redact": {
+          "default": [],
+          "description": "Case-insensitive field patterns",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "captureHeaders": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+          },
+          "description": "Request headers that a stub has to match"
+        }
+      },
+      "additionalProperties": false,
+      "description": "What recordings of real APIs keep, on top of the built-in protection"
+    }
+  },
+  "required": [
+    "lamVersion",
+    "name"
+  ],
+  "additionalProperties": false
+}

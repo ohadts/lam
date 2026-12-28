@@ -1,0 +1,8 @@
+settings:
+  offline: sometimes # !! LAM_E_SCHEMA_INVALID
+telemetry: on # !! LAM_E_SCHEMA_INVALID
+acceptedEulas:
+  - { id: a, acceptedAt: "2026-12-01T08:00:00Z" }
+  - { id: a, acceptedAt: "2026-12-01T08:00:00Z" } # !! LAM_E_NAME_DUPLICATE
+generatorApprovals:
+  - { source: x, digest: abc } # !! LAM_E_SCHEMA_INVALID LAM_E_SCHEMA_INVALID

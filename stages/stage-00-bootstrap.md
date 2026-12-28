@@ -9,7 +9,7 @@
 3. ESLint + Prettier config, including:
    - a dependency-direction rule (dependency-cruiser or eslint `no-restricted-imports`) enforcing specs/01 §1;
    - a rule banning `child_process`/`execa` outside `runtime-docker` and `cli/src/run`.
-4. `cli` builds to `dist/cli.js` with a shebang. `lam --version` and `lam --help` work via `pnpm -F @lam/cli exec lam` (or `node packages/cli/dist/cli.js`).
+4. `cli` builds to `dist/cli.js` with a shebang. `lamctl --version` and `lamctl --help` work via `pnpm -F lamctl exec lamctl` (or `node packages/cli/dist/cli.js`).
 5. A vitest workspace config with an `@docker` tag mechanism. A helper `describeDocker()` skips the suite (with a banner) when `docker info` fails.
 6. GitHub Actions `ci.yml`:
    - matrix ubuntu/macos/windows × Node 20/22: install, lint, typecheck, unit, fake-e2e;
@@ -18,12 +18,12 @@
 8. A `PROGRESS.md` entry for stage 00 filled in.
 
 ## Out of scope
-Any LAM behaviour.
+Any lamctl behaviour.
 
 ## Acceptance criteria
 - **AC-00.1** `pnpm install && pnpm verify` exits 0 on a clean clone (Linux sandbox).
 - **AC-00.2** `node packages/cli/dist/cli.js --version` prints the version from `packages/cli/package.json`.
-- **AC-00.3** Importing `@lam/cli` from `@lam/core` fails lint (dependency rule works); a test asserts the lint config contains the rule.
+- **AC-00.3** Importing `lamctl` from `@lam/core` fails lint (dependency rule works); a test asserts the lint config contains the rule.
 - **AC-00.4** Importing `execa` in `packages/core` fails lint.
 - **AC-00.5** With Docker absent, `pnpm test:integration` exits 0 and prints `SKIPPED: Docker not available`.
 - **AC-00.6** The CI workflow file passes `actionlint` (run it locally if available; otherwise schema-validate the YAML).

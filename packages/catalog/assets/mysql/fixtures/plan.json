@@ -1,0 +1,150 @@
+{
+  "planVersion": 1,
+  "project": {
+    "id": "conformance-000000",
+    "name": "conformance",
+    "dir": "/project"
+  },
+  "platform": "linux/amd64",
+  "bindAddress": "127.0.0.1",
+  "instances": [
+    {
+      "name": "it",
+      "asset": {
+        "name": "mysql",
+        "version": "1.0.0",
+        "source": "builtin",
+        "digest": "sha256:5a62ff601c66d742cdd3f85a077090550fa04922982a82f6e5fd5fdf34b8aa28"
+      },
+      "services": [
+        {
+          "key": "it/main",
+          "hostname": "it-main",
+          "image": {
+            "ref": "mysql:8.4",
+            "digest": "sha256:84886de8affa7932ef7998ff43bbb90ec6e3f27e99c07cd358a53eea3178e426",
+            "reference": "mysql:8.4@sha256:84886de8affa7932ef7998ff43bbb90ec6e3f27e99c07cd358a53eea3178e426"
+          },
+          "env": {
+            "MYSQL_USER": "lam",
+            "MYSQL_PASSWORD": "••••",
+            "MYSQL_ROOT_PASSWORD": "••••",
+            "MYSQL_DATABASE": "app"
+          },
+          "command": [],
+          "ports": [
+            {
+              "name": "mysql",
+              "container": 3306,
+              "host": 3306,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [
+            {
+              "key": "it/data",
+              "name": "data",
+              "target": "/var/lib/mysql"
+            }
+          ],
+          "files": [
+            {
+              "target": "/docker-entrypoint-initdb.d/00-lam-databases.sql",
+              "path": "generated/it/main/d60639cd-00-lam-databases.sql",
+              "directory": false,
+              "entries": [
+                {
+                  "path": "generated/it/main/d60639cd-00-lam-databases.sql",
+                  "encoding": "utf8",
+                  "content": "CREATE DATABASE IF NOT EXISTS `app`;\nGRANT ALL PRIVILEGES ON `app`.* TO 'lam'@'%';\n"
+                }
+              ]
+            }
+          ],
+          "mounts": [],
+          "readiness": {
+            "probes": [
+              {
+                "exec": [
+                  "sh",
+                  "-c",
+                  "MYSQL_PWD=\"$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u \"$MYSQL_USER\" -e \"SELECT 1\" \"$MYSQL_DATABASE\""
+                ]
+              }
+            ],
+            "intervalMs": 1000,
+            "timeoutMs": 5000,
+            "retries": 120,
+            "startPeriodMs": 0
+          },
+          "memory": "1Gi",
+          "dependsOn": [],
+          "parts": {
+            "image": "sha256:64ba23647c7e915d938eaf58c5600663f3a17bcfb578123590582279b4ce95b2",
+            "env": "sha256:aa4ca272fd6d54defd6a1252533d6855d7fa6d14000582df3778c831428ad9a1",
+            "command": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "ports": "sha256:feaefde28d6ac66f97ce8e5df48bd6a79af70864c30c88246eec3ce74f823d11",
+            "volumes": "sha256:0ab1a3fd2f1a26fcfaa1f780c6b0dc6a7080942e03a0e6088ae078b4a9f87c48",
+            "files": "sha256:f645a31911fdf59b540b80f55d2cea9a91b7dccbb1b80a164c867bf994732bbc",
+            "mounts": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "resources": "sha256:e3011aa0bfa33bc017412af0792114086560e6ef2f3ba9b60bbaf82ad004617f"
+          },
+          "fingerprint": "sha256:2229c801836b749544434d329945f1b114886f0fd46830f2fed0c028b345df39"
+        }
+      ],
+      "outputs": {
+        "host": {
+          "host": "127.0.0.1",
+          "port": 3306,
+          "user": "lam",
+          "password": "••••",
+          "database": "app",
+          "url": "••••",
+          "jdbcUrl": "jdbc:mysql://127.0.0.1:3306/app"
+        },
+        "internal": {
+          "host": "it-main",
+          "port": 3306,
+          "user": "lam",
+          "password": "••••",
+          "database": "app",
+          "url": "••••",
+          "jdbcUrl": "jdbc:mysql://it-main:3306/app"
+        }
+      },
+      "shell": {
+        "service": "main",
+        "command": [
+          "sh",
+          "-c",
+          "MYSQL_PWD=\"$MYSQL_PASSWORD\" exec mysql -u \"$MYSQL_USER\" \"$MYSQL_DATABASE\""
+        ]
+      },
+      "hooks": {
+        "postStart": [],
+        "preStop": []
+      },
+      "secrets": [
+        "••••"
+      ],
+      "snapshot": {
+        "strategy": "volume"
+      },
+      "compatibility": "mysql-8.4"
+    }
+  ],
+  "env": {
+    "formats": {
+      "dotenv": {
+        "DATABASE_URL": "••••",
+        "MYSQL_HOST": "127.0.0.1",
+        "MYSQL_PORT": 3306,
+        "MYSQL_USER": "lam",
+        "MYSQL_PASSWORD": "••••",
+        "MYSQL_DATABASE": "app"
+      }
+    },
+    "omitted": []
+  },
+  "hash": "sha256:66cc2fd92fdd168615cd924a53b80067b824ed88a88fd711c333a88f62f39217"
+}

@@ -1,27 +1,67 @@
 {
-  "name": "@lam/cli",
-  "version": "0.0.0",
-  "type": "module",
+  "name": "lamctl",
+  "version": "1.0.0",
+  "description": "lamctl (Local Assets Manager): npm for your project's infrastructure dependencies",
   "license": "Apache-2.0",
-  "description": "LAM — Local Assets Manager",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
   "bin": {
-    "lam": "./dist/cli.js"
+    "lamctl": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "lam-source": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "schema"
   ],
-  "engines": {
-    "node": ">=20"
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ohadts/lam.git",
+    "directory": "packages/cli"
+  },
+  "keywords": [
+    "docker",
+    "local-development",
+    "offline",
+    "mock",
+    "testing"
+  ],
   "scripts": {
-    "build": "tsup"
+    "build": "tsup",
+    "generate": "tsx --conditions lam-source scripts/generate-docs.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "commander": "^15.1.0"
+    "@clack/prompts": "^1.9.0",
+    "commander": "catalog:",
+    "execa": "catalog:",
+    "handlebars": "catalog:",
+    "semver": "catalog:",
+    "yaml": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
+    "@azure/service-bus": "7.10.0",
     "@lam/catalog": "workspace:*",
     "@lam/core": "workspace:*",
-    "@lam/runtime-docker": "workspace:*"
+    "@lam/runtime-docker": "workspace:*",
+    "@lam/testkit": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "pg": "catalog:",
+    "tsup": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }
