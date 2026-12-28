@@ -74,3 +74,9 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 - `pnpm verify` also runs `build` + fake e2e (`test:e2e`), so every AC test is part of verify.
 - TypeScript is pinned to `~6.0` because typescript-eslint does not support TS 7 yet.
 **Consequences:** No per-package build step or `.d.ts`; if a package other than cli is ever published standalone, add a tsup build for it.
+
+### ADR-101 — macOS CI runs on a self-hosted runner
+**Status:** spec-deviation
+**Context:** Jobs on the hosted `macos-latest` runner fail while waiting for a runner. The owner registered a self-hosted macOS (ARM64) runner.
+**Decision:** The CI matrix uses `self-hosted` in place of `macos-latest`. Ubuntu and Windows stay on hosted runners.
+**Consequences:** macOS jobs queue while that machine is offline. PR code executes on the owner's machine, so fork PR workflows need approval before they run.

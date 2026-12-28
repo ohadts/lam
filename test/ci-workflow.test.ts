@@ -29,7 +29,7 @@ it("AC-00.6: ci.yml is a structurally valid workflow", () => {
 
 it("AC-00.6: test matrix covers 3 OSes x Node 20/22 and integration runs on ubuntu", () => {
   const m = wf.jobs.test?.strategy?.matrix;
-  expect(m?.os).toEqual(["ubuntu-latest", "macos-latest", "windows-latest"]);
+  expect(m?.os).toEqual(["ubuntu-latest", "self-hosted", "windows-latest"]);
   expect(m?.node).toEqual([20, 22]);
   const runs = wf.jobs.test?.steps.map((s) => s.run).filter(Boolean);
   expect(runs).toEqual(

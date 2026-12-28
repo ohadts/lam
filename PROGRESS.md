@@ -12,7 +12,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | # | Stage | Status | Closing commit | Notes |
 |---|---|---|---|---|
 | 2026-11-24 | no | 00 | Bootstrap monorepo; verify green (integration skipped) |
-| 00 | Bootstrap | done | (stage-00 commit) | actionlint runs in CI only |
+| 00 | Bootstrap | done | a7256dd | actionlint runs in CI only |
 | 01 | Schemas & model | todo | | |
 | 02 | CLI shell & install | todo | | |
 | 03 | Runtime engine | todo | | |

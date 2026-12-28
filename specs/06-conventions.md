@@ -45,6 +45,8 @@ Rules:
   (`is-unicode-supported` style check; fall back to ASCII `x`/`v`/`-`).
 
 CI matrix (see stage 00): `ubuntu-latest`, `macos-latest`, `windows-latest` × Node 20/22.
+> NOTE (ADR-101): the macOS leg runs on a `self-hosted` runner instead of `macos-latest`.
+
 Hosted macOS and Windows runners cannot run Linux containers reliably, so:
 - **Linux:** full suite including `@docker`.
 - **macOS + Windows:** unit tests, FakeRuntime e2e tests, and compose-render snapshot tests
