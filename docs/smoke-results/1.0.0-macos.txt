@@ -129,3 +129,11 @@ stopping redis/main
 ✔ stopped azure-service-bus/main, azure-service-bus/sql, http-mock/main, redis/main; deleted the data of redis/data
 % docker ps -a --filter label=dev.lam.project
 CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+
+What the output cannot show, as the tester reported it:
+- Package: the artifact "package" of https://github.com/ohadts/lam/actions/runs/52472104957
+  (digest of the zip: sha256:8637f2520bc24549f274324bf00dc1dedb73d383a13fa67757f60a237f89087a)
+- Step 12: arrow keys, logs and restart worked (http-mock was restarted), and the terminal was as before
+- Step 14: the network was off during "lamctl up --offline"
+- Step 17: after "npm uninstall --global lamctl", lamctl is no longer found
+- Completion: "lamctl up p" was completed with Tab
