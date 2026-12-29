@@ -1,0 +1,155 @@
+Smoke run of lamctl 1.0.0 on Windows 11 in PowerShell, 2026-12-29.
+Copied from the terminal, typing mistakes included. The prompt is shortened to "PS>", and trailing
+spaces are left out. Nothing else is changed.
+
+PS> npm install --global ./lamctl-1.0.0.tgz
+
+added 40 packages in 2s
+
+18 packages are looking for funding
+  run `npm fund` for details
+PS> lamctl --version
+1.0.0
+PS> lamctl --version
+1.0.0
+PS> lamctl doctor
+there is no lam.yaml here, so only this computer is checked
+v runtime: Docker 28.4.0 runs containers for linux/amd64
+v clock: Docker and this computer agree about the time
+v disk: 948 GB are free
+PS> lamctl init
+v created lam.yaml for project lam-smoke-u-ps
+Add your first asset with  lamctl install postgres
+PS> lamctl install postgres redis azure-service-bus http-mock
+azure-service-bus needs the license azure-service-bus:
+  The Azure Service Bus emulator, and SQL Server 2022 which it needs (https://go.microsoft.com/fwlink/?LinkId=746388), may be used for development and tests only.
+  https://github.com/Azure/azure-service-bus-emulator-installer/blob/main/EMULATOR_EULA.txt
+Do you accept it? [y/N] y
+remembered that you accepted the license azure-service-bus
+v added postgres (postgres, manifest 1.0.0)
+v added redis (redis, manifest 1.0.0)
+v added azure-service-bus (azure-service-bus, manifest 1.0.0)
+v added http-mock (http-mock, manifest 1.0.0)
+PS> lamctl up
+starting postgres/main
+starting redis/main
+starting azure-service-bus/sql
+starting http-mock/main
+starting azure-service-bus/main
+v wrote .env.lam
+SERVICE                 STATE    HEALTH   PORTS                UPTIME
+azure-service-bus/main  running  healthy  amqp:5672 http:5300  8s
+azure-service-bus/sql   running  healthy  -                    17s
+http-mock/main          running  healthy  http:8089            17s
+postgres/main           running  healthy  postgres:5432        17s
+redis/main              running  healthy  redis:6379           17s
+
+Variables: .env.lam
+PS> lamctl run -- node -e "console.log(process.env.DATABASE_URL)"
+v everything is already running
+postgresql://lam:lam@127.0.0.1:5432/app
+PS> lamctl exec postgres -- psql -U lam -c "create table smoke (id int)"
+CREATE TABLE
+PS> -lamctl snapshot postgres one
+-lamctl : The term '-lamctl' is not recognized as the name of a cmdlet, function, script file, or operable program.
+Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+At line:1 char:1
++ -lamctl snapshot postgres one
++ ~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (-lamctl:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+
+PS> lamctl snapshot postgres one
+v saved postgres as one (1.1 KB)
+PS> lamctl exec postgres -- psql -U lam -c "drop table smoke"
+DROP TABLE
+PS> lamctl restore postgres
+x LAM_E_USAGE: which snapshot?
+  hint: run lamctl restore <instance> <name>, or lamctl restore --all <name>; lamctl snapshots lists them
+PS>  lamctl snapshots lists
+x LAM_E_SELECTION_INVALID: there is no instance named `lists`
+  hint: valid instances: postgres, redis, azure-service-bus, http-mock
+PS>  lamctl snapshot
+x LAM_E_USAGE: which instance?
+  hint: run lamctl snapshot <instance> [name], or use --all
+PS>  lamctl snapshots
+INSTANCE  NAME  CREATED              SIZE    STRATEGY
+postgres  one   2026-12-29 21:08:05  1.1 KB  exec
+PS> lamctl restore postgres one
+Replace the data of postgres with the snapshot one?
+  delete postgres/data (lam-lam-smoke-u-ps-8a914a-postgres-data)
+[y/N] y
+stopping postgres/main
+loading the dump into postgres
+starting postgres/main
+v restored postgres from one
+PS> lamctl exec postgres -- psql -U lam -c "select * from smoke"
+ id
+----
+(0 rows)
+
+PS> lamctl status --watch
+PS> lamctl run -- node -e "setInterval(()=>{},1000)"
+v everything is already running
+PS> lamctl status
+SERVICE                 STATE    HEALTH   PORTS                UPTIME
+azure-service-bus/main  running  healthy  http:5300 amqp:5672  3m
+azure-service-bus/sql   running  healthy  -                    3m
+http-mock/main          running  healthy  http:8089            3m
+postgres/main           running  healthy  postgres:5432        1m
+redis/main              running  healthy  redis:6379           35s
+PS> lamctl pull
+v 6 images are ready for linux/amd64; lamctl up works offline now
+PS> lamctl down
+stopping azure-service-bus/main
+stopping azure-service-bus/sql
+stopping http-mock/main
+stopping postgres/main
+stopping redis/main
+v stopped azure-service-bus/main, azure-service-bus/sql, http-mock/main, postgres/main, redis/main; data is kept
+PS> lamctl up --offline
+starting postgres/main
+starting redis/main
+starting azure-service-bus/sql
+starting http-mock/main
+starting azure-service-bus/main
+SERVICE                 STATE    HEALTH   PORTS                UPTIME
+azure-service-bus/main  running  healthy  amqp:5672 http:5300  8s
+azure-service-bus/sql   running  healthy  -                    17s
+http-mock/main          running  healthy  http:8089            17s
+postgres/main           running  healthy  postgres:5432        17s
+redis/main              running  healthy  redis:6379           17s
+
+Variables: .env.lam
+PS> lamctl status
+SERVICE                 STATE    HEALTH   PORTS                UPTIME
+azure-service-bus/main  running  healthy  http:5300 amqp:5672  11s
+azure-service-bus/sql   running  healthy  -                    20s
+http-mock/main          running  healthy  http:8089            20s
+postgres/main           running  healthy  postgres:5432        20s
+redis/main              running  healthy  redis:6379           20s
+PS> lamctl uninstall postgres --purge
+Permanently delete this data?
+  postgres/data (lam-lam-smoke-u-ps-8a914a-postgres-data-6f44e1dd)
+  snapshots of postgres: one
+[y/N] y
+stopping postgres/main
+v wrote .env.lam
+v removed postgres; its data is deleted
+PS> lamctl down --volumes
+Permanently delete this data?
+  redis/data (lam-lam-smoke-u-ps-8a914a-redis-data)
+[y/N] y
+stopping azure-service-bus/main
+stopping azure-service-bus/sql
+stopping http-mock/main
+stopping redis/main
+v stopped azure-service-bus/main, azure-service-bus/sql, http-mock/main, redis/main; deleted the data of redis/data
+PS> docker ps -a --filter label=dev.lam.project
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+
+Afterwards the tester installed postgres again to try completion once more, started everything and
+removed it again with "lamctl down --volumes". Nothing was left then either.
+
+Surprise: Tab offered files instead of instances. Windows had refused to save the line for
+completion in the profile of PowerShell ("Controlled folder access" protects Documents).

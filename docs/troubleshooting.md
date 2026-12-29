@@ -71,6 +71,20 @@ lamctl env
 - An application in a container cannot use `127.0.0.1`. `lamctl outputs <instance> --internal` shows the
   addresses for containers.
 
+## Tab offers files instead of instances
+
+The shell offers files when completion is not loaded, or when the folder has no `lam.yaml`. To load it for the
+current PowerShell window only:
+
+```powershell
+lamctl completion pwsh | Out-String | Invoke-Expression
+```
+
+If that helps, the line is missing in your profile: `Get-Content $PROFILE` shows it. When `Add-Content` fails
+although the folder exists, Windows may protect your documents. Look for a blocked `powershell.exe` under
+**Windows Security → Virus & threat protection → Protection history**. You do not have to switch the protection
+off or allow PowerShell for good: `notepad $PROFILE` lets you add the line by hand.
+
 ## Start over
 
 ```bash

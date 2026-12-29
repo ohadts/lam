@@ -113,9 +113,11 @@ lamctl completion fish > ~/.config/fish/completions/lamctl.fish
 ```
 
 ```powershell [PowerShell]
+New-Item -ItemType Directory -Force (Split-Path $PROFILE)
 Add-Content $PROFILE 'lamctl completion pwsh | Out-String | Invoke-Expression'
 ```
 
 :::
 
-Open a new shell. Names of instances and profiles come from the `lam.yaml` of the current folder.
+Open a new shell. Names of instances and profiles come from the `lam.yaml` of the current folder. If Tab still
+offers files, see [Troubleshooting](troubleshooting.md#tab-offers-files-instead-of-instances).
