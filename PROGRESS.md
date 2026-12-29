@@ -423,3 +423,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-27 | – | 01, 12 | CI green for 918e6c6 on all systems, Docker included. The release run then found a crash with its random tests: YAML values that contain themselves are now refused with a position (ADR-189); 1.25 million more random cases found nothing else |
 | 2026-12-28 | – | 05, 12 | The occasional Windows failure on GitHub is explained and reproduced: a generator that never got its turn on a busy computer. The limit now goes by processor time (ADR-190) |
 | 2026-12-29 | yes (28.4.0) | 02, 08, 12 | First smoke run on Apple silicon stopped at step 4: images that only exist for Intel were refused. They are emulated now (ADR-192) |
+| 2026-12-29 | yes (28.4.0) | 12 | Second smoke run on Apple silicon: every output as expected (`docs/smoke-results/1.0.0-macos.txt`). Still `pending`: digest, person, and the steps the output cannot show |

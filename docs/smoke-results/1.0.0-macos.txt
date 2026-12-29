@@ -1,0 +1,131 @@
+Smoke run of lamctl 1.0.0 on macOS (Apple Silicon), 2026-12-29.
+Copied from the terminal. The prompt is shortened to "%", and Docker's advertisement for
+"docker debug" after each "lamctl exec" and trailing spaces are left out. Nothing else is changed.
+
+% npm install --global ./lamctl-1.0.0.tgz
+
+added 40 packages in 1s
+
+18 packages are looking for funding
+  run `npm fund` for details
+% lamctl --version
+1.0.0
+% lamctl doctor
+there is no lam.yaml here, so only this computer is checked
+✔ runtime: Docker 29.10.2 runs containers for linux/arm64
+✔ clock: Docker and this computer agree about the time
+✔ disk: 89.8 GB are free
+% lamctl init
+✔ created lam.yaml for project lam-smoke-u
+Add your first asset with  lamctl install postgres
+% lamctl install postgres redis azure-service-bus http-mock
+azure-service-bus needs the license azure-service-bus:
+  The Azure Service Bus emulator, and SQL Server 2022 which it needs (https://go.microsoft.com/fwlink/?LinkId=746388), may be used for development and tests only.
+  https://github.com/Azure/azure-service-bus-emulator-installer/blob/main/EMULATOR_EULA.txt
+Do you accept it? [y/N] y
+remembered that you accepted the license azure-service-bus
+warning: Docker emulates these images, because they do not exist for linux/arm64, which is slower: azure-service-bus (mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04), azure-service-bus (mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1)
+pulling postgres:16-alpine
+pulling redis:7-alpine
+pulling mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1
+pulling wiremock/wiremock:3.13.3
+
+✔ added postgres (postgres, manifest 1.0.0)
+✔ added redis (redis, manifest 1.0.0)
+✔ added azure-service-bus (azure-service-bus, manifest 1.0.0)
+✔ added http-mock (http-mock, manifest 1.0.0)
+% lamctl up
+starting postgres/main
+starting redis/main
+starting azure-service-bus/sql
+starting http-mock/main
+starting azure-service-bus/main
+✔ wrote .env.lam
+SERVICE                 STATE    HEALTH   PORTS                UPTIME
+azure-service-bus/main  running  healthy  amqp:5672 http:5300  7s
+azure-service-bus/sql   running  healthy  -                    13s
+http-mock/main          running  healthy  http:8089            13s
+postgres/main           running  healthy  postgres:5432        13s
+redis/main              running  healthy  redis:6379           13s
+
+Variables: .env.lam
+% lamctl run -- node -e "console.log(process.env.DATABASE_URL)"
+✔ everything is already running
+postgresql://lam:lam@127.0.0.1:5432/app
+% lamctl exec postgres -- psql -U lam -c "create table smoke (id int)"
+CREATE TABLE
+% lamctl snapshot postgres one
+✔ saved postgres as one (1.2 KB)
+% lamctl exec postgres -- psql -U lam -c "drop table smoke"
+DROP TABLE
+% lamctl restore postgres one
+Replace the data of postgres with the snapshot one?
+  delete postgres/data (lam-lam-smoke-u-6eef09-postgres-data)
+[y/N] y
+pulling busybox:1.37
+stopping postgres/main
+loading the dump into postgres
+starting postgres/main
+✔ restored postgres from one
+% lamctl exec postgres -- psql -U lam -c "select * from smoke"
+ id
+----
+(0 rows)
+
+% lamctl status --watch
+% amctl run -- node -e "setInterval(()=>{},1000)"
+zsh: command not found: amctl
+% lamctl run -- node -e "setInterval(()=>{},1000)"
+✔ everything is already running
+^C%
+% lamctl status
+SERVICE                 STATE    HEALTH   PORTS                UPTIME
+azure-service-bus/main  running  healthy  http:5300 amqp:5672  3m
+azure-service-bus/sql   running  healthy  -                    3m
+http-mock/main          running  healthy  http:8089            50s
+postgres/main           running  healthy  postgres:5432        1m
+redis/main              running  healthy  redis:6379           3m
+% lamctl pull
+warning: azure-service-bus: mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04 does not exist for linux/arm64; Docker emulates it there
+warning: azure-service-bus: mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1 does not exist for linux/arm64; Docker emulates it there
+✔ 6 images are ready for linux/arm64; lamctl up works offline now
+% lamctl down
+stopping azure-service-bus/main
+stopping azure-service-bus/sql
+stopping http-mock/main
+stopping postgres/main
+stopping redis/main
+✔ stopped azure-service-bus/main, azure-service-bus/sql, http-mock/main, postgres/main, redis/main; data is kept
+% lamctl up --offline
+starting postgres/main
+starting redis/main
+starting azure-service-bus/sql
+starting http-mock/main
+starting azure-service-bus/main
+SERVICE                 STATE    HEALTH   PORTS                UPTIME
+azure-service-bus/main  running  healthy  amqp:5672 http:5300  7s
+azure-service-bus/sql   running  healthy  -                    13s
+http-mock/main          running  healthy  http:8089            13s
+postgres/main           running  healthy  postgres:5432        13s
+redis/main              running  healthy  redis:6379           13s
+
+Variables: .env.lam
+% lamctl uninstall postgres --purge
+Permanently delete this data?
+  postgres/data (lam-lam-smoke-u-6eef09-postgres-data-1fb0ab88)
+  snapshots of postgres: one
+[y/N] y
+stopping postgres/main
+✔ wrote .env.lam
+✔ removed postgres; its data is deleted
+% lamctl down --volumes
+Permanently delete this data?
+  redis/data (lam-lam-smoke-u-6eef09-redis-data)
+[y/N] y
+stopping azure-service-bus/main
+stopping azure-service-bus/sql
+stopping http-mock/main
+stopping redis/main
+✔ stopped azure-service-bus/main, azure-service-bus/sql, http-mock/main, redis/main; deleted the data of redis/data
+% docker ps -a --filter label=dev.lam.project
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
