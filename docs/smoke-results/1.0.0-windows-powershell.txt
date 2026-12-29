@@ -153,3 +153,9 @@ removed it again with "lamctl down --volumes". Nothing was left then either.
 
 Surprise: Tab offered files instead of instances. Windows had refused to save the line for
 completion in the profile of PowerShell ("Controlled folder access" protects Documents).
+
+What the output cannot show, as the tester reported it:
+- Step 12: arrow keys, logs and restart worked, and the terminal was as before
+- Step 14: the network was off during "lamctl up --offline"
+- Step 17: after "npm uninstall --global lamctl", lamctl is no longer found
+- Completion: once the line was saved in the profile, "lamctl up p" was completed with Tab
