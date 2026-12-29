@@ -140,6 +140,16 @@ describe("AC-12.5: the release workflow", () => {
     expect(workflow).not.toMatch(/run: .*\$\{\{/);
   });
 
+  it("publishes without a token, as npm's trusted publisher", () => {
+    const publish = workflow.slice(workflow.indexOf("\n  publish:\n"));
+    expect(publish).toContain("id-token: write");
+    expect(publish).toContain("environment: npm");
+    expect(publish).toContain("runs-on: ubuntu-latest");
+    // Node 24 brings an npm that can do it, Node 22 does not.
+    expect(Number(/node-version: (\d+)/.exec(publish)![1])).toBeGreaterThanOrEqual(24);
+    expect(workflow).not.toMatch(/NODE_AUTH_TOKEN|NPM_TOKEN|secrets\./);
+  });
+
   it("finds the notes of the version in the changelog", () => {
     const { version } = json("packages/cli/package.json");
     expect(read("packages/cli/CHANGELOG.md")).toContain(`\n## ${version}\n`);

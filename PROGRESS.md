@@ -30,7 +30,7 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - None. All suites passed on 2026-12-26 (Docker 28.4.0).
 
 ## Human-required items
-- npm: the package is called `lamctl` (ADR-184). Create a token and save it as `NPM_TOKEN`
+- npm: the package is called `lamctl` (ADR-184). 1.0.0 is published. Delete the token and the secret `NPM_TOKEN`; right before the next release set up the trusted publisher (ADR-194, `docs/release-checklist.md`)
 - GitHub: push, watch the first CI run, set the variable `LAM_ACCEPT_EULA` after reading the licences, switch on Pages
 
 ---
@@ -428,3 +428,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-29 | – | 12 | Linux smoke run passed after installing buildx: AC-12.6 and stage 12 closed. Left before publishing: the Maven wrapper on Windows with JDK 17, `NPM_TOKEN`, the tag |
 | 2026-12-29 | yes (28.4.0) | 12 | Example on Windows with the package of the smoke runs: `lamctl run -- ./mvnw.cmd test` in PowerShell with Temurin 17.0.21.1, 8 tests passed, none skipped. Left before publishing: `NPM_TOKEN` and the tag |
 | 2026-12-30 | yes (28.4.0) | 12 | Published version checked: content digest equals the package of the smoke runs, signatures and provenance verified, `install redis`, `up` and `down` work on Windows. npm also lists `0.0.0-stage`, its own placeholder for staged publishing. Next: trusted publishing in `release.yml`, then delete the token |
+| 2026-12-30 | yes (28.4.0) | 12 | `release.yml` publishes with trusted publishing instead of a token (ADR-194). It cannot be tried before the next release |

@@ -682,3 +682,9 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** accepted
 **Context:** `pnpm pack` writes the packages of the workspace into `devDependencies` in a random order. Ten packs of the same build gave three different orders, so the digest of ADR-177 changed as well, and the gate could have refused a release although nothing differed.
 **Decision:** For the digest, the dependencies in `package.json` are sorted. Everything else still counts. The package itself is not changed. Digests shown by runs before this decision cannot be compared with later ones; the digest of a downloaded package can be calculated again.
+
+### ADR-194 — Releases are published without a token
+**Status:** accepted
+**Context:** npm plans to end publishing with tokens that bypass two-factor authentication on 2027-02-28, and such a token can publish every package of its owner. Trusted publishing could only be set up once the package existed.
+**Decision:** The `publish` job identifies itself to npm with GitHub's OIDC token, from `release.yml` and the environment `npm`. It uses Node 24, whose npm is new enough; the package is still built with Node 22. The workflow publishes directly, not through npm's staged publishing: the gate has checked everything, and the environment can ask for an approval.
+**Consequences:** The publisher expires unless it publishes within two days, so it is set up right before the next release. Until then the change cannot be tried.
