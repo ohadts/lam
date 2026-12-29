@@ -127,3 +127,8 @@ removed 40 packages in 575ms
 >lamctl status
 'lamctl' is not recognized as an internal or external command,
 operable program or batch file.
+
+What the output cannot show, as the tester reported it:
+- Step 12: the keys worked (redis was restarted, as its shorter uptime shows)
+- Step 14: the network was off during "lamctl up --offline"
+- Completion: not tried, because lamctl has none for cmd
