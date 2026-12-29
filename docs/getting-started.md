@@ -1,7 +1,8 @@
 # Getting started
 
-You need [Node.js](https://nodejs.org) 20.19 or later and Docker with its Compose plugin, such as Docker
-Desktop or Docker Engine. `lamctl doctor` checks both.
+You need [Node.js](https://nodejs.org) 20.19 or later and Docker with its Compose and buildx plugins. Docker
+Desktop has both. With Docker Engine from the packages of Ubuntu, install them as well:
+`sudo apt install docker.io docker-compose-v2 docker-buildx`. `lamctl doctor` checks Docker, but not yet buildx.
 
 ```bash
 npm install --global lamctl

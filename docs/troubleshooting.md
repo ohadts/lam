@@ -19,6 +19,9 @@ without your passwords to `.lam/logs`.
 `sudo systemctl start docker` and add yourself to the group `docker`. lamctl uses the context that
 `docker context show` prints, so select the right one if you have several.
 
+If the hint names the buildx plugin, Docker works but cannot read the digests of images. Install the package
+`docker-buildx` (Ubuntu) or `docker-buildx-plugin` (packages from Docker), then run the command again.
+
 ## A service does not become ready
 
 ```bash

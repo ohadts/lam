@@ -11,7 +11,7 @@ minutes. Record the result in `docs/smoke-results/<version>.md`, one section per
 Take the package from the workflow **Release**, started by hand. Its summary shows the digest that belongs into
 `tarball`; the gate compares it with what would be published ([checklist](docs/release-checklist.md)).
 
-You need Node.js 20.19 or later and 8 GB of memory for Docker. `azure-service-bus` asks for the licences of
+You need Node.js 20.19 or later, 8 GB of memory for Docker, and on Linux its Compose and buildx plugins. `azure-service-bus` asks for the licences of
 Microsoft's emulator and SQL Server. Read them; nobody can accept them for you. If you do not, record the step
 as skipped. The release stays blocked then.
 
