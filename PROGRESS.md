@@ -30,7 +30,6 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - None. All suites passed on 2026-12-26 (Docker 28.4.0).
 
 ## Human-required items
-- Before a release, on Windows: `lamctl run -- ./mvnw.cmd test` in `examples/` with JDK 17 or later
 - npm: the package is called `lamctl` (ADR-184). Create a token and save it as `NPM_TOKEN`
 - GitHub: push, watch the first CI run, set the variable `LAM_ACCEPT_EULA` after reading the licences, switch on Pages
 
@@ -427,3 +426,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-29 | yes (28.4.0) | 12 | Smoke run in cmd: every output as expected. The tester confirmed steps 12 and 14, which the output cannot show: `pass` |
 | 2026-12-29 | – | 12 | Smoke run on Linux (WSL, own engine) stopped at step 4, because the buildx plugin was missing; the message said so. Documentation extended. After 1.0.0: `lamctl doctor` should check buildx, and the order of ports in `lamctl status` should be stable |
 | 2026-12-29 | – | 12 | Linux smoke run passed after installing buildx: AC-12.6 and stage 12 closed. Left before publishing: the Maven wrapper on Windows with JDK 17, `NPM_TOKEN`, the tag |
+| 2026-12-29 | yes (28.4.0) | 12 | Example on Windows with the package of the smoke runs: `lamctl run -- ./mvnw.cmd test` in PowerShell with Temurin 17.0.21.1, 8 tests passed, none skipped. Left before publishing: `NPM_TOKEN` and the tag |
