@@ -677,3 +677,8 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Status:** accepted
 **Context:** specs/04 §1 wants a warning when an image does not exist for the computer, and the documentation promised emulation. In the first smoke run on Apple silicon, `lamctl install azure-service-bus` was refused with `LAM_E_PLATFORM_UNSUPPORTED`, because SQL Server only exists for amd64.
 **Decision:** On `linux/arm64`, an image without a variant of its own is used in its `linux/amd64` variant. `install`, `pull` and `doctor` say so. Docker pulls and starts such an image by its digest without being told the platform; tried the other way round, with an arm64 image on amd64. An image that only exists for arm64 stays refused on amd64, where emulation is often missing. `lam.lock` keeps its format and records only what exists.
+
+### ADR-193 — The digest of a package ignores the order of dependencies
+**Status:** accepted
+**Context:** `pnpm pack` writes the packages of the workspace into `devDependencies` in a random order. Ten packs of the same build gave three different orders, so the digest of ADR-177 changed as well, and the gate could have refused a release although nothing differed.
+**Decision:** For the digest, the dependencies in `package.json` are sorted. Everything else still counts. The package itself is not changed. Digests shown by runs before this decision cannot be compared with later ones; the digest of a downloaded package can be calculated again.

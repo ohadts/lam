@@ -23,6 +23,7 @@ import {
   problemsOf,
 } from "../../scripts/release/gate.js";
 import { indexProblems } from "../../scripts/release/index-check.js";
+import { packageDigest } from "../../scripts/release/package.js";
 
 const read = (path: string) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
 const json = (path: string) =>
@@ -298,6 +299,25 @@ describe("AC-12.14: the gate", () => {
     expect(stderr).toContain("- AC-03.4 has no test that passed");
     expect(exitCode).toBe(1);
   });
+});
+
+it("AC-12.14: the digest of a package ignores only the order of its dependencies", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "lam-digest-"));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  let count = 0;
+  const digest = async (devDependencies: Record<string, string>, code = "1") => {
+    const path = join(dir, `${count++}.tgz`);
+    await writeTarGz(path, [
+      { name: "package/package.json", content: Buffer.from(JSON.stringify({ devDependencies })) },
+      { name: "package/dist/cli.js", content: Buffer.from(code) },
+    ]);
+    return packageDigest(path);
+  };
+  const first = await digest({ a: "1", b: "2" });
+  expect(await digest({ b: "2", a: "1" })).toBe(first);
+  expect(await digest({ a: "1", b: "3" })).not.toBe(first);
+  expect(await digest({ a: "1" })).not.toBe(first);
+  expect(await digest({ a: "1", b: "2" }, "2")).not.toBe(first);
 });
 
 describe("AC-12.15: the index of built-in assets", () => {

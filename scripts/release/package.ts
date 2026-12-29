@@ -31,9 +31,24 @@ export async function packageFiles(path: string): Promise<PackageFiles> {
 
 const sha256 = (data: string | Buffer): string => createHash("sha256").update(data).digest("hex");
 
+/** `pnpm pack` writes the packages of the workspace in another order each time. It means nothing. */
+function withSortedDependencies(manifest: Buffer): string {
+  return JSON.stringify(JSON.parse(manifest.toString("utf8")), (key, value: unknown) =>
+    /dependencies$/i.test(key) &&
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : value,
+  );
+}
+
 /** Depends on names and contents only: packing the same files twice gives different archives. */
 export async function packageDigest(path: string): Promise<string> {
-  const files = [...(await packageFiles(path))].map(([name, data]) => `${name} ${sha256(data)}\n`);
+  const files = [...(await packageFiles(path))].map(
+    ([name, data]) =>
+      `${name} ${sha256(name === "package.json" ? withSortedDependencies(data) : data)}\n`,
+  );
   return `sha256:${sha256(files.sort().join(""))}`;
 }
 
