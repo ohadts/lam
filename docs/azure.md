@@ -32,12 +32,12 @@ env:
 
 Every parameter and output is described in the README of the asset, see `lamctl info <asset>`.
 
-| Asset               | Docker memory | ARM (Apple silicon)                     | Keeps data after `lamctl down` |
-| ------------------- | ------------- | --------------------------------------- | ------------------------------ |
-| `azurite`           | any           | yes                                     | yes                            |
-| `azure-service-bus` | 4 GB          | no, because SQL Server has no ARM image | no                             |
-| `azure-event-hubs`  | 2 GB          | yes                                     | no                             |
-| `azure-cosmos`      | 3 GB          | yes                                     | yes                            |
+| Asset               | Docker memory | ARM (Apple silicon) | Keeps data after `lamctl down` |
+| ------------------- | ------------- | ------------------- | ------------------------------ |
+| `azurite`           | any           | yes                 | yes                            |
+| `azure-service-bus` | 4 GB          | emulated, slower    | no                             |
+| `azure-event-hubs`  | 2 GB          | yes                 | no                             |
+| `azure-cosmos`      | 3 GB          | yes                 | yes                            |
 
 lamctl warns when Docker has less memory.
 

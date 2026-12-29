@@ -36,6 +36,7 @@ import {
   verifyLock,
   withProjectLock,
   writeBundle,
+  variantFor,
 } from "@lam/core";
 import { confirm } from "../confirm.js";
 import {
@@ -97,14 +98,21 @@ async function prepareProject(
     images.set(helper.digest, { ...helper, platform: target });
     for (const instance of names) {
       for (const { ref, digests } of Object.values(result.lock.assets[instance]!.images)) {
-        const digest = digests[target];
-        if (digest === undefined) unsupported.push({ instance, image: ref, platform: target });
-        else images.set(digest, { ref, digest, platform: target });
+        if (digests[target] === undefined) {
+          unsupported.push({ instance, image: ref, platform: target });
+        }
+        const variant = variantFor(digests, target);
+        if (variant) images.set(variant.digest, { ref, ...variant });
       }
     }
   }
   for (const { instance, image, platform: missing } of unsupported) {
-    reporter.warn(`${instance}: ${image} does not exist for ${missing} and is left out`);
+    const variant = variantFor(
+      Object.values(result.lock.assets[instance]!.images).find(({ ref }) => ref === image)!.digests,
+      missing,
+    );
+    const outcome = variant ? "Docker emulates it there" : "it is left out";
+    reporter.warn(`${instance}: ${image} does not exist for ${missing}; ${outcome}`);
   }
   const { runtime, gate } = toolbox;
   const tools = { runtime, gate, emit: eventPrinter(reporter) };
@@ -292,7 +300,7 @@ export async function cacheLoad(context: Context, file: string | undefined): Pro
     const wanted = new Map<string, string>([[helperImage(platform).digest, HELPER_IMAGE.ref]]);
     for (const name of names) {
       for (const { ref, digests } of Object.values(result.lock.assets[name]!.images)) {
-        wanted.set(digests[platform]!, ref);
+        wanted.set(variantFor(digests, platform)!.digest, ref);
       }
     }
     const archives: { path: string; record: ImageRecord }[] = [];

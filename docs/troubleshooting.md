@@ -27,7 +27,9 @@ lamctl logs db --tail 100
 ```
 
 - The first start of a big image can take longer than the limit: `lamctl up --wait-timeout 5m`.
-- On Apple computers with ARM processors, images that only exist for Intel are emulated and slow.
+- On computers with ARM processors, images that only exist for Intel are emulated and slow. On a Mac, keep
+  Rosetta switched on in the settings of Docker Desktop. A Linux computer may need emulation to be installed
+  first; without it, the logs of the container say `exec format error`.
 - If the log speaks of memory, give Docker more. `lamctl doctor` knows how much the assets want.
 
 What was started stays, so that you can look at it. The next `lamctl up` goes on from there.

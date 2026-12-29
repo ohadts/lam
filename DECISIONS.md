@@ -672,3 +672,8 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Context:** specs/06 §2 asks for `macos-latest`. Jobs for it fail on GitHub while they wait for a runner. The owner registered a macOS (ARM64) runner of their own.
 **Decision:** The matrix uses `self-hosted` in place of `macos-latest`. Ubuntu and Windows stay on GitHub's runners.
 **Consequences:** macOS jobs, and so a release, wait while that computer is offline. The repository is public, so workflows of pull requests from forks must need approval for all external contributors.
+
+### ADR-192 — Images for Intel on ARM computers
+**Status:** accepted
+**Context:** specs/04 §1 wants a warning when an image does not exist for the computer, and the documentation promised emulation. In the first smoke run on Apple silicon, `lamctl install azure-service-bus` was refused with `LAM_E_PLATFORM_UNSUPPORTED`, because SQL Server only exists for amd64.
+**Decision:** On `linux/arm64`, an image without a variant of its own is used in its `linux/amd64` variant. `install`, `pull` and `doctor` say so. Docker pulls and starts such an image by its digest without being told the platform; tried the other way round, with an arm64 image on amd64. An image that only exists for arm64 stays refused on amd64, where emulation is often missing. `lam.lock` keeps its format and records only what exists.

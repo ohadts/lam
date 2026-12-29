@@ -92,7 +92,8 @@ None. The emulator loses all messages when it stops.
 ## Gotchas
 
 - Docker should have at least 4 GB of memory. lamctl warns when it has less.
-- There are no images for ARM, because SQL Server has none.
+- SQL Server has no image for ARM, so Docker emulates it there, which is slower. On Macs with Apple
+  silicon, keep Rosetta switched on in the settings of Docker Desktop.
 - At most 50 queues and topics together. There is one namespace, `sbemulatorns`.
 - Libraries that create queues themselves need `adminConnectionString`. What they create is gone after
   a restart.

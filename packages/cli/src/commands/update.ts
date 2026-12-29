@@ -10,6 +10,7 @@ import {
   renderLock,
   suggestionHint,
   withProjectLock,
+  variantFor,
 } from "@lam/core";
 import { confirm } from "../confirm.js";
 import {
@@ -106,7 +107,11 @@ export async function update(
       if (before && !hasChanged(before, entry)) return [];
       for (const [service, { ref, digests }] of Object.entries(entry.images)) {
         const old = before?.images[service];
-        if (old?.ref !== ref || old.digests[platform] === digests[platform]) continue;
+        if (
+          old?.ref !== ref ||
+          variantFor(old.digests, platform)?.digest === variantFor(digests, platform)?.digest
+        )
+          continue;
         reporter.notice(`${name}: ${ref} has a newer build`);
       }
       return [name];

@@ -24,6 +24,7 @@ import { type ApiDescription, type LockedSpec, isUrl } from "./api-descriptions.
 import type { ManifestCache } from "./manifest-cache.js";
 import type { Resolver } from "./resolver.js";
 import type { ImageMetadataSource } from "./sources.js";
+import { variantFor } from "./platform.js";
 
 const DEFAULT_PLATFORMS = ["linux/amd64", "linux/arm64"];
 
@@ -140,7 +141,7 @@ export async function lockProject(input: LockInput): Promise<LockResult> {
       const existing = own[service]?.ref === ref ? own[service] : pins.get(ref);
       let image = existing;
       const renew = isRefreshed(name) && !current.has(ref);
-      if (renew || !image?.digests[platform]) {
+      if (renew || !image || !variantFor(image.digests, platform)) {
         const found = await gate.request(
           `look up the image ${ref}`,
           ({ signal }) => images.resolve(ref, signal),
@@ -250,7 +251,9 @@ export async function verifyLock(input: Omit<LockInput, "images" | "gate">): Pro
       const actual = Object.entries(entry.images).map(([service, { ref }]) => `${service}=${ref}`);
       if (expected.sort().join() !== actual.sort().join()) {
         problems.push(`${name}: its images are not locked completely`);
-      } else if (Object.values(entry.images).some(({ digests }) => !digests[platform])) {
+      } else if (
+        Object.values(entry.images).some(({ digests }) => !variantFor(digests, platform))
+      ) {
         problems.push(`${name}: has no image locked for ${platform}`);
       }
     }
@@ -419,7 +422,7 @@ function sameBuiltin(entry: LockEntry, use: string): boolean {
 }
 
 function requirePlatform(image: LockEntry["images"][string], platform: string, name: string): void {
-  if (image.digests[platform]) return;
+  if (variantFor(image.digests, platform)) return;
   const available = Object.keys(image.digests);
   throw new LamError(
     "LAM_E_PLATFORM_UNSUPPORTED",

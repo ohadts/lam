@@ -121,16 +121,30 @@ describe("AC-02.15: image pins", () => {
 
   it("rejects a platform the image does not support", async () => {
     const space = await workspace();
-    space.images.platforms = ["linux/amd64"];
-    space.platform = "linux/arm64";
+    space.images.platforms = ["linux/arm64"];
     await expect(lockProject(space.input(PROJECT))).rejects.toMatchObject({
       code: "LAM_E_PLATFORM_UNSUPPORTED",
-      hint: "it supports linux/amd64",
+      hint: "it supports linux/arm64",
     });
-    space.platform = "linux/amd64";
-    const { lock } = await lockProject(space.input(PROJECT));
     space.platform = "linux/arm64";
-    await expect(verifyLock(space.input(PROJECT, lock))).rejects.toThrow("linux/arm64");
+    const { lock } = await lockProject(space.input(PROJECT));
+    space.platform = "linux/amd64";
+    await expect(verifyLock(space.input(PROJECT, lock))).rejects.toThrow("linux/amd64");
+  });
+
+  it("uses an image for Intel on ARM when there is no other, and looks it up once", async () => {
+    const space = await workspace();
+    space.images.platforms = ["linux/amd64"];
+    space.platform = "linux/arm64";
+    const { lock } = await lockProject(space.input(PROJECT));
+    const { digests } = lock.assets.main!.images.main!;
+    expect(Object.keys(digests)).toEqual(["linux/amd64"]);
+    space.images.calls.length = 0;
+    expect((await lockProject(space.input(PROJECT, lock))).lock).toEqual(lock);
+    expect(space.images.calls).toEqual([]);
+    await expect(verifyLock(space.input(PROJECT, lock))).resolves.toBeDefined();
+    const { plan } = await space.plan(PROJECT, { targets: ["main"] });
+    expect(plan.instances[0]!.services[0]!.image.digest).toBe(digests["linux/amd64"]);
   });
 
   it("keeps existing pins when the tag moves, also for further instances", async () => {

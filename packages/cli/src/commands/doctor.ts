@@ -18,6 +18,8 @@ import {
   verifyLock,
   EXIT,
   ERROR_CODES,
+  emulatedImages,
+  variantFor,
 } from "@lam/core";
 import {
   type Context,
@@ -194,6 +196,14 @@ async function checkProject(
   if (!info) return;
 
   checkMemory(locked, names, info, report);
+  const emulated = emulatedImages(locked.lock, names, info.platform);
+  if (emulated.length > 0) {
+    warn(
+      "emulation",
+      `no variant for ${info.platform}, so Docker emulates: ${emulated.join(", ")}`,
+      "nothing to do, but expect a slower start; on a Mac, use Rosetta in the settings of Docker Desktop",
+    );
+  }
   await checkImages(toolbox, locked, names, info, report);
   const { observed } = await inspectProject(context, project, toolbox.runtime, { preview: true });
   const pinsWork = await checkPorts(context, toolbox, locked, names, observed, report);
@@ -240,7 +250,7 @@ async function checkImages(
   const wanted = new Map<string, string>();
   for (const name of names) {
     for (const { ref, digests } of Object.values(lock.assets[name]!.images)) {
-      wanted.set(digests[platform]!, ref);
+      wanted.set(variantFor(digests, platform)!.digest, ref);
     }
   }
   const helper = HELPER_IMAGE.digests[platform];

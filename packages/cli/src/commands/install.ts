@@ -23,6 +23,8 @@ import {
   withProviders,
   withProjectLock,
   writeFileAtomic,
+  emulatedImages,
+  variantFor,
 } from "@lam/core";
 import {
   type Context,
@@ -202,9 +204,15 @@ export async function fetchImages(
   const wanted = names.flatMap((name) =>
     Object.entries(locked.assets[name]!.images).map(([service, { ref, digests }]) => ({
       key: `${name}/${service}`,
-      image: { ref, digest: digests[platform]! },
+      image: { ref, digest: variantFor(digests, platform)!.digest },
     })),
   );
+  const emulated = emulatedImages(locked, names, platform);
+  if (emulated.length > 0) {
+    reporter.warn(
+      `Docker emulates these images, because they do not exist for ${platform}, which is slower: ${emulated.join(", ")}`,
+    );
+  }
   await ensureImages({ runtime, gate, emit: eventPrinter(reporter) }, wanted);
 }
 

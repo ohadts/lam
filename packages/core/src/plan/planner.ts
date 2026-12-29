@@ -20,6 +20,7 @@ import type { GlobalConfig } from "../schema/machine-files.js";
 import { evaluateOutputs, outputsScope } from "../interpolation/outputs.js";
 import { referencesIn, stringsIn } from "../interpolation/references.js";
 import type { ResolvedInstance, ResolvedInstances } from "../resolve/lock.js";
+import { variantFor } from "../resolve/platform.js";
 import type { AssetSpec, ServiceDefinition } from "../schema/asset-manifest.js";
 import { parseDuration } from "../schema/common.js";
 import type { EnvFormat, ProjectFile } from "../schema/project-file.js";
@@ -479,7 +480,7 @@ function planService(input: {
   const { platform, hostPortOf } = input;
   const key = `${name}/${service}`;
   const image = resolved.images[service];
-  const digest = image?.digests[platform];
+  const digest = image && variantFor(image.digests, platform)?.digest;
   if (!image || !digest) {
     throw new LamError(
       "LAM_E_PLATFORM_UNSUPPORTED",

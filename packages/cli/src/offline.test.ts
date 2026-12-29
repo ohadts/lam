@@ -161,6 +161,27 @@ describe("lamctl pull", () => {
     expect(asked).toBe(1);
   });
 
+  it("prepares a Mac with an image that only exists for Intel, and says so", async () => {
+    const box = await project();
+    box.runtime.platform = "linux/arm64";
+    await box.write("api.lam.yaml", asset("api", "  platforms: [linux/amd64]\n"));
+    expect((await box.ok("install")).stderr).toContain(
+      "do not exist for linux/arm64, which is slower: api (example/api:1)",
+    );
+    await box.ok("pull");
+    clear(box);
+    await box.ok("up", "--offline");
+    expect(pulls(box)).toEqual([]);
+    expect([...box.runtime.usedImages.values()]).toContain(
+      `example/api:1@${digestOf("example/api:1")}`,
+    );
+    const doctor = await box.lam(["doctor", "--json"]);
+    const { checks } = JSON.parse(doctor.stdout) as { checks: { id: string; status: string }[] };
+    expect(checks.filter(({ status }) => status !== "pass").map(({ id }) => id)).toEqual([
+      "emulation",
+    ]);
+  });
+
   it("AC-09.9: gets images for both processors, and names what does not exist", async () => {
     const box = await project();
     await box.write("api.lam.yaml", asset("api", "  platforms: [linux/amd64]\n"));
@@ -175,7 +196,9 @@ describe("lamctl pull", () => {
     expect(result.unsupported).toEqual([
       { instance: "api", image: "example/api:1", platform: "linux/arm64" },
     ]);
-    expect(stderr).toContain("api: example/api:1 does not exist for linux/arm64");
+    expect(stderr).toContain(
+      "api: example/api:1 does not exist for linux/arm64; Docker emulates it there",
+    );
     for (const ref of ["busybox:1.37", "example/bus:1", "example/store:1"]) {
       for (const platform of ["linux/amd64", "linux/arm64"]) {
         expect(box.runtime.localImages).toContain(`${ref}@${digestOf(ref, platform)}`);
@@ -574,6 +597,19 @@ spec:
         (name) => `example/${name}:1@${digestOf(`example/${name}:1`)}`,
       ),
     );
+
+    // On a Mac, the image that only exists for Intel is emulated.
+    const arm = await otherComputer(shop);
+    arm.runtime.platform = "linux/arm64";
+    await arm.ok("bundle", "load", join(shop.root, "all.tar"));
+    await arm.ok("up", "--offline");
+    expect([...arm.runtime.usedImages.values()].sort()).toEqual([
+      ...["api", "bus"].map(
+        (name) => `example/${name}:1@${digestOf(`example/${name}:1`, "linux/arm64")}`,
+      ),
+      `example/rates:1@${digestOf("example/rates:1")}`,
+      `example/store:1@${digestOf("example/store:1", "linux/arm64")}`,
+    ]);
 
     // The same file on a Mac, for a project that supports it.
     await box.ok("bundle", "--all-platforms", "-o", "../made/all.tar");

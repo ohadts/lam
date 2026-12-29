@@ -20,6 +20,7 @@ import type { LockFile } from "../schema/machine-files.js";
 import { finishTemporary, retryTransient, temporaryPath, writeFileAtomic } from "../util/atomic.js";
 import { digestBytes, digestData } from "../util/digest.js";
 import { type TarSource, readTar, writeTar } from "../util/tar.js";
+import { variantFor } from "../resolve/platform.js";
 import { type ImageRecord, ImageRecordSchema, mismatch } from "./image-archive.js";
 import { type ImageTools, type WantedImage, archiveImage, hexOf } from "./image-cache.js";
 
@@ -294,10 +295,16 @@ export function bundledImages(
       { hint: "create it with lamctl bundle --all-platforms" },
     );
   }
-  const own = images.filter((image) => image.platform === platform);
+  const wanted = new Set(
+    entries.flatMap((entry) =>
+      Object.values(entry.images).map(({ digests }) => variantFor(digests, platform)?.digest),
+    ),
+  );
+  const own = images.filter((image) => image.platform === platform || wanted.has(image.digest));
   for (const name of names) {
     for (const { ref, digests } of Object.values(lock.assets[name]!.images)) {
-      if (own.some(({ digest }) => digest === digests[platform])) continue;
+      const needed = variantFor(digests, platform)?.digest;
+      if (own.some(({ digest }) => digest === needed)) continue;
       throw invalid(`the image ${ref} for ${name} is missing`);
     }
   }

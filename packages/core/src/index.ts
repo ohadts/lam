@@ -101,6 +101,7 @@ export {
   renderLock,
   verifyLock,
 } from "./resolve/lock.js";
+export { emulatedImages, variantFor } from "./resolve/platform.js";
 export { applyVersionShortcut, imageReferences, instanceParameters } from "./resolve/instance.js";
 export {
   type GeneratorContext,
