@@ -23,14 +23,13 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 09 | Offline mode | done | 2412ed3 | All ACs pass with Docker 28.4.0 on Windows; the isolated tests run in nested Linux machines with both image stores (amd64) |
 | 10 | Custom assets & registries | done | b41fdd2 | All ACs pass with Docker 28.4.0; the message step since 2026-12-26 |
 | 11 | DX polish | done | 9f456bb | All ACs pass with Docker 28.4.0; first `lam up` of the example with cached images: 18.0 s (limit 60 s), in a nested Linux machine on Windows, not yet on the CI runner |
-| 12 | Release v1.0.0 | done (human-pending) | 342302b | Open: AC-12.6 (four smoke runs by a person). Publishing is blocked until then |
+| 12 | Release v1.0.0 | done | 342302b | All ACs pass; the four smoke runs were done on 2026-12-29. Not published yet |
 
 ## Docker-pending items
 <!-- e.g. AC-03.4, AC-03.5 — written but not yet run against real Docker -->
 - None. All suites passed on 2026-12-26 (Docker 28.4.0).
 
 ## Human-required items
-- AC-12.6: smoke run on Linux; macOS (Apple Silicon), PowerShell and cmd are done (`SMOKE.md`, `docs/smoke-results/1.0.0.md`)
 - Before a release, on Windows: `lamctl run -- ./mvnw.cmd test` in `examples/` with JDK 17 or later
 - npm: the package is called `lamctl` (ADR-184). Create a token and save it as `NPM_TOKEN`
 - GitHub: push, watch the first CI run, set the variable `LAM_ACCEPT_EULA` after reading the licences, switch on Pages
@@ -368,14 +367,14 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 - [x] Release checklist, smoke guide and results template, support matrix, roadmap, walkthrough of the example
 - [x] Negative security tests, power cuts with a restarted engine, next release with an older lock
 - [x] Tests of the Microsoft emulators
-- [ ] Smoke runs by a person, owner of the npm scope
+- [x] Smoke runs by a person; the name needs no npm scope (ADR-184)
 
 **Acceptance criteria:**
 - [x] AC-12.1 — `core/src/fuzz.test.ts`: 10,000 cases for each of 5 properties, with the unit tests
 - [x] AC-12.2, AC-12.3, AC-12.9 — `e2e/src/package.integration.test.ts`, `start-time.timed.test.ts` in `node:20-slim`: 14.5 MB with dependencies (limit 15), `lam --version` 195 ms (limit 300) (Linux container on Windows, not yet the Linux runner)
 - [x] AC-12.4, AC-12.8 — `tests/repo/release.test.ts`; coverage core 93.4 %, CLI 93.7 %
 - [x] AC-12.5 — `release.test.ts`, `ci-workflow.test.ts`; actionlint and `npm publish --dry-run` also run by hand. The workflow itself has never run on GitHub
-- [ ] AC-12.6 — the template exists (`release.test.ts`); macOS, PowerShell and cmd passed on 2026-12-29; **Linux is a pending human run**
+- [x] AC-12.6 — `docs/smoke-results/1.0.0.md`: Linux (in WSL 2), macOS, PowerShell and cmd passed on 2026-12-29, all with the same package
 - [x] AC-12.7 — nothing waits for Docker, a JDK, Maven or a licence. The CI runner has to do the same once (`LAM_ACCEPT_EULA`)
 - [x] AC-12.10 — `acceptance.integration.test.ts` with the package installed by npm: with Service Bus and next to seven other test files, 61 s to the first healthy start after 102 s of downloads (images from a local mirror), 181 s from `npm install` to green tests with Maven prepared
 - [x] AC-12.11 — `security.test.ts`, `core/src/state/snapshots.test.ts`, and the older ones listed under stages 05, 07, 08 and 09
@@ -427,3 +426,4 @@ The agent keeps this file current. Status values: `todo` · `in-progress` · `do
 | 2026-12-29 | yes (28.4.0) | 11, 12 | Smoke run in PowerShell: steps 1 to 16 as expected. Tab offered files, because Windows (Controlled folder access) refused to save the profile; the script itself completes. Documentation extended. Completion and step 17 confirmed afterwards: `pass` |
 | 2026-12-29 | yes (28.4.0) | 12 | Smoke run in cmd: every output as expected. The tester confirmed steps 12 and 14, which the output cannot show: `pass` |
 | 2026-12-29 | – | 12 | Smoke run on Linux (WSL, own engine) stopped at step 4, because the buildx plugin was missing; the message said so. Documentation extended. After 1.0.0: `lamctl doctor` should check buildx, and the order of ports in `lamctl status` should be stable |
+| 2026-12-29 | – | 12 | Linux smoke run passed after installing buildx: AC-12.6 and stage 12 closed. Left before publishing: the Maven wrapper on Windows with JDK 17, `NPM_TOKEN`, the tag |
