@@ -1,0 +1,129 @@
+Smoke run of lamctl 1.0.0 on Windows 11 in cmd, 2026-12-29.
+Copied from the terminal. The prompt is shortened to ">", and trailing spaces and empty lines before
+prompts are left out. Nothing else is changed. No question about licences appears, because it was
+answered on this computer in the run in PowerShell.
+
+>npm install --global lamctl-1.0.0.tgz
+
+added 40 packages in 2s
+
+18 packages are looking for funding
+  run `npm fund` for details
+>lamctl --version
+1.0.0
+>lamctl doctor
+there is no lam.yaml here, so only this computer is checked
+✔ runtime: Docker 28.4.0 runs containers for linux/amd64
+✔ clock: Docker and this computer agree about the time
+✔ disk: 948 GB are free
+>lamctl init
+✔ created lam.yaml for project lam-smoke-u-cmd
+Add your first asset with  lamctl install postgres
+>lamctl install postgres redis azure-service-bus http-mock
+✔ added postgres (postgres, manifest 1.0.0)
+✔ added redis (redis, manifest 1.0.0)
+✔ added azure-service-bus (azure-service-bus, manifest 1.0.0)
+✔ added http-mock (http-mock, manifest 1.0.0)
+>lamctl up
+starting postgres/main
+starting redis/main
+starting azure-service-bus/sql
+starting http-mock/main
+starting azure-service-bus/main
+✔ wrote .env.lam
+SERVICE                 STATE    HEALTH   PORTS                UPTIME
+azure-service-bus/main  running  healthy  amqp:5672 http:5300  8s
+azure-service-bus/sql   running  healthy  -                    17s
+http-mock/main          running  healthy  http:8089            17s
+postgres/main           running  healthy  postgres:5432        17s
+redis/main              running  healthy  redis:6379           17s
+
+Variables: .env.lam
+>lamctl run -- node -e "console.log(process.env.DATABASE_URL)"
+✔ everything is already running
+postgresql://lam:lam@127.0.0.1:5432/app
+>lamctl exec postgres -- psql -U lam -c "create table smoke (id int)"
+CREATE TABLE
+>lamctl snapshot postgres one
+✔ saved postgres as one (1.1 KB)
+>lamctl exec postgres -- psql -U lam -c "drop table smoke"
+DROP TABLE
+>lamctl restore postgres one
+Replace the data of postgres with the snapshot one?
+  delete postgres/data (lam-lam-smoke-u-cmd-d2b52f-postgres-data)
+[y/N] y
+stopping postgres/main
+loading the dump into postgres
+starting postgres/main
+✔ restored postgres from one
+>lamctl exec postgres -- psql -U lam -c "select * from smoke"
+ id
+----
+(0 rows)
+
+>lamctl status --watch
+>lamctl run -- node -e "setInterval(()=>{},1000)"
+✔ everything is already running
+^C
+>lamctl status
+SERVICE                 STATE    HEALTH   PORTS                UPTIME
+azure-service-bus/main  running  healthy  http:5300 amqp:5672  1m
+azure-service-bus/sql   running  healthy  -                    1m
+http-mock/main          running  healthy  http:8089            1m
+postgres/main           running  healthy  postgres:5432        50s
+redis/main              running  healthy  redis:6379           25s
+>lamctl pull
+✔ 6 images are ready for linux/amd64; lamctl up works offline now
+>lamctl down
+stopping azure-service-bus/main
+stopping azure-service-bus/sql
+stopping http-mock/main
+stopping postgres/main
+stopping redis/main
+✔ stopped azure-service-bus/main, azure-service-bus/sql, http-mock/main, postgres/main, redis/main; data is kept
+>lamctl up --offline
+starting postgres/main
+starting redis/main
+starting azure-service-bus/sql
+starting http-mock/main
+starting azure-service-bus/main
+SERVICE                 STATE    HEALTH   PORTS                UPTIME
+azure-service-bus/main  running  healthy  amqp:5672 http:5300  8s
+azure-service-bus/sql   running  healthy  -                    17s
+http-mock/main          running  healthy  http:8089            17s
+postgres/main           running  healthy  postgres:5432        17s
+redis/main              running  healthy  redis:6379           17s
+
+Variables: .env.lam
+>lamctl status
+SERVICE                 STATE    HEALTH   PORTS                UPTIME
+azure-service-bus/main  running  healthy  http:5300 amqp:5672  11s
+azure-service-bus/sql   running  healthy  -                    21s
+http-mock/main          running  healthy  http:8089            20s
+postgres/main           running  healthy  postgres:5432        20s
+redis/main              running  healthy  redis:6379           21s
+>lamctl uninstall postgres --purge
+Permanently delete this data?
+  postgres/data (lam-lam-smoke-u-cmd-d2b52f-postgres-data-05fea711)
+  snapshots of postgres: one
+[y/N] y
+stopping postgres/main
+✔ wrote .env.lam
+✔ removed postgres; its data is deleted
+>lamctl down --volumes
+Permanently delete this data?
+  redis/data (lam-lam-smoke-u-cmd-d2b52f-redis-data)
+[y/N] y
+stopping azure-service-bus/main
+stopping azure-service-bus/sql
+stopping http-mock/main
+stopping redis/main
+✔ stopped azure-service-bus/main, azure-service-bus/sql, http-mock/main, redis/main; deleted the data of redis/data
+>docker ps -a --filter label=dev.lam.project
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+>npm uninstall --global lamctl
+
+removed 40 packages in 575ms
+>lamctl status
+'lamctl' is not recognized as an internal or external command,
+operable program or batch file.
