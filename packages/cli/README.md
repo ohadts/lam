@@ -16,6 +16,7 @@ lamctl run -- npm start        # your application, with the addresses in its env
 
 You need Node.js 20.19 or later, and Docker with Compose 2.
 
+- [Website](https://ohadts.github.io/lam/)
 - [Getting started](https://github.com/ohadts/lam/blob/main/docs/getting-started.md)
 - [Commands](https://github.com/ohadts/lam/blob/main/docs/cli.md)
 - [Built-in assets](https://github.com/ohadts/lam/blob/main/docs/assets/index.md)

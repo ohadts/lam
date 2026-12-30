@@ -688,3 +688,9 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Context:** npm plans to end publishing with tokens that bypass two-factor authentication on 2027-02-28, and such a token can publish every package of its owner. Trusted publishing could only be set up once the package existed.
 **Decision:** The `publish` job identifies itself to npm with GitHub's OIDC token, from `release.yml` and the environment `npm`. It uses Node 24, whose npm is new enough; the package is still built with Node 22. The workflow publishes directly, not through npm's staged publishing: the gate has checked everything, and the environment can ask for an approval.
 **Consequences:** The publisher expires unless it publishes within two days, so it is set up right before the next release. Until then the change cannot be tried.
+
+### ADR-195 — A start page in front of the documentation
+**Status:** accepted
+**Context:** The site opened with the table of contents of the documentation. Visitors who do not know lamctl need to see first what it is, whom it is for and what it saves.
+**Decision:** `docs/public/index.html` is the start of the site, one HTML file without a build step or a new dependency. The documentation begins at `/docs`; the addresses of all other pages stay. The page loads its fonts from Google Fonts, which concerns visitors of the site only, not lamctl. A test checks its commands, its assets and its links.
+**Consequences:** The costs on the page are Azure list prices of 2026-12-30 and name that date. They have to be looked up again from time to time.

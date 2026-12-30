@@ -1,0 +1,1312 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>lamctl: your whole stack on your own computer</title>
+    <meta
+      name="description"
+      content="lamctl runs the databases, brokers, cloud emulators and third-party APIs your project needs on your own computer, connects your application to them, and works offline."
+    />
+    <meta property="og:title" content="lamctl: your whole stack on your own computer" />
+    <meta
+      property="og:description"
+      content="Databases, brokers, cloud emulators and third-party APIs, installed by name and working offline."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ohadts.github.io/lam/" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffd21f'/%3E%3Cpath d='M7 8h18v13h-5v4h-8v-4H7z' fill='%2314161c'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,400..800&family=Spline+Sans+Mono:wght@400;600&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --jacket: #ffd21f;
+        --ink: #14161c;
+        --slot: #272b36;
+        --dim: #b9bfcc;
+        --cable: #1739c9;
+        --soft: #4a4f5c;
+        --line: #d9dce3;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 16px;
+      }
+      body {
+        margin: 0;
+        background: #fff;
+        color: var(--ink);
+        font:
+          17px/1.55 Archivo,
+          "Segoe UI",
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd,
+      ul,
+      pre,
+      figure {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-weight: 800;
+        font-stretch: 88%;
+        line-height: 1.04;
+        letter-spacing: -0.015em;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(38px, 5.2vw, 64px);
+      }
+      h2 {
+        font-size: clamp(31px, 3.8vw, 48px);
+        max-width: 20ch;
+      }
+      h3 {
+        font-size: 22px;
+        line-height: 1.2;
+        font-weight: 700;
+      }
+      p {
+        max-width: 62ch;
+        text-wrap: pretty;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 3px;
+      }
+      code,
+      pre,
+      kbd {
+        font-family: "Spline Sans Mono", Consolas, monospace;
+        font-size: 0.88em;
+      }
+      pre {
+        overflow-x: auto;
+        background: var(--ink);
+        color: #fff;
+        border-radius: 10px;
+        padding: 20px 22px;
+        font-size: 14px;
+        line-height: 1.65;
+      }
+      pre b {
+        color: var(--jacket);
+        font-weight: 600;
+      }
+      pre i {
+        color: var(--dim);
+        font-style: normal;
+      }
+      :focus-visible {
+        outline: 3px solid var(--cable);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+      .band {
+        padding: clamp(56px, 7.5vw, 104px) max(5vw, 18px, calc(50vw - 620px));
+      }
+      .yellow {
+        background: var(--jacket);
+      }
+      .blue {
+        background: var(--cable);
+        color: #fff;
+      }
+      .dark {
+        background: var(--ink);
+        color: #fff;
+      }
+      .yellow :focus-visible,
+      .blue :focus-visible,
+      .dark :focus-visible {
+        outline-color: currentColor;
+      }
+      .lead {
+        font-size: clamp(18px, 1.6vw, 20px);
+        margin-top: 18px;
+      }
+
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 26px;
+        padding: 14px max(5vw, 18px, calc(50vw - 620px));
+        background: var(--jacket);
+      }
+      nav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      nav a:hover {
+        text-decoration: underline;
+      }
+      nav a:first-child {
+        font-weight: 800;
+        font-size: 22px;
+        margin-right: auto;
+      }
+
+      .hero {
+        padding-top: clamp(24px, 4vw, 56px);
+        padding-bottom: clamp(36px, 4vw, 60px);
+        display: grid;
+        grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+        gap: clamp(32px, 5vw, 76px);
+        align-items: center;
+      }
+      .install {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 30px;
+        background: var(--ink);
+        color: #fff;
+        border-radius: 10px;
+        padding: 6px 6px 6px 20px;
+        max-width: 440px;
+      }
+      .install code {
+        flex: 1;
+        font-size: 16px;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+      button {
+        font:
+          600 16px Archivo,
+          "Segoe UI",
+          sans-serif;
+        min-height: 44px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 7px;
+        cursor: pointer;
+        background: var(--jacket);
+        color: var(--ink);
+      }
+      button:hover {
+        background: #fff;
+      }
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 24px;
+        margin-top: 14px;
+        font-weight: 600;
+      }
+      .links a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+
+      .panel {
+        background: var(--ink);
+        color: #fff;
+        border-radius: 14px;
+        padding: 18px;
+        position: relative;
+        z-index: 1;
+      }
+      .panel header {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0 4px 12px;
+        font-weight: 700;
+      }
+      .panel header span {
+        font-weight: 400;
+        color: var(--dim);
+      }
+      .panel ul {
+        list-style: none;
+        padding: 0;
+        display: grid;
+        gap: 6px;
+      }
+      .panel li {
+        display: grid;
+        grid-template-columns: 12px minmax(0, 1fr) minmax(0, 1.25fr) auto;
+        gap: 12px;
+        align-items: center;
+        background: var(--slot);
+        border-radius: 6px;
+        padding: 8px 14px;
+        font-size: 16px;
+      }
+      .panel li::before {
+        content: "";
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--jacket);
+        box-shadow: 0 0 0 4px #ffd21f33;
+      }
+      .panel li span {
+        color: var(--dim);
+      }
+      .wire {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin-top: -14px;
+      }
+      .toggle {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 16px;
+        margin-top: 6px;
+      }
+      .toggle button {
+        background: var(--ink);
+        color: #fff;
+      }
+      .toggle button:hover {
+        background: var(--cable);
+      }
+      .toggle p {
+        flex: 1 1 220px;
+        font-size: 16px;
+      }
+
+      .steps {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+        gap: clamp(28px, 5vw, 72px);
+        margin-top: 44px;
+        align-items: start;
+      }
+      .steps dl {
+        display: grid;
+        gap: 24px;
+      }
+      dt {
+        font-weight: 700;
+      }
+      .steps dt code {
+        font-size: 18px;
+        font-weight: 600;
+      }
+      dd {
+        color: var(--soft);
+      }
+      .steps dd {
+        margin-top: 4px;
+      }
+      .note {
+        font-size: 15px;
+        margin-top: 12px;
+        color: var(--soft);
+      }
+      .yellow .note {
+        color: var(--ink);
+      }
+
+      .pair {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        gap: clamp(24px, 5vw, 72px);
+        align-items: center;
+        padding-block: clamp(28px, 4vw, 48px);
+        border-top: 2px solid var(--ink);
+      }
+      .pair:first-of-type {
+        margin-top: 44px;
+      }
+      .pair h3 {
+        font-size: clamp(24px, 2.4vw, 30px);
+        font-weight: 800;
+        font-stretch: 92%;
+        margin-bottom: 12px;
+      }
+      .pair p {
+        color: var(--soft);
+      }
+      .blue .cols {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        gap: clamp(28px, 5vw, 72px);
+        align-items: center;
+      }
+      .blue p + p {
+        margin-top: 14px;
+      }
+      .more {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 34px clamp(24px, 4vw, 56px);
+        margin-top: clamp(28px, 4vw, 48px);
+        padding-top: clamp(28px, 4vw, 48px);
+        border-top: 2px solid var(--ink);
+      }
+      .more dd {
+        margin-top: 4px;
+      }
+
+      .catalog {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 28px;
+        margin-top: 44px;
+      }
+      .catalog h3 {
+        font-size: 17px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid var(--jacket);
+        margin-bottom: 8px;
+      }
+      .catalog a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: 18px;
+        text-decoration: none;
+      }
+      .catalog a:hover {
+        color: var(--jacket);
+        text-decoration: underline;
+      }
+      .dark .after {
+        margin-top: 36px;
+        color: var(--dim);
+      }
+      .dark .after a {
+        color: #fff;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 44px;
+        font-size: 17px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 16px 28px 16px 0;
+        border-top: 1px solid var(--line);
+      }
+      thead th {
+        border: 0;
+        border-bottom: 2px solid var(--ink);
+        padding-top: 0;
+      }
+      tbody th {
+        font-weight: 700;
+        width: 25%;
+      }
+      td:nth-child(2) {
+        color: var(--soft);
+        width: 35%;
+      }
+
+      .cost {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        gap: clamp(28px, 5vw, 72px);
+        margin-top: 44px;
+        align-items: start;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0;
+      }
+      legend {
+        font-weight: 700;
+        padding: 0;
+        margin-bottom: 6px;
+      }
+      .pick {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 46px;
+        border-top: 1px solid #14161c40;
+        cursor: pointer;
+      }
+      .pick input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--ink);
+        margin: 0;
+      }
+      .pick output {
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .nums {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 22px;
+        align-items: end;
+      }
+      .nums label {
+        font-size: 15px;
+        line-height: 1.3;
+        font-weight: 600;
+      }
+      .nums input {
+        display: block;
+        width: 100%;
+        height: 48px;
+        margin-top: 6px;
+        padding: 0 12px;
+        font:
+          600 18px Archivo,
+          sans-serif;
+        border: 2px solid var(--ink);
+        border-radius: 7px;
+        background: #fff;
+        color: var(--ink);
+      }
+      .result {
+        background: var(--ink);
+        color: #fff;
+        border-radius: 14px;
+        padding: clamp(24px, 3vw, 38px);
+      }
+      .result strong {
+        display: block;
+        font-size: clamp(48px, 6vw, 80px);
+        line-height: 1;
+        font-weight: 800;
+        font-stretch: 85%;
+        color: var(--jacket);
+        font-variant-numeric: tabular-nums;
+        margin-bottom: 10px;
+      }
+      .result p + p {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid #ffffff30;
+      }
+      .fine {
+        margin-top: 30px;
+        font-size: 15px;
+        max-width: 90ch;
+      }
+
+      .who {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 36px clamp(28px, 5vw, 72px);
+        margin-top: 44px;
+      }
+      .who p {
+        color: var(--soft);
+        margin-top: 8px;
+      }
+      .not {
+        margin-top: 56px;
+        padding: clamp(22px, 3vw, 36px);
+        background: #eef0f4;
+        border-radius: 14px;
+      }
+      .not ul {
+        padding-left: 20px;
+        margin-top: 12px;
+        display: grid;
+        gap: 8px;
+        max-width: 80ch;
+      }
+      details {
+        border-top: 1px solid var(--line);
+      }
+      details:last-of-type {
+        border-bottom: 1px solid var(--line);
+      }
+      .faq {
+        margin-top: 36px;
+      }
+      summary {
+        padding: 16px 0;
+        font-weight: 700;
+        font-size: 19px;
+        cursor: pointer;
+      }
+      details p {
+        padding: 0 0 20px;
+        color: var(--soft);
+      }
+      .end {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 36px;
+        align-items: end;
+      }
+      .end .links {
+        margin: 0;
+      }
+      @media (max-width: 1000px) {
+        .catalog {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .more {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 820px) {
+        .hero,
+        .steps,
+        .pair,
+        .blue .cols,
+        .cost,
+        .end {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        nav a:first-child {
+          flex-basis: 100%;
+        }
+        thead {
+          position: absolute;
+          clip-path: inset(50%);
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+        tbody tr {
+          display: block;
+          padding: 18px 0;
+          border-top: 1px solid var(--line);
+        }
+        tbody th,
+        tbody td,
+        td:nth-child(2) {
+          display: block;
+          width: auto;
+          border: 0;
+          padding: 0;
+        }
+        tbody td {
+          margin-top: 8px;
+        }
+        tbody td::before {
+          content: attr(data-l);
+          display: block;
+          font-size: 14px;
+          font-weight: 700;
+          color: var(--ink);
+        }
+      }
+      @media (max-width: 560px) {
+        .catalog {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .more,
+        .who {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .panel {
+          padding: 12px;
+        }
+        .panel li {
+          padding: 8px 10px;
+          gap: 9px;
+          font-size: 15px;
+        }
+        .nums {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        pre {
+          font-size: 13px;
+          padding: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+      dd code,
+      p code {
+        white-space: nowrap;
+      }
+      .pick output {
+        flex: none;
+      }
+      @media (max-width: 560px) {
+        nav {
+          column-gap: 18px;
+        }
+        .install {
+          padding-left: 14px;
+        }
+        .install code {
+          font-size: 14px;
+          letter-spacing: -0.03em;
+        }
+        .install button {
+          padding: 0 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Main">
+      <a href="./">lamctl</a><a href="#features">Features</a><a href="#compare">Compare</a
+      ><a href="#cost">Cost</a><a href="./docs">Docs</a
+      ><a href="https://github.com/ohadts/lam">GitHub</a>
+    </nav>
+
+    <main>
+      <section class="band yellow hero">
+        <div>
+          <h1>Run everything your app depends on, on your own computer</h1>
+          <p class="lead">
+            lamctl starts the databases, brokers, cloud emulators and third-party APIs your service
+            needs. It hands your app the addresses, and keeps working when the network is gone.
+          </p>
+          <div class="install">
+            <code id="cmd">npm install --global lamctl</code
+            ><button id="copy" type="button">Copy</button>
+          </div>
+          <div class="links">
+            <a href="./getting-started">Get started</a
+            ><a href="https://github.com/ohadts/lam/tree/main/examples">See an example project</a>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <header>orders-service <span id="net">network unplugged</span></header>
+            <ul>
+              <li>db <span>PostgreSQL</span> healthy</li>
+              <li>cache <span>Redis</span> healthy</li>
+              <li>bus <span>Azure Service Bus</span> healthy</li>
+              <li>storage <span>Azure Storage</span> healthy</li>
+              <li>payments-api <span>Recorded API</span> healthy</li>
+              <li>legacy-crm <span>Your own asset</span> healthy</li>
+            </ul>
+          </div>
+          <svg class="wire" viewBox="0 0 560 170" aria-hidden="true">
+            <rect
+              x="452"
+              y="50"
+              width="92"
+              height="96"
+              rx="8"
+              fill="#fff"
+              stroke="#14161c"
+              stroke-width="3"
+            />
+            <path d="M474 78h48v34h-12v10h-24v-10h-12z" fill="#14161c" />
+            <text x="498" y="165" text-anchor="middle" font-size="16" fill="#14161c">internet</text>
+            <path id="w1" fill="none" stroke="#1739c9" stroke-width="15" stroke-linecap="round" />
+            <path
+              id="w2"
+              fill="none"
+              stroke="#5c7cff"
+              stroke-width="4"
+              stroke-linecap="round"
+              transform="translate(0 -4)"
+            />
+            <g id="plug">
+              <path d="M0-13h32v26H0z" fill="#1739c9" />
+              <rect
+                x="30"
+                y="-18"
+                width="54"
+                height="36"
+                rx="4"
+                fill="#fff"
+                stroke="#14161c"
+                stroke-width="3"
+              />
+              <path d="M66-9h17M66-3h17M66 3h17M66 9h17" stroke="#c98a00" stroke-width="3" />
+              <path
+                d="M62-18l-24-9v9"
+                fill="#fff"
+                stroke="#14161c"
+                stroke-width="3"
+                stroke-linejoin="round"
+              />
+            </g>
+          </svg>
+          <div class="toggle">
+            <button id="cable" type="button">Plug it back in</button>
+            <p id="said" aria-live="polite">The cable is out. Nothing above noticed.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="how">
+        <h2>From an empty folder to a running stack</h2>
+        <p class="lead">
+          It works the way npm does for code: name what you need, commit the file, and everyone gets
+          the same thing.
+        </p>
+        <div class="steps">
+          <dl>
+            <div>
+              <dt><code>lamctl init</code></dt>
+              <dd>
+                Creates <code>lam.yaml</code>. With <code>--interactive</code>, it reads your
+                existing project and suggests what to install.
+              </dd>
+            </div>
+            <div>
+              <dt><code>lamctl install postgres redis</code></dt>
+              <dd>
+                Adds assets by name, and pins their images by digest in <code>lam.lock</code>.
+              </dd>
+            </div>
+            <div>
+              <dt><code>lamctl up</code></dt>
+              <dd>Starts them and waits until each one can really be used.</dd>
+            </div>
+            <div>
+              <dt><code>lamctl run -- npm start</code></dt>
+              <dd>
+                Starts your app with <code>DATABASE_URL</code>, <code>REDIS_URL</code> and the rest
+                already set.
+              </dd>
+            </div>
+          </dl>
+          <div>
+            <pre tabindex="0" aria-label="Terminal output of lamctl up"><i>%</i> <b>lamctl up</b>
+starting postgres/main
+starting redis/main
+starting azure-service-bus/sql
+starting http-mock/main
+starting azure-service-bus/main
+✔ wrote .env.lam
+<i>SERVICE                 HEALTH   PORTS                UPTIME</i>
+azure-service-bus/main  healthy  amqp:5672 http:5300  7s
+azure-service-bus/sql   healthy  -                    13s
+http-mock/main          healthy  http:8089            13s
+postgres/main           healthy  postgres:5432        13s
+redis/main              healthy  redis:6379           13s
+
+<i>%</i> <b>lamctl run -- node -e "console.log(process.env.DATABASE_URL)"</b>
+✔ everything is already running
+postgresql://lam:lam@127.0.0.1:5432/app</pre>
+            <p class="note">
+              From the
+              <a href="https://github.com/ohadts/lam/blob/main/docs/smoke-results/1.0.0-macos.txt"
+                >recorded test run</a
+              >
+              of 1.0.0 on an Apple M4, with the images already downloaded. One table column is left
+              out.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band blue">
+        <div class="cols">
+          <div>
+            <h2>Record someone else’s API once, then stop depending on it</h2>
+            <p class="lead">
+              Payment sandboxes are often slow, shared and online only. Mocks written by hand drift
+              from the real thing.
+            </p>
+            <p>
+              Point lamctl at the real API and use your app as usual. It saves the answers as files
+              you can review and commit. Fields that look like passwords, tokens or keys are
+              redacted before anything is written.
+            </p>
+            <p>
+              When a request doesn’t match, you see which field was different. No recording yet?
+              Start from an <a href="./assets/openapi-mock">OpenAPI description</a>.
+            </p>
+          </div>
+          <pre
+            tabindex="0"
+            aria-label="Recording and replaying an API"
+          ><b>lamctl mock record payments-api</b>
+<i># use your app; the real API answers</i>
+<b>lamctl mock replay payments-api</b>
+<i># from now on, the recording answers</i>
+
+<b>lamctl mock requests payments-api --unmatched</b>
+<i>TIME      METHOD  URL                       STATUS</i>
+10:42:07  POST    /v1/charges?currency=USD  404
+
+POST /v1/charges?currency=USD
+  closest stub: create a charge
+  query.currency: expected EUR, got USD
+  body.$.amount: expected 5, got 7</pre>
+        </div>
+      </section>
+
+      <section class="band" id="features">
+        <h2>The parts you would otherwise build yourself</h2>
+        <div class="pair">
+          <div>
+            <h3>Connection settings in your app’s format</h3>
+            <p>
+              Environment variables work for any program. Spring Boot and .NET get a file in their
+              own format. If port 5432 is taken, lamctl picks another one and your app is told about
+              it.
+            </p>
+          </div>
+          <pre tabindex="0" aria-label="Output settings in lam.yaml"><b>env:</b>
+  outputs:
+    - format: dotenv
+      path: .env.lam
+    - format: spring-yaml
+      path: src/main/resources/application-lam.yml</pre>
+        </div>
+        <div class="pair">
+          <div>
+            <h3>Data you can afford to break</h3>
+            <p>
+              Seed a new database from SQL files. Save its state before a risky migration, and put
+              it back afterwards. The data stays when you stop the project.
+            </p>
+          </div>
+          <pre
+            tabindex="0"
+            aria-label="Snapshot commands"
+          ><b>lamctl snapshot db before-migration</b>
+<i># try the migration, regret it</i>
+<b>lamctl restore db before-migration</b>
+
+<i># or start again from the seed</i>
+<b>lamctl reset db</b></pre>
+        </div>
+        <div class="pair">
+          <div>
+            <h3>Azure without a subscription</h3>
+            <p>
+              Service Bus, Event Hubs, Storage and Cosmos DB run as emulators. List your queues,
+              topics and containers, and they exist when your app starts. lamctl asks you to accept
+              Microsoft’s licenses first.
+            </p>
+          </div>
+          <pre tabindex="0" aria-label="Azure Service Bus in lam.yaml"><b>bus:</b>
+  use: azure-service-bus
+  with:
+    queues: [orders.created, orders.cancelled]
+    topics:
+      - name: payments
+        subscriptions: [orders-svc]</pre>
+        </div>
+        <dl class="more">
+          <div>
+            <dt>Offline after one command</dt>
+            <dd>
+              <code>lamctl pull</code> downloads what the project needs.
+              <code>lamctl doctor --offline</code> tells you if anything is missing.
+            </dd>
+          </div>
+          <div>
+            <dt>Computers with no internet</dt>
+            <dd>
+              <code>lamctl bundle</code> packs the project’s images and definitions into one file,
+              checked against the lock file when loaded.
+            </dd>
+          </div>
+          <div>
+            <dt>Your own services</dt>
+            <dd>
+              Describe an internal service in one YAML file, then share it with your team through a
+              Git repository or npm.
+            </dd>
+          </div>
+          <div>
+            <dt>Only what you need today</dt>
+            <dd>Profiles start a part of the stack: <code>lamctl up --profile minimal</code>.</dd>
+          </div>
+          <div>
+            <dt>A way in and a way out</dt>
+            <dd>
+              <code>lamctl import compose</code> converts your Compose file.
+              <code>lamctl export compose</code> writes one that works without lamctl.
+            </dd>
+          </div>
+          <div>
+            <dt>Quiet by design</dt>
+            <dd>
+              No telemetry and no background requests. Ports listen on your own computer only.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="band dark" id="catalog">
+        <h2>15 assets, ready to install by name</h2>
+        <div class="catalog">
+          <div>
+            <h3>Data</h3>
+            <a href="./assets/postgres">PostgreSQL</a><a href="./assets/mysql">MySQL</a
+            ><a href="./assets/mongo">MongoDB</a><a href="./assets/redis">Redis</a>
+          </div>
+          <div>
+            <h3>Messaging</h3>
+            <a href="./assets/kafka">Kafka</a><a href="./assets/rabbitmq">RabbitMQ</a>
+          </div>
+          <div>
+            <h3>Azure</h3>
+            <a href="./assets/azure-service-bus">Service Bus</a
+            ><a href="./assets/azure-event-hubs">Event Hubs</a><a href="./assets/azurite">Storage</a
+            ><a href="./assets/azure-cosmos">Cosmos DB</a>
+          </div>
+          <div>
+            <h3>APIs of others</h3>
+            <a href="./assets/http-mock">HTTP mock</a
+            ><a href="./assets/openapi-mock">OpenAPI mock</a>
+          </div>
+          <div>
+            <h3>Files, mail, login</h3>
+            <a href="./assets/minio">MinIO (S3 API)</a><a href="./assets/mailpit">Mailpit</a
+            ><a href="./assets/keycloak">Keycloak</a>
+          </div>
+        </div>
+        <p class="after">
+          Something missing? <a href="./custom-assets">Write your own asset</a>. LocalStack for AWS
+          and others are ideas on the <a href="./roadmap">roadmap</a>.
+        </p>
+      </section>
+
+      <section class="band" id="compare">
+        <h2>Compared with setting it up yourself</h2>
+        <p class="lead">
+          You can do all of this with Docker Compose and patience. This is the work lamctl takes
+          over.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">The job</th>
+              <th scope="col">By hand</th>
+              <th scope="col">With lamctl</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Start the services</th>
+              <td data-l="By hand">
+                Write a Compose file, health checks and init scripts, then maintain them
+              </td>
+              <td data-l="With lamctl">
+                Install by name. <code>lamctl up</code> waits until they are ready
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Connect the app</th>
+              <td data-l="By hand">
+                Copy connection strings from a wiki page into <code>.env</code>
+              </td>
+              <td data-l="With lamctl"><code>lamctl run</code> passes them to your app</td>
+            </tr>
+            <tr>
+              <th scope="row">Keep everyone on the same versions</th>
+              <td data-l="By hand">Hope nobody’s image tag has moved</td>
+              <td data-l="With lamctl">Every image is pinned by digest in <code>lam.lock</code></td>
+            </tr>
+            <tr>
+              <th scope="row">Call a third-party API</th>
+              <td data-l="By hand">Share a sandbox, or write mocks that drift</td>
+              <td data-l="With lamctl">Record it once and replay it</td>
+            </tr>
+            <tr>
+              <th scope="row">Return to known data</th>
+              <td data-l="By hand">Delete the volume and run the scripts again</td>
+              <td data-l="With lamctl"><code>lamctl restore</code> or <code>lamctl reset</code></td>
+            </tr>
+            <tr>
+              <th scope="row">Use Service Bus locally</th>
+              <td data-l="By hand">Assemble the emulator, its SQL Server and its configuration</td>
+              <td data-l="With lamctl"><code>lamctl install azure-service-bus</code></td>
+            </tr>
+            <tr>
+              <th scope="row">Work without a network</th>
+              <td data-l="By hand">Find out on the train what wasn’t downloaded</td>
+              <td data-l="With lamctl"><code>lamctl pull</code> before you leave</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="band yellow" id="cost">
+        <h2>Start the project before you pay for its cloud</h2>
+        <p class="lead">
+          Early on, cloud environments mostly wait for someone to use them. Build and test on your
+          own computer first, and open the account when there is something to deploy. Later,
+          developers don’t each need an environment of their own.
+        </p>
+        <div class="cost">
+          <div>
+            <fieldset>
+              <legend>Services each developer would need in Azure</legend>
+              <label class="pick"
+                ><input type="checkbox" id="c-pg" data-p="12.41" checked />PostgreSQL, B1ms<output
+                  >$12.41 a month</output
+                ></label
+              >
+              <label class="pick"
+                ><input type="checkbox" id="c-redis" data-p="11.68" checked />Managed Redis,
+                B0<output>$11.68 a month</output></label
+              >
+              <label class="pick"
+                ><input type="checkbox" id="c-bus" data-p="10" checked />Service Bus,
+                Standard<output>$10.00 a month</output></label
+              >
+              <label class="pick"
+                ><input type="checkbox" id="c-hubs" data-p="21.90" />Event Hubs, 1 Standard
+                unit<output>$21.90 a month</output></label
+              >
+              <label class="pick"
+                ><input type="checkbox" id="c-cosmos" data-p="23.36" />Cosmos DB, 400 RU/s<output
+                  >$23.36 a month</output
+                ></label
+              >
+            </fieldset>
+            <div class="nums">
+              <label for="n-dev"
+                >Developers<input
+                  id="n-dev"
+                  type="number"
+                  min="1"
+                  max="999"
+                  value="5"
+                  inputmode="numeric"
+              /></label>
+              <label for="n-mon"
+                >Months of development<input
+                  id="n-mon"
+                  type="number"
+                  min="1"
+                  max="120"
+                  value="6"
+                  inputmode="numeric"
+              /></label>
+              <label for="n-hrs"
+                >Hours of setup each, by hand<input
+                  id="n-hrs"
+                  type="number"
+                  min="0"
+                  max="999"
+                  value="4"
+                  inputmode="decimal"
+              /></label>
+            </div>
+          </div>
+          <div class="result" aria-live="polite">
+            <p>
+              <strong id="r-usd">$1,023</strong
+              ><span id="r-say"
+                >for 5 cloud environments over 6 months that you can do without.</span
+              >
+            </p>
+            <p>
+              <b id="r-hrs">20 hours</b> of setup by hand, at the hours you enter. With lamctl, one
+              person writes <code>lam.yaml</code> and the others run <code>lamctl up</code>.
+            </p>
+            <p>lamctl itself is free and open source.</p>
+          </div>
+        </div>
+        <p class="fine">
+          Pay-as-you-go list prices for East US from the
+          <a href="https://prices.azure.com/api/retail/prices">Azure Retail Prices API</a>, read on
+          30 December 2026, for 730 hours a month. Database storage, traffic and tax are not
+          included. Free tiers, credits, sharing an environment or switching it off at night cost
+          less. The hours are an example to replace with your own. Docker Desktop needs a paid
+          subscription in larger companies; Docker Engine does not.
+        </p>
+      </section>
+
+      <section class="band" id="who">
+        <h2>Who it is for</h2>
+        <div class="who">
+          <div>
+            <h3>Backend developers</h3>
+            <p>
+              Your service won’t start without a database, a bus and three APIs. Run integration
+              tests against all of them, without the shared environment that someone else just
+              broke.
+            </p>
+          </div>
+          <div>
+            <h3>New team members</h3>
+            <p>
+              Clone, <code>lamctl up</code>, work. The same goes for frontend developers who only
+              want the backend to run and have no wish to learn how.
+            </p>
+          </div>
+          <div>
+            <h3>New projects and small teams</h3>
+            <p>
+              Try an architecture before you commit to it. Adding a broker is one command, not a new
+              cloud resource.
+            </p>
+          </div>
+          <div>
+            <h3>Platform teams</h3>
+            <p>
+              Publish a stand-in for your customer service once. Every repository installs it by
+              name, at a version you control.
+            </p>
+          </div>
+        </div>
+        <div class="not">
+          <h3>When it is the wrong tool</h3>
+          <ul>
+            <li>Production. lamctl is for development and tests.</li>
+            <li>
+              The last check before a release. Emulators are not the real service, so keep a stage
+              in the cloud for that.
+            </li>
+            <li>
+              Podman, Windows containers and remote Docker computers, which are not supported.
+            </li>
+          </ul>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>What do I need to install?</summary>
+            <p>
+              Node.js 20.19 or later, and Docker with its Compose and buildx plugins. Docker Desktop
+              has both plugins.
+            </p>
+          </details>
+          <details>
+            <summary>Which systems were tested?</summary>
+            <p>
+              A person tried 1.0.0 on Windows 11, on macOS with Apple silicon, and on Ubuntu 24.04
+              in WSL 2. The <a href="./support-matrix">support matrix</a> lists what was verified
+              and what is only expected to work.
+            </p>
+          </details>
+          <details>
+            <summary>Does my application run in a container?</summary>
+            <p>
+              No. It runs on your computer as before, with your debugger and your editor. Only its
+              dependencies are in containers.
+            </p>
+          </details>
+          <details>
+            <summary>How much memory do I need?</summary>
+            <p>
+              It depends on the assets. PostgreSQL and Redis are small. The Service Bus emulator
+              needs 4 GB for Docker, because it brings an SQL Server. lamctl warns you when Docker
+              has less than an asset needs.
+            </p>
+          </details>
+          <details>
+            <summary>Can I stop using it?</summary>
+            <p>
+              Yes. <code>lamctl export compose</code> writes a Compose file that works without
+              lamctl.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="band dark end">
+      <div>
+        <h2>Try it on the project you have open</h2>
+        <p class="lead"><code>npm install --global lamctl</code></p>
+      </div>
+      <div class="links">
+        <a href="./getting-started">Get started</a><a href="./docs">Documentation</a
+        ><a href="https://github.com/ohadts/lam">GitHub</a
+        ><a href="https://www.npmjs.com/package/lamctl">npm</a
+        ><a href="https://github.com/ohadts/lam/blob/main/LICENSE">Apache-2.0</a>
+      </div>
+    </footer>
+
+    <script>
+      {
+        const $ = (id) => document.getElementById(id);
+
+        // The cable: `at` is 0 when it is out and 1 when it is plugged in.
+        let at = 0;
+        let isIn = false;
+        let frame;
+        const draw = () => {
+          const x = 285 + at * 108;
+          const y = 122 - at * 27;
+          const path = `M70 0C70 ${150 - at * 30} ${150 + at * 40} 150 ${x - 60} ${y + 10 - at * 6}S${x - 20} ${y} ${x} ${y}`;
+          $("w1").setAttribute("d", path);
+          $("w2").setAttribute("d", path);
+          $("plug").setAttribute("transform", `translate(${x} ${y}) rotate(${(1 - at) * 9})`);
+        };
+        const move = () => {
+          const goal = isIn ? 1 : 0;
+          at += (goal - at) * 0.16;
+          if (Math.abs(goal - at) < 0.004) at = goal;
+          draw();
+          if (at !== goal) frame = requestAnimationFrame(move);
+        };
+        $("cable").addEventListener("click", () => {
+          isIn = !isIn;
+          $("cable").textContent = isIn ? "Unplug it" : "Plug it back in";
+          $("net").textContent = isIn ? "network connected" : "network unplugged";
+          $("said").textContent = isIn
+            ? "The cable is in. Nothing above changed."
+            : "The cable is out. Nothing above noticed.";
+          cancelAnimationFrame(frame);
+          if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            at = isIn ? 1 : 0;
+            draw();
+          } else move();
+        });
+        draw();
+
+        $("copy").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText($("cmd").textContent);
+            $("copy").textContent = "Copied";
+          } catch {
+            getSelection().selectAllChildren($("cmd"));
+            $("copy").textContent = "Selected";
+          }
+          setTimeout(() => ($("copy").textContent = "Copy"), 1800);
+        });
+
+        const number = (id) => {
+          const { value, min, max } = $(id);
+          return Math.min(Number(max), Math.max(Number(min), Number(value) || 0));
+        };
+        const plural = (count, word) =>
+          `${count.toLocaleString("en-US")} ${word}${count === 1 ? "" : "s"}`;
+        const count = () => {
+          const each = [...document.querySelectorAll(".pick input:checked")].reduce(
+            (sum, { dataset }) => sum + Number(dataset.p),
+            0,
+          );
+          const people = Math.round(number("n-dev"));
+          const months = number("n-mon");
+          $("r-usd").textContent = `$${Math.round(each * people * months).toLocaleString("en-US")}`;
+          $("r-say").textContent =
+            `for ${plural(people, "cloud environment")} over ${plural(months, "month")} that you can do without.`;
+          $("r-hrs").textContent = plural(people * number("n-hrs"), "hour");
+        };
+        $("cost").addEventListener("input", count);
+        count();
+      }
+    </script>
+  </body>
+</html>

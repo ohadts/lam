@@ -18,8 +18,9 @@ export default defineConfig({
   title: "lamctl",
   description: "Everything your project needs, on your own computer",
   base: process.env.DOCS_BASE ?? "/",
-  // GitHub shows README.md, the site needs an index.
-  rewrites: { "README.md": "index.md" },
+  // public/index.html introduces lamctl and is the start of the site; the documentation begins at /docs.
+  rewrites: { "README.md": "docs.md" },
+  locales: { root: { label: "English", lang: "en", link: "/docs" } },
   cleanUrls: true,
   // Links to files of the repository, for people who read the docs there.
   ignoreDeadLinks: [OUTSIDE],
@@ -41,6 +42,8 @@ export default defineConfig({
   themeConfig: {
     search: { provider: "local" },
     nav: [
+      // Outside the documentation, so the browser has to load it.
+      { text: "What is lamctl?", link: "/", target: "_self" },
       { text: "Getting started", link: "/getting-started" },
       { text: "Commands", link: "/cli" },
       { text: "Assets", link: "/assets/" },

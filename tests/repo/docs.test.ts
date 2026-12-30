@@ -148,6 +148,23 @@ describe("documentation", () => {
     expect(broken).toEqual([]);
   });
 
+  it("the start page names existing commands, assets and pages", () => {
+    const html = read(join(docs, "public/index.html"));
+    const code = [...html.matchAll(/<(code|pre)\b[^>]*>(.*?)<\/\1>/gs)]
+      .flatMap(([, , text]) => text!.replace(/<[^>]*>/g, "").split("\n"))
+      .map((line) => line.replace(/^\s*% /, ""))
+      .flatMap((line) => commandLines(`\`${line.trim()}\``));
+    expect(code.length).toBeGreaterThan(15);
+    expect(code.map(mistake).filter((problem) => problem !== undefined)).toEqual([]);
+
+    const links = [...html.matchAll(/href="\.\/([^"#]+)"/g)].map(([, link]) => link!);
+    // The documentation begins at /docs, which is README.md.
+    const missing = links.filter((link) => link !== "docs" && !pages.includes(`${link}.md`));
+    expect(missing).toEqual([]);
+    for (const name of catalogAssets()) expect(links).toContain(`assets/${name}`);
+    expect(html).toContain(`${catalogAssets().length} assets`);
+  });
+
   it("AC-11.12: Windows and POSIX shells both have instructions", () => {
     for (const page of ["getting-started.md", "windows.md"]) {
       const text = read(join(docs, page));
