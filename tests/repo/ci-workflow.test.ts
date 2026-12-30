@@ -45,6 +45,20 @@ it("AC-05.8: the integration job checks the images of the catalog", () => {
   expect(integration).toContain("- run: pnpm catalog:check-images");
 });
 
+it("every action from outside is pinned to a commit and names its version (ADR-196)", () => {
+  const setup = join(root, ".github/actions/setup/action.yml");
+  for (const file of [path, docsWorkflow, release, setup]) {
+    const used = [...readFileSync(file, "utf8").matchAll(/\buses: (.+)$/gm)].map(
+      (match) => match[1]!,
+    );
+    const outside = used.filter((action) => !action.startsWith("./"));
+    expect(outside, file).not.toEqual([]);
+    for (const action of outside) {
+      expect(action, file).toMatch(/^[\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+    }
+  }
+});
+
 it("AC-00.6, AC-10.7, AC-12.5: the workflows pass actionlint when it is installed", async ({
   skip,
 }) => {

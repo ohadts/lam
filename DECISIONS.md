@@ -694,3 +694,9 @@ ADR-001…ADR-020 were made by the product owner before development. The agent a
 **Context:** The site opened with the table of contents of the documentation. Visitors who do not know lamctl need to see first what it is, whom it is for and what it saves.
 **Decision:** `docs/public/index.html` is the start of the site, one HTML file without a build step or a new dependency. The documentation begins at `/docs`; the addresses of all other pages stay. The page loads its fonts from Google Fonts, which concerns visitors of the site only, not lamctl. A test checks its commands, its assets and its links.
 **Consequences:** The costs on the page are Azure list prices of 2026-12-30 and name that date. They have to be looked up again from time to time.
+
+### ADR-196 — Actions are pinned to commits
+**Status:** accepted
+**Context:** The workflows used actions by tags such as `v7`, which their owners, or somebody who took over their account, can move to other code. One of these workflows publishes to npm, and the macOS jobs run on a computer of the owner (ADR-191).
+**Decision:** Actions from outside are named by commit, with the version as a comment; a test checks it. Dependabot proposes newer ones once a week in one pull request, a week after their release at the earliest. It does not touch npm packages, because several are held back on purpose (ADR-102). The steps that install pnpm, Node.js and the dependencies are in `.github/actions/setup`, so that they are pinned in one place.
+**Considered and left out:** Skipping CI when only documentation changed, because tests check the documentation and Markdown files. Letting older runs on `main` finish, because CI deploys nothing; the workflows that do are never cancelled. The template for registries keeps tags, because its users may have nothing that updates commits.
