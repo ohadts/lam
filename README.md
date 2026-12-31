@@ -103,7 +103,7 @@ Something missing? [Write an asset](docs/custom-assets.md), or see the [roadmap]
 | Call a third-party API | Share a sandbox, or write mocks that drift | `lamctl mock record`, then `lamctl mock replay` |
 | Get back to known data | Delete the volume and run the scripts again | `lamctl restore` or `lamctl reset` |
 | Use Azure Service Bus locally | Assemble the emulator, its SQL Server and its configuration | `lamctl install azure-service-bus` |
-| Work on a train | Find out what was not downloaded | `lamctl pull` before you leave |
+| Work on a offline | Find out what was not downloaded | `lamctl pull` before you unplug |
 
 ### What it saves
 
